@@ -212,6 +212,7 @@
     <button (click)="runInference()" [disabled]="!canRunInference">
       Run inference
     </button>
+    <span *ngIf="inferenceBlockedReason" class="run-inference-scope">{{ inferenceBlockedReason }}</span>
     <span *ngIf="selectedNliItemCount > 0" class="run-inference-scope">
       {{ selectedNliItemCount }} item(s) selected — only those will run.
     </span>

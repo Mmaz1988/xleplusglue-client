@@ -5,7 +5,7 @@ import {ChatComponent} from "./chat/chat.component";
 import {HistoryComponent} from "./history/history.component";
 import {ChangeDetectorRef} from "@angular/core";
 import {InferenceSettingsComponent} from "../inference-interface/inference-settings/inference-settings.component";
-import { APP_DEFAULTS } from '../app-defaults';
+import { APP_DEFAULTS, INFERENCE_OUTPUT_STYLES } from '../app-defaults';
 import { DataService } from '../data.service';
 import { validateAnalysisDocument } from '../analysis-model';
 import { DocumentBuilderService } from '../document-builder/document-builder.service';
@@ -21,6 +21,9 @@ import { Subscription } from 'rxjs';
 export class ChatInterfaceComponent implements OnInit, AfterViewInit, OnDestroy {
 
   history: context[][] = [];
+
+  /** Chat always reasons, so it offers only the output styles inference can use. */
+  readonly chatOutputStyles = INFERENCE_OUTPUT_STYLES;
 
   @ViewChild('gswbPrefs') gswbPreferences!: GswbSettingsComponent; // Ensures it is initialized later
   @ViewChild('vampirePrefs') vampirePreferences!: InferenceSettingsComponent; // Ensures it is initialized later

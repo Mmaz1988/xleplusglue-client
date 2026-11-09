@@ -8,6 +8,32 @@ export function isLfgxdrtPreferences(prefs: GswbPreferences): boolean {
   return Number(prefs?.outputstyle) === LFGXDRT_OUTPUT_STYLE;
 }
 
+/** GSWB's output styles, in the order the settings form lists them. */
+export const GSWB_OUTPUT_STYLES: ReadonlyArray<{ value: number; label: string }> = [
+  { value: 0, label: 'Plain' },
+  { value: 1, label: 'Prolog' },
+  { value: 3, label: 'NLTK' },
+  { value: 4, label: 'Prolog DRT' },
+  { value: 5, label: 'LFGxDRT' },
+];
+
+/** The output styles inference can reason over: LFGxDRT goes to GSWB's TPTP checks, Prolog
+ *  DRT to the Vampire service's Boxer conversion. Nothing converts the others. */
+export const INFERENCE_OUTPUT_STYLES: ReadonlyArray<number> = [LFGXDRT_OUTPUT_STYLE, 4];
+
+export function outputStyleLabel(style: unknown): string {
+  return GSWB_OUTPUT_STYLES.find(option => option.value === Number(style))?.label ?? `output style ${style}`;
+}
+
+/** Why inference cannot run over semantics in this output style; '' when it can. */
+export function inferenceOutputStyleProblem(prefs: GswbPreferences | null | undefined): string {
+  if (INFERENCE_OUTPUT_STYLES.includes(Number(prefs?.outputstyle))) {
+    return '';
+  }
+  return `Inference needs LFGxDRT or Prolog DRT semantics; these were derived as `
+    + `${outputStyleLabel(prefs?.outputstyle)}. Parse again with one of those output styles.`;
+}
+
 export const APP_DEFAULTS = {
   grammar: {
     ligerPath: './grammars/dev/lfgxdrt_inference_grammar/main_lfgxdrt_inference_grammar.lfg.glue',

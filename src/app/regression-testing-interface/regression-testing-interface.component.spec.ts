@@ -18,6 +18,7 @@ import { FILES, RULE_SET, TREE, fileSourceSpy } from '../liger-workspace/liger-w
 import { ALL_READINGS } from '../reading-order';
 import { SyntaxSourceService } from '../syntax-source/syntax-source.service';
 import { regressionDocumentToSession, regressionSessionToDocument } from '../models/models';
+import { APP_DEFAULTS } from '../app-defaults';
 
 /** A derived reading as GSWB sends it: everything about the reading in semanticAnalysis.
  *  `solution` is its SVG in LFGxDRT mode, its text in prolog-drt mode. */
@@ -137,7 +138,7 @@ describe('RegressionTestingInterfaceComponent', () => {
     component = fixture.componentInstance;
     component['testfile'] = { getContent: () => '', updateContent: () => {} } as any;
     component['gswbPreferences'] = {
-      gswbPreferences: {},
+      gswbPreferences: { outputstyle: 4 },
       gswbPreferencesForm: { valueChanges: of([]) },
       updateFormFromPreferences: () => {},
     } as any;
@@ -149,10 +150,19 @@ describe('RegressionTestingInterfaceComponent', () => {
     component['errorhandle'] = { nativeElement: { textContent: '', style: {} } } as any;
     component['semvisDialog'] = { open: () => {} } as any;
     component.session.pragmaticsRulesText = 'pragmatics rules';
+    // The fixtures below are Prolog-DRT outputs (the Boxer route); a test on the LFGxDRT
+    // route sets 5 itself. New sessions start at LFGxDRT (see the next test).
+    component.session.gswbPreferences.outputstyle = 4;
   });
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('starts a new session at the LFGxDRT output style, as APP_DEFAULTS', () => {
+    expect(createRegressionTestingSession().gswbPreferences.outputstyle).toBe(5);
+    expect(createRegressionTestingSession().gswbPreferences.outputstyle)
+      .toBe(APP_DEFAULTS.gswb.preferences.outputstyle);
   });
 
   describe('the parser, XLE or UD', () => {
@@ -2504,6 +2514,31 @@ describe('RegressionTestingInterfaceComponent', () => {
 
       expect(ran).toHaveBeenCalledWith(true);
     });
+
+    for (const outputstyle of [0, 1, 3]) {
+      it(`parses but does not run inference over output style ${outputstyle}`, () => {
+        component.enableInference = true;
+        component.session.gswbPreferences = { ...component.session.gswbPreferences, outputstyle };
+
+        (component as any).continueAfterParse();
+
+        expect(ran).not.toHaveBeenCalled();
+        expect(component.inferenceBlockedReason).toContain('LFGxDRT or Prolog DRT');
+        expect(component.canRunInference).toBeFalse();
+      });
+    }
+
+    for (const outputstyle of [4, 5]) {
+      it(`runs inference over output style ${outputstyle}`, () => {
+        component.enableInference = true;
+        component.session.gswbPreferences = { ...component.session.gswbPreferences, outputstyle };
+
+        (component as any).continueAfterParse();
+
+        expect(ran).toHaveBeenCalledWith(true);
+        expect(component.inferenceBlockedReason).toBe('');
+      });
+    }
 
     it('stops after parsing when inference is switched off', () => {
       component.enableInference = false;

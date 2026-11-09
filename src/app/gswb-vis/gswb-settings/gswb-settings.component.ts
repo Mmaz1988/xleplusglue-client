@@ -1,7 +1,8 @@
-import { Component } from '@angular/core';
+import { Component, Input } from '@angular/core';
 import {FormBuilder, FormGroup, Validators} from "@angular/forms";
 import {DataService} from "../../data.service";
 import {GswbPreferences, withSupportedGswbProver} from "../../models/models";
+import {GSWB_OUTPUT_STYLES} from "../../app-defaults";
 
 @Component({
   selector: 'app-gswb-settings',
@@ -12,6 +13,16 @@ export class GswbSettingsComponent {
 
 
   showResolveDrs: boolean = false;
+
+  /** The output styles this view offers, in this order (default: all). Chat offers only the
+   *  ones inference can reason over. A preference outside them falls back to the first. */
+  @Input() set outputStyles(values: ReadonlyArray<number> | null | undefined) {
+    this.outputStyleOptions = values?.length
+      ? values.map(value => GSWB_OUTPUT_STYLES.find(option => option.value === value))
+          .filter((option): option is { value: number; label: string } => !!option)
+      : [...GSWB_OUTPUT_STYLES];
+  }
+  outputStyleOptions: Array<{ value: number; label: string }> = [...GSWB_OUTPUT_STYLES];
 
   gswbPreferencesForm: FormGroup;
   gswbPreferences: GswbPreferences = {
@@ -95,7 +106,12 @@ export class GswbSettingsComponent {
   updateFormFromPreferences(prefs: GswbPreferences) {
     // A saved prover 2 (the former multistage prover) is Lev; the form has no option for it.
     prefs = withSupportedGswbProver(prefs);
-    this.gswbPreferences = { ...this.gswbPreferences, prover: prefs.prover };
+    if (!this.outputStyleOptions.some(option => option.value === Number(prefs.outputstyle))) {
+      console.info('[GSWB settings] output style not offered here; using the first one offered',
+        { outputstyle: prefs.outputstyle, offered: this.outputStyleOptions.map(option => option.value) });
+      prefs = { ...prefs, outputstyle: this.outputStyleOptions[0].value };
+    }
+    this.gswbPreferences = { ...this.gswbPreferences, prover: prefs.prover, outputstyle: prefs.outputstyle };
     this.gswbPreferencesForm.patchValue({
       prover: prefs.prover,
       outputstyle: prefs.outputstyle,

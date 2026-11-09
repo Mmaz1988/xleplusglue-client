@@ -31,6 +31,31 @@ describe('GswbSettingsComponent', () => {
     expect(options).toEqual(['0', '1']);
   });
 
+  function outputStyleOptions(): string[] {
+    return Array.from(fixture.nativeElement.querySelectorAll('#outputstyle option'))
+      .map((option: any) => option.value);
+  }
+
+  it('offers every output style unless told otherwise', () => {
+    expect(outputStyleOptions()).toEqual(['0', '1', '3', '4', '5']);
+  });
+
+  it('offers only the output styles it is given, and reads any other one as the first', () => {
+    component.outputStyles = [5, 4];
+    fixture.detectChanges();
+    expect(outputStyleOptions()).toEqual(['5', '4']);
+
+    component.updateFormFromPreferences({ ...component.gswbPreferences, outputstyle: 0 });
+    fixture.detectChanges();
+
+    expect(Number(component.gswbPreferencesForm.value.outputstyle)).toBe(5);
+    expect(component.gswbPreferences.outputstyle).toBe(5);
+    expect(fixture.nativeElement.querySelector('#outputstyle').value).toBe('5');
+
+    component.updateFormFromPreferences({ ...component.gswbPreferences, outputstyle: 4 });
+    expect(Number(component.gswbPreferencesForm.value.outputstyle)).toBe(4);
+  });
+
   it('enables beta reduction when DRS resolution is selected', () => {
     component.gswbPreferencesForm.patchValue({ betaReduce: false, resolveDrs: true });
 

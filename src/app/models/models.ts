@@ -1772,7 +1772,8 @@ export function createRegressionTestingSession(): RegressionTestingSession {
     gswbPreferences: {
       prover: 1,
       debugging: false,
-      outputstyle: 4,
+      // LFGxDRT, as APP_DEFAULTS.gswb.preferences (it used to be Prolog DRT, 4, here alone).
+      outputstyle: 5,
       parseSem: false,
       betaReduce: true,
       resolveDrs: true,

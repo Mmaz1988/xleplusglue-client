@@ -60,7 +60,7 @@ import { catchError, defer, EMPTY, Observable, ReplaySubject, Subscription, conc
 import { tap } from "rxjs/operators";
 import { InferenceSettingsComponent } from "../inference-interface/inference-settings/inference-settings.component";
 import {SemvisDialogComponent} from "../utilities/semvis-dialog/semvis-dialog.component";
-import { APP_DEFAULTS } from '../app-defaults';
+import { APP_DEFAULTS, inferenceOutputStyleProblem } from '../app-defaults';
 import {
   anaphoraRankerSelection,
   carryAnaphoraRanking,
@@ -1917,6 +1917,11 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
    *  yet", which is this switch: selecting discriminants is something you do to a parsed
    *  session, not a mode the session has to be put into first. */
   private continueAfterParse(discourseNote = ''): void {
+    if (this.enableInference && this.inferenceBlockedReason) {
+      this.displayMessage(`Parsing complete.${discourseNote} Inference was not run: `
+        + this.inferenceBlockedReason, "blue");
+      return;
+    }
     if (!this.enableInference) {
       this.displayMessage(
         `Parsing complete.${discourseNote} Inference was not run \u2014 select discriminants if you want to, `
@@ -2026,7 +2031,14 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
   }
 
   get canRunInference(): boolean {
-    return this.hasParsedExamples && !this.isSessionActionLocked && !!this.session.lastGswbOutputs;
+    return this.hasParsedExamples && !this.isSessionActionLocked && !!this.session.lastGswbOutputs
+      && !this.inferenceBlockedReason;
+  }
+
+  /** Why the parsed semantics cannot go to inference ('' when they can): only LFGxDRT and
+   *  Prolog DRT have a route to Vampire. Parsing works with every output style. */
+  get inferenceBlockedReason(): string {
+    return inferenceOutputStyleProblem(this.session?.gswbPreferences);
   }
 
   get canAbortRun(): boolean {
@@ -2946,6 +2958,10 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
   private runVampireFromCurrentState(useDisambiguated: boolean): void {
     if (!this.session.lastGswbOutputs || !this.session.lastAnnotations) {
       console.warn("No stored GSWB/LiGER state to proceed to Vampire.");
+      return;
+    }
+    if (this.inferenceBlockedReason) {
+      this.displayMessage(this.inferenceBlockedReason, "red");
       return;
     }
     if (Object.values(this.session.lastGswbOutputs).some(output => output?.derivedInSequence)) {
