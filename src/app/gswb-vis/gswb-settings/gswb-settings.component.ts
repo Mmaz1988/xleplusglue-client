@@ -1,7 +1,7 @@
 import { Component } from '@angular/core';
 import {FormBuilder, FormGroup, Validators} from "@angular/forms";
 import {DataService} from "../../data.service";
-import {GswbPreferences} from "../../models/models";
+import {GswbPreferences, withSupportedGswbProver} from "../../models/models";
 
 @Component({
   selector: 'app-gswb-settings',
@@ -93,6 +93,9 @@ export class GswbSettingsComponent {
   }
 
   updateFormFromPreferences(prefs: GswbPreferences) {
+    // A saved prover 2 (the former multistage prover) is Lev; the form has no option for it.
+    prefs = withSupportedGswbProver(prefs);
+    this.gswbPreferences = { ...this.gswbPreferences, prover: prefs.prover };
     this.gswbPreferencesForm.patchValue({
       prover: prefs.prover,
       outputstyle: prefs.outputstyle,

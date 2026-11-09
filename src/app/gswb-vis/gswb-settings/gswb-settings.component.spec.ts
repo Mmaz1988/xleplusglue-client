@@ -21,6 +21,16 @@ describe('GswbSettingsComponent', () => {
     expect(component).toBeTruthy();
   });
 
+  it('reads a saved prover 2 (the former multistage prover) as Lev, and offers only Hepple and Lev', () => {
+    component.updateFormFromPreferences({ ...component.gswbPreferences, prover: 2 });
+
+    expect(component.gswbPreferencesForm.value.prover).toBe(1);
+    expect(component.gswbPreferences.prover).toBe(1);
+    const options = Array.from(fixture.nativeElement.querySelectorAll('#prover option'))
+      .map((option: any) => option.value);
+    expect(options).toEqual(['0', '1']);
+  });
+
   it('enables beta reduction when DRS resolution is selected', () => {
     component.gswbPreferencesForm.patchValue({ betaReduce: false, resolveDrs: true });
 

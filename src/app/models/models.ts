@@ -1698,7 +1698,7 @@ export function regressionDocumentToSession(document: any): RegressionTestingSes
     ruleSetOrigin: ['default', 'grammar', 'selected'].includes(inputs?.ruleSetOrigin) ? inputs.ruleSetOrigin : null,
     ruleSetExcluded: Array.isArray(inputs?.ruleSetExcluded)
       ? inputs.ruleSetExcluded.filter((path: unknown) => typeof path === 'string') : [],
-    gswbPreferences: { ...(inputs?.gswbPreferences ?? document?.gswbPreferences ?? base.gswbPreferences) },
+    gswbPreferences: withSupportedGswbProver({ ...(inputs?.gswbPreferences ?? document?.gswbPreferences ?? base.gswbPreferences) }),
     vampirePreferences: { ...(inputs?.vampirePreferences ?? document?.vampirePreferences ?? base.vampirePreferences) },
     sentenceMap: { ...(system?.sentenceMap ?? document?.sentenceMap ?? {}) },
     regressionTestItems: Array.isArray(system?.regressionTestItems ?? document?.regressionTestItems) ? (system?.regressionTestItems ?? document?.regressionTestItems) : [],
@@ -1813,6 +1813,20 @@ export function createRegressionTestingSession(): RegressionTestingSession {
   };
 }
 
+
+/** GSWB's provers: 0 Hepple, 1 Lev. Lev also proves staged input, so the former multistage
+ *  prover (2, merged into Lev 2026-11-07) is read as Lev in settings saved before. */
+export const GSWB_PROVER_HEPPLE = 0;
+export const GSWB_PROVER_LEV = 1;
+const FORMER_MULTISTAGE_PROVER = 2;
+
+export function supportedGswbProver(prover: unknown): number {
+  return Number(prover) === FORMER_MULTISTAGE_PROVER ? GSWB_PROVER_LEV : Number(prover);
+}
+
+export function withSupportedGswbProver<T extends { prover?: unknown }>(prefs: T): T {
+  return prefs && prefs.prover !== undefined ? { ...prefs, prover: supportedGswbProver(prefs.prover) } : prefs;
+}
 
 export interface GswbPreferences {
   prover: number;
