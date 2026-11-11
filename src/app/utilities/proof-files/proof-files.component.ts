@@ -3,7 +3,9 @@ import { EditorComponent } from '../../editor/editor.component';
 import { ProofReading } from '../../models/models';
 
 /** The four discourse checks, in the order Vampire returns a reading's proof files
- *  (CHECK_ROLES in inference/vampire_call.py). */
+ *  (CHECK_ROLES in inference/vampire_call.py). A positive check succeeds with a model, a
+ *  negative one with a refutation; an inconsistent reading's informativity checks are not
+ *  run, and their files say so. */
 export const PROOF_CHECKS = [
   { name: 'info_pos_check', label: 'info +' },
   { name: 'info_neg_check', label: 'info −' },

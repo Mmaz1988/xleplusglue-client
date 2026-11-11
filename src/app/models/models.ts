@@ -478,7 +478,11 @@ export interface GswbRenderPcdrsRequest {
 // premise context makes the mapping ambiguous (see docs/plans/LFGXDRT_NLI_CHECK_COMPOSITION_PLAN.md).
 
 /** The four discourse checks. Fixed by LFGXDRT_NLI_CHECK_COMPOSITION_PLAN.md -- never
- *  renamed, never reduced. Enforced by validateReasoningUpdate. */
+ *  renamed, never reduced. Enforced by validateReasoningUpdate. For T the context and h the
+ *  hypothesis (Blackburn & Bos; xleplusglue docs/plans/INFERENCE_CHECKS_PLAN.md):
+ *  info_pos ~(T => h) satisfiable: informative; info_neg T => h valid: uninformative;
+ *  cons_pos T & h satisfiable: consistent; cons_neg T => ~h valid: inconsistent. Sessions
+ *  stored before 2026-11-11 hold info_pos = T => h and info_neg = T & h. */
 export const REASONING_CHECK_NAMES = [
   'info_pos_check', 'info_neg_check', 'cons_pos_check', 'cons_neg_check',
 ] as const;
@@ -514,8 +518,15 @@ export type ReasoningCheckSet = Record<ReasoningCheckName, ReasoningCheck>;
  *  LFGXDRT_REASONING_PLAN.md section 6: do not overload Check.glyph). */
 export interface ReasoningVerdict {
   consistent: boolean;
-  informative: boolean;
+  /** null: not computed -- an inconsistent reading's informativity is not checked
+   *  (informativityEvidence 'skipped'), and a conflict between its two checks is no verdict.
+   *  Left out of every informativity vote (majorityVoteOf). */
+  informative: boolean | null;
   relevant: boolean;
+  /** What Vampire's verdict rests on (vampire_call.discourse_checks): 'model', 'saturation',
+   *  'refuted', 'assumed', 'conflict', and 'contradictory_context' / 'skipped'. */
+  consistencyEvidence?: string;
+  informativityEvidence?: string;
   glyph?: string;
   proofFiles?: string[];
   computedAt?: string;
@@ -1982,9 +1993,12 @@ export interface VampireProgress {
 
 export interface check {
   glyph: string;
-  informative: boolean;
+  /** null when not computed: see ReasoningVerdict.informative. */
+  informative: boolean | null;
   consistent: boolean;
   relevant: boolean;
+  consistency_evidence?: string;
+  informativity_evidence?: string;
   proof_files?: string[];
   /** Echoed back by the Vampire adapter from the submitted tptp_checks bundle, so a
    *  verdict can be matched to its ReasoningAssignment by id instead of by array

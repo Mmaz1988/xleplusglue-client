@@ -19,6 +19,8 @@ import {
   ReasoningAssignment,
   ReasoningItemVerdict,
   ReasoningUpdate,
+  ReasoningVerdict,
+  check,
   SemanticAnalysis,
   SentenceAnalysis,
   SequenceAnalysis,
@@ -144,6 +146,26 @@ export function majorityVote(values: boolean[]): boolean {
   return trueCount > values.length - trueCount;
 }
 
+/** majorityVote over the values that were computed: null/undefined (an inconsistent
+ *  reading's informativity) has no vote. */
+export function majorityVoteOf(values: (boolean | null | undefined)[]): boolean {
+  return majorityVote(values.filter((value): value is boolean => typeof value === 'boolean'));
+}
+
+/** A Vampire check's verdict as the document stores it. */
+export function reasoningVerdictOf(check: check, computedAt: string): ReasoningVerdict {
+  return {
+    consistent: !!check.consistent,
+    informative: typeof check.informative === 'boolean' ? check.informative : null,
+    relevant: !!check.relevant,
+    ...(check.consistency_evidence ? { consistencyEvidence: check.consistency_evidence } : {}),
+    ...(check.informativity_evidence ? { informativityEvidence: check.informativity_evidence } : {}),
+    glyph: check.glyph,
+    proofFiles: check.proof_files,
+    computedAt,
+  };
+}
+
 /** The NLI label rule: a conclusion that is consistent but *not* informative adds
  *  nothing new to the premises, i.e. it follows from them (entailment). Inconsistent
  *  means contradiction; consistent and informative means neutral. `relevant` is
@@ -162,7 +184,7 @@ export function majorityVerdict(assignments: ReasoningAssignment[]): ReasoningIt
     return undefined;
   }
   const consistent = majorityVote(scored.map(assignment => assignment.verdict!.consistent));
-  const informative = majorityVote(scored.map(assignment => assignment.verdict!.informative));
+  const informative = majorityVoteOf(scored.map(assignment => assignment.verdict!.informative));
   const relevant = majorityVote(scored.map(assignment => assignment.verdict!.relevant));
   return {
     label: nliLabelFromVerdicts(consistent, informative),
@@ -186,10 +208,10 @@ export function proofReadingsOf(update: ReasoningUpdate | undefined): ProofReadi
 }
 
 /** A verdict in words, as the chat's reading captions put it. */
-export function verdictMarks(verdict: { consistent?: boolean; informative?: boolean; relevant?: boolean }): string {
+export function verdictMarks(verdict: { consistent?: boolean; informative?: boolean | null; relevant?: boolean }): string {
   return [
     verdict.consistent ? 'consistent' : 'inconsistent',
-    verdict.informative ? 'informative' : 'uninformative',
+    verdict.informative == null ? 'informativity not checked' : verdict.informative ? 'informative' : 'uninformative',
     verdict.relevant ? 'relevant' : 'irrelevant',
   ].join(', ');
 }

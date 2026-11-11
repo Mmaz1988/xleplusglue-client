@@ -77,6 +77,9 @@ import {
   reasoningUpdateId,
   sentenceReadingIdsOf,
   validateReasoningUpdate,
+  majorityVote,
+  majorityVoteOf,
+  reasoningVerdictOf,
   proofReadingsOf,
   verdictMarks,
 } from '../analysis-model';
@@ -4409,14 +4412,7 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
           contextTptp: assignment.contextTptp,
           checks: assignment.checks as ReasoningCheckSet,
           ...(assignment.degradations?.length ? { degradations: assignment.degradations } : {}),
-          verdict: verdict ? {
-            consistent: !!verdict.consistent,
-            informative: !!verdict.informative,
-            relevant: !!verdict.relevant,
-            glyph: verdict.glyph,
-            proofFiles: verdict.proof_files,
-            computedAt,
-          } : undefined,
+          verdict: verdict ? reasoningVerdictOf(verdict, computedAt) : undefined,
         });
       }
     }
@@ -4545,11 +4541,9 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
 
       let entailment_label = '0';
       if (value && value.length > 0) {
-        const infoCount = value.filter(check => check.informative).length;
-        const consistentCount = value.filter(check => check.consistent).length;
-
-        const infoSuccess = infoCount > value.length / 2;
-        const consistentSuccess = consistentCount > value.length / 2;
+        // An inconsistent reading's informativity is not computed (null) and has no vote.
+        const infoSuccess = majorityVoteOf(value.map(check => check.informative));
+        const consistentSuccess = majorityVote(value.map(check => !!check.consistent));
 
         if (infoSuccess && consistentSuccess) entailment_label = '0';
         else if (!infoSuccess && consistentSuccess) entailment_label = '1';

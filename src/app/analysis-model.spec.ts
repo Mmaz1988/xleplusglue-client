@@ -9,6 +9,9 @@ import {
   inferenceResultsFromDocument,
   majorityVerdict,
   majorityVote,
+  majorityVoteOf,
+  reasoningVerdictOf,
+  verdictMarks,
   nliLabelFromVerdicts,
   parseReasoningAssignmentId,
   readingOf,
@@ -181,7 +184,7 @@ describe('analysis model helpers', () => {
       cons_neg_check: { tptp: 'fof(d).' },
     });
 
-    const verdict = (consistent: boolean, informative: boolean): ReasoningVerdict =>
+    const verdict = (consistent: boolean, informative: boolean | null): ReasoningVerdict =>
       ({ consistent, informative, relevant: true });
 
     /** sentence-1 is the premise, seq-1 the hypothesis -- an N+M pair rather than the
@@ -362,6 +365,42 @@ describe('analysis model helpers', () => {
 
     it('returns no aggregate verdict when nothing has been scored', () => {
       expect(majorityVerdict([])).toBeUndefined();
+    });
+
+    it('gives an inconsistent reading\'s uncomputed informativity no vote', () => {
+      expect(majorityVoteOf([true, null, null, undefined])).toBeTrue();
+      expect(majorityVoteOf([true, false, null])).toBeFalse();
+      expect(majorityVoteOf([null])).toBeFalse();
+
+      // Three consistent readings, two of them informative, and two inconsistent ones:
+      // neutral. Counting the two nulls as uninformative would make it an entailment.
+      const base = reasoningDocument().reasoningUpdates![0].assignments[0];
+      const aggregated = majorityVerdict([
+        { ...base, id: 'a', verdict: verdict(true, true) },
+        { ...base, id: 'b', verdict: verdict(true, true) },
+        { ...base, id: 'c', verdict: verdict(true, false) },
+        { ...base, id: 'd', verdict: verdict(false, null) },
+        { ...base, id: 'e', verdict: verdict(false, null) },
+      ]);
+      expect(aggregated?.consistent).toBeTrue();
+      expect(aggregated?.informative).toBeTrue();
+      expect(aggregated?.label).toBe('0');
+    });
+
+    it('stores a Vampire check\'s verdict with its evidence and an uncomputed informativity', () => {
+      const stored = reasoningVerdictOf({
+        glyph: '<svg/>', consistent: false, informative: null, relevant: false,
+        consistency_evidence: 'refuted', informativity_evidence: 'skipped', proof_files: ['a', 'b', 'c', 'd'],
+      }, 't');
+      expect(stored).toEqual({
+        consistent: false, informative: null, relevant: false,
+        consistencyEvidence: 'refuted', informativityEvidence: 'skipped',
+        glyph: '<svg/>', proofFiles: ['a', 'b', 'c', 'd'], computedAt: 't',
+      });
+      // A verdict from before the evidence fields keeps its booleans.
+      expect(reasoningVerdictOf({ glyph: '', consistent: true, informative: false, relevant: false }, 't').informative)
+        .toBeFalse();
+      expect(verdictMarks(stored)).toBe('inconsistent, informativity not checked, irrelevant');
     });
   });
 

@@ -51,6 +51,8 @@ import {
   turnSurvivors,
   validateAnalysisDocument,
   validateReasoningUpdate,
+  majorityVoteOf,
+  reasoningVerdictOf,
   verdictMarks,
 } from '../../analysis-model';
 import { MappingWithStructure, ReadingAssignment, ReasoningPipelineService } from '../../reasoning/reasoning-pipeline.service';
@@ -427,7 +429,7 @@ export class ChatComponent {
                       .map(m => m?.glyph)
                       .filter((g): g is string => typeof g === 'string' && g.trim().length > 0);
 
-                    info = this.majorityVote(mappings.map(m => !!m?.informative));
+                    info = majorityVoteOf(mappings.map(m => m?.informative));
                     consistent = this.majorityVote(mappings.map(m => !!m?.consistent));
                     relevant = this.majorityVote(mappings.map(m => !!m?.relevant));
                   }
@@ -901,14 +903,7 @@ export class ChatComponent {
         // A degraded bundle is still usable and still gets a verdict, so the only thing
         // that keeps it distinguishable from a cleanly resolved one is saying so here.
         ...(assignment.degradations?.length ? { degradations: assignment.degradations } : {}),
-        verdict: check ? {
-          consistent: !!check.consistent,
-          informative: !!check.informative,
-          relevant: !!check.relevant,
-          glyph: check.glyph,
-          proofFiles: check.proof_files,
-          computedAt: new Date().toISOString(),
-        } : undefined,
+        verdict: check ? reasoningVerdictOf(check, new Date().toISOString()) : undefined,
       });
     });
 
@@ -1215,7 +1210,9 @@ export class ChatComponent {
       if (!check?.consistent) return;
       const readingId = item.assignment.mappingId;
       let option: context;
-      if (check.informative) {
+      // Only a proved T => h makes an empty move; informativity in conflict counts as
+      // informative, as an undecided one does (the maxim of relevance).
+      if (check.informative !== false) {
         neutral++;
         option = this.contextEntryOf(item.turnPair, userMessage, item.assignment.sequenceTptp ?? '', turn.mappings.get(readingId));
       } else {
@@ -1256,10 +1253,10 @@ export class ChatComponent {
     // An entailed reading shows what it stands for: its prior, unchanged.
     const branches = this.branchDetail(turn.assignments, turn.mappings, verdictFor, (item, index) => {
       const check = verdictFor(item, index);
-      return check?.consistent && !check.informative ? optionOf.get(item.assignment.mappingId)?.box : undefined;
+      return check?.consistent && check.informative === false ? optionOf.get(item.assignment.mappingId)?.box : undefined;
     }, item => {
       const check = verdictByAssignment.get(item.assignment.assignmentId ?? '');
-      return !(check?.consistent && !check.informative) || shown.has(item.assignment.mappingId);
+      return !(check?.consistent && check.informative === false) || shown.has(item.assignment.mappingId);
     });
     if (this.lastTurn) {
       this.lastTurn.branches = turn.assignments.length;
