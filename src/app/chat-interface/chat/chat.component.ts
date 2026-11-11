@@ -53,6 +53,7 @@ import {
   validateReasoningUpdate,
   majorityVoteOf,
   reasoningVerdictOf,
+  vampireFailed,
   verdictMarks,
 } from '../../analysis-model';
 import { MappingWithStructure, ReadingAssignment, ReasoningPipelineService } from '../../reasoning/reasoning-pipeline.service';
@@ -430,7 +431,7 @@ export class ChatComponent {
                       .filter((g): g is string => typeof g === 'string' && g.trim().length > 0);
 
                     info = majorityVoteOf(mappings.map(m => m?.informative));
-                    consistent = this.majorityVote(mappings.map(m => !!m?.consistent));
+                    consistent = majorityVoteOf(mappings.map(m => m?.consistent));
                     relevant = this.majorityVote(mappings.map(m => !!m?.relevant));
                   }
 
@@ -1205,8 +1206,15 @@ export class ChatComponent {
     const shown = new Set<string>();
     let neutral = 0;
     let entailed = 0;
+    // Readings Vampire could not read (a TPTP parse error): no verdict, neither an option nor
+    // rejected.
+    let failed = 0;
     turn.assignments.forEach((item, index) => {
       const check = verdictFor(item, index);
+      if (vampireFailed(check)) {
+        failed++;
+        return;
+      }
       if (!check?.consistent) return;
       const readingId = item.assignment.mappingId;
       let option: context;
@@ -1232,7 +1240,7 @@ export class ChatComponent {
       optionOf.set(readingId, option);
       if (!options.includes(option)) options.push(option);
     });
-    const inconsistent = turn.assignments.length - neutral - entailed;
+    const inconsistent = turn.assignments.length - neutral - entailed - failed;
     // The empty moves extended the turn's sequence and discourse.
     if (emptyMoves.size) this.emitChatDocument();
     // Every reading inconsistent: the input is rejected, the discourse stays as it was. The
@@ -1240,7 +1248,7 @@ export class ChatComponent {
     // that decides what the next turn builds on.
     const rejected = options.length === 0;
     console.info('[Chat] Vampire verdict (lfgxdrt)', {
-      sentence: userMessage, neutral, entailed, inconsistent, relevant,
+      sentence: userMessage, neutral, entailed, inconsistent, failed, relevant,
       options: rejected ? `${this.context.length} (unchanged)` : options.length,
     });
     if (!rejected) this.context = options;
@@ -1263,7 +1271,7 @@ export class ChatComponent {
       this.lastTurn.survivingReadings = this.context.length;
     }
     const message = this.pushChatMessage({
-      text: this.turnVerdictMessage(neutral, entailed, inconsistent, !!relevant),
+      text: this.turnVerdictMessage(neutral, entailed, inconsistent, !!relevant, failed),
       sender: 'Bot',
       glyphs,
       safeGlyphs: glyphs.map(glyph => this.sanitizer.bypassSecurityTrustHtml(glyph)),
@@ -1295,8 +1303,10 @@ export class ChatComponent {
 
   /** The reply to a later turn: the verdict when every reading sent got the same one, else
    *  how many got which. */
-  private turnVerdictMessage(neutral: number, entailed: number, inconsistent: number, relevant: boolean): string {
-    const total = neutral + entailed + inconsistent;
+  private turnVerdictMessage(neutral: number, entailed: number, inconsistent: number, relevant: boolean,
+                             failed = 0): string {
+    const total = neutral + entailed + inconsistent + failed;
+    if (failed === total) return 'Vampire could not read the problems for this input (see the TPTP pill).';
     if (neutral === total) return this.verdictMessage(true, true, relevant);
     if (entailed === total) return this.verdictMessage(true, false, relevant);
     if (inconsistent === total) return this.verdictMessage(false, false, relevant);
@@ -1304,6 +1314,7 @@ export class ChatComponent {
       neutral ? `${neutral} informative and consistent` : '',
       entailed ? `${entailed} entailed (keep${entailed === 1 ? 's' : ''} the previous discourse)` : '',
       inconsistent ? `${inconsistent} inconsistent (rejected)` : '',
+      failed ? `${failed} not checked (Vampire could not read ${failed === 1 ? 'its' : 'their'} problem)` : '',
     ].filter(Boolean);
     return `Of ${total} readings: ${parts.join(', ')}.`;
   }

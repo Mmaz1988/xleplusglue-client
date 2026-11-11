@@ -152,10 +152,23 @@ export function majorityVoteOf(values: (boolean | null | undefined)[]): boolean 
   return majorityVote(values.filter((value): value is boolean => typeof value === 'boolean'));
 }
 
+/** Whether Vampire could not read one of a reading's problems (a TPTP parse error): its
+ *  verdict is then no verdict -- not counted, and never assumed. Takes a stored verdict or a
+ *  Vampire check. */
+export function vampireFailed(verdict: {
+  consistent?: boolean | null; consistencyEvidence?: string; informativityEvidence?: string;
+  consistency_evidence?: string; informativity_evidence?: string;
+} | undefined): boolean {
+  if (!verdict) return false;
+  return verdict.consistent === null
+    || [verdict.consistencyEvidence, verdict.informativityEvidence,
+        verdict.consistency_evidence, verdict.informativity_evidence].includes('error');
+}
+
 /** A Vampire check's verdict as the document stores it. */
 export function reasoningVerdictOf(check: check, computedAt: string): ReasoningVerdict {
   return {
-    consistent: !!check.consistent,
+    consistent: typeof check.consistent === 'boolean' ? check.consistent : null,
     informative: typeof check.informative === 'boolean' ? check.informative : null,
     relevant: !!check.relevant,
     ...(check.consistency_evidence ? { consistencyEvidence: check.consistency_evidence } : {}),
@@ -179,11 +192,12 @@ export function nliLabelFromVerdicts(consistent: boolean, informative: boolean):
  *  Assignments without a verdict (not yet run, or failed) are ignored; returns
  *  undefined when none remain. */
 export function majorityVerdict(assignments: ReasoningAssignment[]): ReasoningItemVerdict | undefined {
-  const scored = assignments.filter(assignment => !!assignment.verdict);
+  // A reading Vampire could not read has no verdict, like one not yet run.
+  const scored = assignments.filter(assignment => !!assignment.verdict && !vampireFailed(assignment.verdict));
   if (!scored.length) {
     return undefined;
   }
-  const consistent = majorityVote(scored.map(assignment => assignment.verdict!.consistent));
+  const consistent = majorityVote(scored.map(assignment => !!assignment.verdict!.consistent));
   const informative = majorityVoteOf(scored.map(assignment => assignment.verdict!.informative));
   const relevant = majorityVote(scored.map(assignment => assignment.verdict!.relevant));
   return {
@@ -208,7 +222,12 @@ export function proofReadingsOf(update: ReasoningUpdate | undefined): ProofReadi
 }
 
 /** A verdict in words, as the chat's reading captions put it. */
-export function verdictMarks(verdict: { consistent?: boolean; informative?: boolean | null; relevant?: boolean }): string {
+export function verdictMarks(verdict: {
+  consistent?: boolean | null; informative?: boolean | null; relevant?: boolean;
+  consistencyEvidence?: string; informativityEvidence?: string;
+  consistency_evidence?: string; informativity_evidence?: string;
+}): string {
+  if (vampireFailed(verdict)) return 'Vampire error: a check\'s problem could not be read';
   return [
     verdict.consistent ? 'consistent' : 'inconsistent',
     verdict.informative == null ? 'informativity not checked' : verdict.informative ? 'informative' : 'uninformative',

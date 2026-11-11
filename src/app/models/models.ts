@@ -517,14 +517,17 @@ export type ReasoningCheckSet = Record<ReasoningCheckName, ReasoningCheck>;
  *  `glyph` is Vampire's diagnostic SVG, NOT the semantic SVG (kept separate per
  *  LFGXDRT_REASONING_PLAN.md section 6: do not overload Check.glyph). */
 export interface ReasoningVerdict {
-  consistent: boolean;
+  /** null: Vampire could not read a consistency check's problem (consistencyEvidence
+   *  'error'). Such a verdict is no verdict: left out of every vote (vampireFailed). */
+  consistent: boolean | null;
   /** null: not computed -- an inconsistent reading's informativity is not checked
    *  (informativityEvidence 'skipped'), and a conflict between its two checks is no verdict.
    *  Left out of every informativity vote (majorityVoteOf). */
   informative: boolean | null;
   relevant: boolean;
   /** What Vampire's verdict rests on (vampire_call.discourse_checks): 'model', 'saturation',
-   *  'refuted', 'assumed', 'conflict', and 'contradictory_context' / 'skipped'. */
+   *  'refuted', 'assumed', 'conflict', 'error' (Vampire could not read the problem), and
+   *  'contradictory_context' / 'skipped'. */
   consistencyEvidence?: string;
   informativityEvidence?: string;
   glyph?: string;
@@ -1995,7 +1998,8 @@ export interface check {
   glyph: string;
   /** null when not computed: see ReasoningVerdict.informative. */
   informative: boolean | null;
-  consistent: boolean;
+  /** null when Vampire could not read a consistency check's problem. */
+  consistent: boolean | null;
   relevant: boolean;
   consistency_evidence?: string;
   informativity_evidence?: string;

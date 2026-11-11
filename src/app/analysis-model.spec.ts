@@ -11,6 +11,7 @@ import {
   majorityVote,
   majorityVoteOf,
   reasoningVerdictOf,
+  vampireFailed,
   verdictMarks,
   nliLabelFromVerdicts,
   parseReasoningAssignmentId,
@@ -385,6 +386,28 @@ describe('analysis model helpers', () => {
       expect(aggregated?.consistent).toBeTrue();
       expect(aggregated?.informative).toBeTrue();
       expect(aggregated?.label).toBe('0');
+    });
+
+    it('gives a reading Vampire could not read no verdict and no vote', () => {
+      const failed = reasoningVerdictOf({
+        glyph: '', consistent: null, informative: null, relevant: false,
+        consistency_evidence: 'error', informativity_evidence: 'error',
+      }, 't');
+      expect(failed.consistent).toBeNull();
+      expect(vampireFailed(failed)).toBeTrue();
+      expect(vampireFailed({ consistent: true, informativity_evidence: 'error' })).toBeTrue();
+      expect(vampireFailed(verdict(true, false))).toBeFalse();
+      expect(verdictMarks(failed)).toContain('Vampire error');
+
+      const base = reasoningDocument().reasoningUpdates![0].assignments[0];
+      const aggregated = majorityVerdict([
+        { ...base, id: 'a', verdict: verdict(true, false) },
+        { ...base, id: 'b', verdict: failed },
+        { ...base, id: 'c', verdict: failed },
+      ]);
+      expect(aggregated?.label).toBe('1');
+      expect(aggregated?.assignmentIds).toEqual(['a']);
+      expect(majorityVerdict([{ ...base, id: 'b', verdict: failed }])).toBeUndefined();
     });
 
     it('stores a Vampire check\'s verdict with its evidence and an uncomputed informativity', () => {

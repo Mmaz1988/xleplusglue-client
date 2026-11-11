@@ -80,6 +80,7 @@ import {
   majorityVote,
   majorityVoteOf,
   reasoningVerdictOf,
+  vampireFailed,
   proofReadingsOf,
   verdictMarks,
 } from '../analysis-model';
@@ -4539,11 +4540,19 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
         continue;
       }
 
+      // A reading Vampire could not read (a TPTP parse error) has no verdict and no vote; an
+      // item with nothing else is not counted, rather than given a label.
+      const decided = (value ?? []).filter(check => !vampireFailed(check));
+      if (value?.length && !decided.length && !fromDocument) {
+        console.warn('[Regression] Vampire could not read any of the item\'s problems; not counted',
+          { itemId: testItem.id });
+        continue;
+      }
       let entailment_label = '0';
-      if (value && value.length > 0) {
+      if (decided.length > 0) {
         // An inconsistent reading's informativity is not computed (null) and has no vote.
-        const infoSuccess = majorityVoteOf(value.map(check => check.informative));
-        const consistentSuccess = majorityVote(value.map(check => !!check.consistent));
+        const infoSuccess = majorityVoteOf(decided.map(check => check.informative));
+        const consistentSuccess = majorityVote(decided.map(check => !!check.consistent));
 
         if (infoSuccess && consistentSuccess) entailment_label = '0';
         else if (!infoSuccess && consistentSuccess) entailment_label = '1';
