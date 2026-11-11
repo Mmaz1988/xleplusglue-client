@@ -7,10 +7,15 @@ const summary = (command: string, status: string) =>
 
 describe('proofFileStatus', () => {
   it('reads the status and mode from the run summary block', () => {
-    expect(proofFileStatus(summary('-sa fmb', 'CounterSatisfiable')))
-      .toEqual({ status: 'CounterSatisfiable', mode: 'fmb', tone: 'model' });
-    expect(proofFileStatus(summary('--mode casc', 'Theorem')))
-      .toEqual({ status: 'Theorem', mode: 'casc', tone: 'refutation' });
+    expect(proofFileStatus(summary('-sa fmb', 'Satisfiable')))
+      .toEqual({ status: 'Satisfiable', mode: 'fmb', tone: 'success' });
+    expect(proofFileStatus(summary('--mode casc', 'Unsatisfiable')))
+      .toEqual({ status: 'Unsatisfiable', mode: 'casc', tone: 'failure' });
+  });
+
+  it('colours a negative check by its own test: a refutation is its success', () => {
+    expect(proofFileStatus(summary('--mode casc', 'Theorem'), true).tone).toBe('success');
+    expect(proofFileStatus(summary('-sa fmb', 'CounterSatisfiable'), true).tone).toBe('failure');
   });
 
   it('marks undecided and unrun files as open', () => {

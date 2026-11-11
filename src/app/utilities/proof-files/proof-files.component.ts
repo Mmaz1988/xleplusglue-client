@@ -7,10 +7,10 @@ import { ProofReading } from '../../models/models';
  *  negative one with a refutation; an inconsistent reading's informativity checks are not
  *  run, and their files say so. */
 export const PROOF_CHECKS = [
-  { name: 'info_pos_check', label: 'info +' },
-  { name: 'info_neg_check', label: 'info −' },
-  { name: 'cons_pos_check', label: 'cons +' },
-  { name: 'cons_neg_check', label: 'cons −' },
+  { name: 'info_pos_check', label: 'info +', negative: false },
+  { name: 'info_neg_check', label: 'info −', negative: true },
+  { name: 'cons_pos_check', label: 'cons +', negative: false },
+  { name: 'cons_neg_check', label: 'cons −', negative: true },
 ];
 
 export interface ProofFileStatus {
@@ -18,20 +18,23 @@ export interface ProofFileStatus {
   status: string;
   /** The Vampire mode that produced it: fmb, casc, or '' if the summary does not say. */
   mode: string;
-  /** Drawn as the verdict glyph draws it: a model (▲), a refutation (▼), undecided (●). */
-  tone: 'model' | 'refutation' | 'open';
+  /** Drawn as the verdict glyph draws the check's row: its test succeeded (green ▲), failed
+   *  (red ▼), or is undecided. A positive check succeeds with a model, a negative one with a
+   *  refutation. */
+  tone: 'success' | 'failure' | 'open';
 }
 
 const MODEL = ['Satisfiable', 'CounterSatisfiable'];
 const REFUTATION = ['Theorem', 'Unsatisfiable', 'ContradictoryAxioms', 'Refutation'];
 
 /** What a proof file's run summary block (vampire_call.append_result_summary) says. */
-export function proofFileStatus(file: string | undefined): ProofFileStatus {
+export function proofFileStatus(file: string | undefined, negative = false): ProofFileStatus {
   const statuses = [...(file ?? '').matchAll(/^% SZS status: (.*)$/gm)];
   const status = statuses.length ? statuses[statuses.length - 1][1].trim() : 'not run';
   const command = /^% command: (.*)$/m.exec(file ?? '')?.[1] ?? '';
   const mode = /--mode casc/.test(command) ? 'casc' : /-sa fmb/.test(command) ? 'fmb' : '';
-  const tone = MODEL.includes(status) ? 'model' : REFUTATION.includes(status) ? 'refutation' : 'open';
+  const found = MODEL.includes(status) ? 'model' : REFUTATION.includes(status) ? 'refutation' : undefined;
+  const tone = !found ? 'open' : (found === 'refutation') === negative ? 'success' : 'failure';
   return { status, mode, tone };
 }
 
@@ -101,7 +104,7 @@ export class ProofFilesComponent implements OnChanges, AfterViewInit {
   }
 
   private show(): void {
-    this.statuses = this.checks.map((_, index) => proofFileStatus(this.reading?.files?.[index]));
+    this.statuses = this.checks.map((check, index) => proofFileStatus(this.reading?.files?.[index], check.negative));
     this.editor?.updateContent(this.currentFile);
   }
 }

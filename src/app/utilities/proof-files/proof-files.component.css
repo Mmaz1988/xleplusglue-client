@@ -51,8 +51,8 @@
   font-weight: 600;
 }
 
-.proof-files-status.tone-model { color: #2e7d32; }
-.proof-files-status.tone-refutation { color: #c62828; }
+.proof-files-status.tone-success { color: #2e7d32; }
+.proof-files-status.tone-failure { color: #c62828; }
 .proof-files-status.tone-open { color: #b28704; }
 
 .proof-files-mode {
