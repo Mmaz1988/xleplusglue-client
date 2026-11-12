@@ -4667,11 +4667,6 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
   /** Which branches runs sent to Vampire, and accuracy of the stored results restricted to each
    *  selection -- a comparison only; the report keeps each run's own verdicts. After a top-k run
    *  only the selected branches have results, so the restrictions coincide. */
-  /** A recorded selection in a few words, for the report rows. */
-  describeSelection(selection: Partial<ReadingSelection>): string {
-    return describeReadingSelection(selection);
-  }
-
   private readingSelectionSummary(): string {
     const counted = Object.values(this.documentInferenceResults());
     const recorded = counted.map(result => normalizedReadingSelection(result.readingSelection ?? ALL_READINGS));

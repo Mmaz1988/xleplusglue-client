@@ -379,12 +379,8 @@
                 No reading for: {{ row.unparsedSentences.join(' / ') }}
               </div>
               <div *ngIf="row.status === 'failed'" class="report-row-note">{{ row.reason }}</div>
-              <div *ngIf="row.data.readingSelection && (row.data.readingSelection.k !== null || row.data.readingSelection.filters.length)" class="report-row-note">
-                <ng-container *ngIf="row.data.readingSelection.applied; else unranked">
-                  Vampire ran on {{ row.data.readingSelection.used }} of {{ row.data.readingSelection.total }} readings
-                  ({{ describeSelection(row.data.readingSelection) }})
-                </ng-container>
-                <ng-template #unranked>No LM ranking in time: all {{ row.data.readingSelection.total }} readings sent to Vampire</ng-template>
+              <div *ngIf="row.data.readingSelection && !row.data.readingSelection.applied && (row.data.readingSelection.k !== null || row.data.readingSelection.filters.length)" class="report-row-note">
+                No LM ranking in time: all {{ row.data.readingSelection.total }} readings sent to Vampire
               </div>
             </div>
             </ng-container>

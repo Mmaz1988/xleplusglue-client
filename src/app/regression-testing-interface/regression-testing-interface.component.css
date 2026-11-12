@@ -458,6 +458,11 @@ div.errorhandling {
   margin-bottom: 8px;
 }
 
+.report-selection-bar > button {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
 
 .run-inference-scope {
   color: #6b7280;
