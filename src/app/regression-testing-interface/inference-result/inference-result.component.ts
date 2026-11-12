@@ -1,6 +1,7 @@
 import { Component, Input, OnChanges, SimpleChanges } from '@angular/core';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { ProofReading } from '../../models/models';
+import { ReportHighlightService } from '../report-highlight.service';
 
 type Label = '1' | '0' | '-1';
 
@@ -36,6 +37,19 @@ export class InferenceResultComponent implements OnChanges {
     return !this.sentencesAmbiguous && (this.readingCount?.sent ?? 0) > 1;
   }
 
+  /** The tints drawn, after the sidebar's highlight switches. With orange off, an item with an
+   *  ambiguous sentence falls back to yellow when it sends several readings. */
+  get tints(): Record<string, boolean> {
+    const on = this.highlightSettings.highlights;
+    const orange = on.ambiguousSource && this.sentencesAmbiguous;
+    return {
+      'highlight-block': on.unsuccessful && this.mismatch,
+      'awaiting-block': !this.hasPrediction,
+      'ambiguous-block': on.ambiguous && !orange && (this.readingCount?.sent ?? 0) > 1,
+      'sentences-ambiguous-block': orange,
+    };
+  }
+
   get readingCountTitle(): string | null {
     const count = this.readingCount;
     const parts: string[] = [];
@@ -58,7 +72,7 @@ export class InferenceResultComponent implements OnChanges {
   safeGlyphs: SafeHtml[] = [];
   glyphGridSize = 1;
 
-  constructor(private sanitizer: DomSanitizer) {}
+  constructor(private sanitizer: DomSanitizer, private highlightSettings: ReportHighlightService) {}
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['data']) {

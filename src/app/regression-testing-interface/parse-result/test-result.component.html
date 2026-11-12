@@ -1,7 +1,4 @@
-<div class="test-result-block" [ngClass]="{
-      'highlight-block': noOfSolutions === 0,
-      'multi-selected': selectedSolutionIds.length > 1
-    }">
+<div class="test-result-block" [ngClass]="tints">
   <span *ngIf="displayIndex !== null" class="index-badge">{{ displayIndex }}</span>
 
   <div class="sentence-line">{{sentence_id}}: {{sentence}}</div>

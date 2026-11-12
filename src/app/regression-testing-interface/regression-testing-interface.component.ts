@@ -95,6 +95,7 @@ import {
   SequenceMergePreviousContext,
 } from '../document-builder/document-builder.service';
 import { LigerWorkspaceService, RuleSetOrigin } from '../liger-workspace/liger-workspace.service';
+import { ReportHighlightService } from './report-highlight.service';
 import {
   DiscourseStepTimings, INFERENCE_PHASES, InferenceReport, PARSE_PHASES, ParseReport, RunPhase, addToPhase, reportMarkdown, reportSummary, reportTables, startPhase,
   timingStats,
@@ -185,6 +186,8 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
      *  `onWorkspaceChange`). Read by the template. */
     public ligerWorkspace: LigerWorkspaceService,
     private syntaxSource: SyntaxSourceService,
+    /** The reports' tint switches in the sidebar. Read by the template. */
+    public reportHighlights: ReportHighlightService,
   ) {
     this.lastSavedSessionFingerprint = this.buildSessionFingerprint(regressionSessionToDocument(this.session));
     // Deliberately no per-path baseline here: nothing is stored yet, so the first save

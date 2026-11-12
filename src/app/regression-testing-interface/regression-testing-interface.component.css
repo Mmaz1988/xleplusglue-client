@@ -446,6 +446,18 @@ div.errorhandling {
   margin: 0;
 }
 
+/* The report tints, at full strength so the small square reads. */
+.highlight-swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  border: 1px solid rgba(0, 0, 0, 0.2);
+}
+.swatch-red { background: rgba(255, 0, 0, 0.35); }
+.swatch-yellow { background: rgba(250, 217, 0, 0.7); }
+.swatch-orange { background: rgba(255, 152, 0, 0.7); }
+
 /* .sidebar-hint and .session-id-row are styled by app-hover-sidebar for whatever is
    projected into it, so every panel reads the same. Only the rows specific to this
    panel are above. */

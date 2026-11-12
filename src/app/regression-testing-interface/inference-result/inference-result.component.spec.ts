@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { InferenceResultComponent } from './inference-result.component';
+import { ReportHighlightService } from '../report-highlight.service';
 
 describe('InferenceResultComponent', () => {
   let component: InferenceResultComponent;
@@ -13,6 +14,29 @@ describe('InferenceResultComponent', () => {
     fixture = TestBed.createComponent(InferenceResultComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
+  });
+
+  it('draws only the tints the sidebar switches leave on', () => {
+    const highlights = TestBed.inject(ReportHighlightService);
+    const block = () => fixture.nativeElement.querySelector('.inf-block') as HTMLElement;
+    try {
+      component.ambiguousSentences = ['S1'];
+      component.readingCount = { sent: 3, total: 40 };
+      fixture.detectChanges();
+      expect(block().classList).toContain('sentences-ambiguous-block');
+
+      highlights.set('ambiguousSource', false);
+      fixture.detectChanges();
+      expect(block().classList).not.toContain('sentences-ambiguous-block');
+      expect(block().classList).toContain('ambiguous-block');
+
+      highlights.set('ambiguous', false);
+      fixture.detectChanges();
+      expect(block().classList).not.toContain('ambiguous-block');
+    } finally {
+      highlights.set('ambiguous', true);
+      highlights.set('ambiguousSource', true);
+    }
   });
 
   it('should create', () => {

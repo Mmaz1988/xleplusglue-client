@@ -38,6 +38,32 @@
       The run report, every item's outcome and the confusion matrix as a Markdown file.
     </p>
 
+    <h3>Report highlights</h3>
+    <label class="sidebar-toggle-row">
+      <input type="checkbox" [checked]="reportHighlights.highlights.unsuccessful"
+             (change)="reportHighlights.set('unsuccessful', $any($event.target).checked)" />
+      <span class="highlight-swatch swatch-red"></span>
+      <span>Unsuccessful</span>
+    </label>
+    <label class="sidebar-toggle-row">
+      <input type="checkbox" [checked]="reportHighlights.highlights.ambiguous"
+             (change)="reportHighlights.set('ambiguous', $any($event.target).checked)" />
+      <span class="highlight-swatch swatch-yellow"></span>
+      <span>Ambiguous</span>
+    </label>
+    <label class="sidebar-toggle-row">
+      <input type="checkbox" [checked]="reportHighlights.highlights.ambiguousSource"
+             (change)="reportHighlights.set('ambiguousSource', $any($event.target).checked)" />
+      <span class="highlight-swatch swatch-orange"></span>
+      <span>Ambiguous source</span>
+    </label>
+    <p class="sidebar-hint">
+      Red: a sentence without a parse, an item predicted against its gold label. Yellow: a
+      sentence with several selected parses, an item sending several readings to Vampire.
+      Orange: an item one of whose sentences still has several selected parses (with orange
+      off, such an item shows yellow when it sends several readings). Kept in this browser.
+    </p>
+
     <div class="session-id-row" title="Redis session key">{{ redisSessionKey }}</div>
   </app-hover-sidebar>
 

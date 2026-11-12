@@ -1,4 +1,5 @@
 import { Component, Input, OnInit, ViewChild, AfterViewInit, Output, EventEmitter } from '@angular/core';
+import { ReportHighlightService } from '../report-highlight.service';
 
 
 
@@ -11,6 +12,17 @@ type GswbDiscriminant = any;
   styleUrls: ['./test-result.component.css']
 })
 export class TestResultComponent  {
+
+  constructor(private highlightSettings: ReportHighlightService) {}
+
+  /** The tints drawn, after the sidebar's highlight switches. */
+  get tints(): Record<string, boolean> {
+    const on = this.highlightSettings.highlights;
+    return {
+      'highlight-block': on.unsuccessful && this.noOfSolutions === 0,
+      'multi-selected': on.ambiguous && this.selectedSolutionIds.length > 1,
+    };
+  }
 
   @Input() displayIndex: number | null = null;
   @Input() selectedSolutionIds: string[] = [];
