@@ -65,6 +65,7 @@ import { InferenceSettingsComponent } from "../inference-interface/inference-set
 import {SemvisDialogComponent} from "../utilities/semvis-dialog/semvis-dialog.component";
 import { APP_DEFAULTS, inferenceOutputStyleProblem } from '../app-defaults';
 import { GrammarLoaderComponent } from '../utilities/grammar-loader/grammar-loader.component';
+import { sameFile } from '../liger-workspace/liger-paths';
 import {
   anaphoraRankerSelection,
   carryAnaphoraRanking,
@@ -2715,6 +2716,14 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
         if (gswbRunToken !== this.gswbRunToken) return;
         addToPhase(parseReport.phases, PARSE_PHASES.parsing, parsingStartedAt, Date.now() - parsingStartedAt);
         parseReport.parsing = timingStats(data?.timingsMs ?? {});
+        // What LiGER parsed with, not what this view believes is loaded.
+        parseReport.grammar = data?.grammar ?? null;
+        parseReport.sessionGrammar = this.session.grammarPath;
+        if (parseReport.grammar && this.session.grammarPath
+            && !sameFile(parseReport.grammar, this.session.grammarPath)) {
+          console.warn('[Regression] LiGER parsed with another grammar than the session\'s',
+            { parsedWith: parseReport.grammar, session: this.session.grammarPath });
+        }
 
         if (data.hasOwnProperty("annotations")) {
           console.log("Annotations:", data.annotations);

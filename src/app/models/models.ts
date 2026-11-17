@@ -13,6 +13,8 @@ export interface LigerBatchParsingAnalysis {
   report: string;
   /** Per sentence id: milliseconds for its XLE parse and rule application. */
   timingsMs?: { [key: string]: number };
+  /** The XLE grammar LiGER parsed the batch with, as loaded; null for a UD parse. */
+  grammar?: string | null;
 }
 
 /** The pre-Stage-4 batch shape, still returned by `/multistage_to_batch` and

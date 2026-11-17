@@ -2975,6 +2975,21 @@ describe('RegressionTestingInterfaceComponent', () => {
       spyOn<any>(component, 'batchProofInputs').and.callFake((id: string) => [{ proofId: id, meaningConstructors: `mc-${id}` }]);
     });
 
+    it('records the grammar LiGER says it parsed with, beside the session\'s', () => {
+      dataService.ligerBatchAnnotate.and.callFake((request: any) => of({
+        annotations: Object.fromEntries(Object.keys(request.sentences).map(id => [id, { solutions: [{ id: `new-${id}` }] }])),
+        grammar: './grammars/dev/lfgxdrt/main.lfg.glue',
+      }));
+      component.session.grammarPath = './grammars/demo/fracas/main.lfg.glue';
+      component.setParseSentenceSelected('S1', true);
+
+      component.parse('the testsuite as now edited');
+
+      const parse = component.session.report!.rerun?.parse ?? component.session.report!.parse;
+      expect(parse!.grammar).toBe('./grammars/dev/lfgxdrt/main.lfg.glue');
+      expect(parse!.sessionGrammar).toBe('./grammars/demo/fracas/main.lfg.glue');
+    });
+
     it('parses and derives just the ticked sentences, on their own, and keeps the others', () => {
       const confirm = spyOn<any>(component, 'confirmWriteModeOverwrite');
       const reread = spyOn<any>(component, 'parse_testfile');

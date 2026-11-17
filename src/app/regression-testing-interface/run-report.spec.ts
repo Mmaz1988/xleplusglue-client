@@ -65,6 +65,20 @@ describe('run report', () => {
     expect(reportTables(report()).outcomes.map(([label]) => label)).not.toContain('Analysis limit');
   });
 
+  it('names the grammar LiGER parsed with, and flags one that is not the session\'s', () => {
+    const parsed = report();
+    parsed.parse!.grammar = './grammars/demo/fracas/main.lfg.glue';
+    parsed.parse!.sessionGrammar = 'grammars/demo/fracas/main.lfg.glue';
+    expect(reportTables(parsed).outcomes).toContain(['Grammar', './grammars/demo/fracas/main.lfg.glue']);
+    expect(reportTables(parsed).outcomes.map(([label]) => label)).not.toContain('Not the session\'s grammar');
+
+    parsed.parse!.grammar = './grammars/dev/lfgxdrt/main.lfg.glue';
+    expect(reportTables(parsed).outcomes)
+      .toContain(['Not the session\'s grammar', 'grammars/demo/fracas/main.lfg.glue']);
+    // Reports from before LiGER said which grammar it used have no row at all.
+    expect(reportTables(report()).outcomes.map(([label]) => label)).not.toContain('Grammar');
+  });
+
   it('keeps a session\'s analysis limit across saving and loading', () => {
     const session = { ...createRegressionTestingSession(), maxAnalyses: 7 };
     expect(regressionDocumentToSession(regressionSessionToDocument(session)).maxAnalyses).toBe(7);

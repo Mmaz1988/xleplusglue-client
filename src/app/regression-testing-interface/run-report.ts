@@ -1,3 +1,5 @@
+import { sameFile } from '../liger-workspace/liger-paths';
+
 /**
  * The report on a regression run: what the parse and the inference step did, when each (and
  * each of its phases) started, how long it took, and what came of it. Persisted with the
@@ -59,6 +61,11 @@ export interface ParseReport {
    *  analyses (limit 100)"). Absent in reports from before the setting. */
   analysisLimit?: number;
   cutAtLimit?: string[];
+  /** The XLE grammar LiGER parsed with, by LiGER's own account, and the session's grammar
+   *  when the parse ran: a difference means the stored results are another grammar's. Absent
+   *  in reports from before 2026-11-17 and for UD parses. */
+  grammar?: string | null;
+  sessionGrammar?: string;
 }
 
 export interface InferenceReport {
@@ -265,6 +272,12 @@ export function reportTables(
         if (stats) timings.push({ ...row(DISCOURSE_STEPS[step], true, null, stats.totalMs, 'item', stats), part: true });
       });
     });
+    if (parse.grammar) {
+      outcomes.push(['Grammar', parse.grammar]);
+      if (parse.sessionGrammar && !sameFile(parse.grammar, parse.sessionGrammar)) {
+        outcomes.push(['Not the session\'s grammar', parse.sessionGrammar]);
+      }
+    }
     outcomes.push(['Sentences with a semantics', `${parse.sentences.successful} / ${parse.sentences.total}`]);
     if (parse.sentences.failedIds.length) outcomes.push(['Without a semantics', parse.sentences.failedIds.join(', ')]);
     if (parse.analysisLimit) outcomes.push(['Analysis limit', String(parse.analysisLimit)]);
