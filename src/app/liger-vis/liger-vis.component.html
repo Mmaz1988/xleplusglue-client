@@ -20,6 +20,7 @@
   <span *ngIf="loading" class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
   <span *ngIf="loading">Loading...</span>
 </button>
+<app-analysis-limit></app-analysis-limit>
 <button class="button beta" (click)="addSentence(textareaElement.value, semanticsRules())"
         [disabled]="loading || !canAppendSentence()">
   <span *ngIf="!loading">Add sentence</span>

@@ -112,10 +112,9 @@ export class DataService {
   private lmpage = 'http://localhost:8084';
   constructor(private http: HttpClient, private syntaxSource: SyntaxSourceService) { }
 
-  /** A parse request with the session's parser; XLE requests stay as they were. */
+  /** A parse request with the session's parser: the UD model, or XLE with its analysis limit. */
   private withParser<T extends object>(request: T): T {
-    const parser = this.syntaxSource.parserSelection();
-    return parser ? { ...request, parser } : request;
+    return { ...request, parser: this.syntaxSource.parserSelection() };
   }
 
   /** Multistage extraction reads XLE's own output: there is none for a UD parse. */

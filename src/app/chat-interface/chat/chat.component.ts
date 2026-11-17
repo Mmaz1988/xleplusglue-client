@@ -26,6 +26,7 @@ import {
   VampirePreferences,
   PragmaticSelection,
   ProofReading,
+  analysisLimitText,
 } from '../../models/models';
 import { GswbSettingsComponent } from '../../gswb-vis/gswb-settings/gswb-settings.component';
 import { DomSanitizer } from '@angular/platform-browser';
@@ -349,6 +350,9 @@ export class ChatComponent {
           solutionCount: data.solutions?.length ?? 0,
           selectedSolutionKey: selectedSolution.solutionKey,
         });
+        // A parse cut at the analysis limit says so: its readings are not all of them.
+        (data.analysisLimits ?? []).forEach(limit => this.pushChatMessage({
+          text: `Parse cut at the analysis limit: ${analysisLimitText(limit)}.`, sender: 'Bot' }));
 
         const proofInputs = (data.solutions ?? [])
           .filter((solution: any) => typeof solution?.meaningConstructors === 'string'

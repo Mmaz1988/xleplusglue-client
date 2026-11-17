@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { BehaviorSubject, Observable, Subject, distinctUntilChanged, map } from 'rxjs';
-import { LigerParserSelection, LigerUdModel, SyntaxSource, XLE_SOURCE } from '../models/models';
+import { DEFAULT_MAX_ANALYSES, LigerParserSelection, LigerUdModel, SyntaxSource, XLE_SOURCE, validMaxAnalyses } from '../models/models';
 
 /**
  * Which parser the session parses with: XLE with the loaded grammar, or a Stanza (UD) model
@@ -31,6 +31,23 @@ export class SyntaxSourceService {
   readonly switched$: Observable<SyntaxSource> = this.switchedSubject.asObservable();
   /** The parser kind, once per change, by choice or by restore. */
   readonly kind$: Observable<SyntaxSource['kind']> = this.source$.pipe(map(source => source.kind), distinctUntilChanged());
+
+  /** XLE: how many analyses of a sentence LiGER keeps at most. Set by the field next to each
+   *  parse button (`app-analysis-limit`), shared by every view, and sent with every XLE parse.
+   *  Changing it starts no new session. */
+  private maxAnalysesValue = DEFAULT_MAX_ANALYSES;
+
+  get maxAnalyses(): number {
+    return this.maxAnalysesValue;
+  }
+
+  /** Sets the limit; a value LiGER would refuse (not a whole number of at least 1) is ignored.
+   *  Returns whether it was taken. */
+  setMaxAnalyses(value: unknown): boolean {
+    if (!validMaxAnalyses(value)) return false;
+    this.maxAnalysesValue = value;
+    return true;
+  }
 
   /** The installed UD models, as Stanza last reported them through LiGER. */
   udModels: LigerUdModel[] = [];
@@ -90,10 +107,13 @@ export class SyntaxSourceService {
     return () => this.guards.delete(guard);
   }
 
-  /** What a LiGER parse request names as its parser: nothing for XLE, as before. */
-  parserSelection(): LigerParserSelection | undefined {
+  /** What a LiGER parse request names as its parser: the UD model, or XLE with its analysis
+   *  limit. */
+  parserSelection(): LigerParserSelection {
     const source = this.source;
-    return source.kind === 'ud' ? { kind: 'ud', model: source.model } : undefined;
+    return source.kind === 'ud'
+      ? { kind: 'ud', model: source.model }
+      : { kind: 'xle', maxAnalyses: this.maxAnalysesValue };
   }
 
   /** The source a session or document records: nothing for XLE. */

@@ -46,6 +46,37 @@ export function recordedSyntaxSource(value: any): SyntaxSource | undefined {
 export interface LigerParserSelection {
   kind: 'xle' | 'ud';
   model?: string;
+  /** XLE: how many analyses of a sentence LiGER keeps at most (LiGER's default: 100). */
+  maxAnalyses?: number;
+}
+
+/** LiGER's default analysis limit, used when a request names none. */
+export const DEFAULT_MAX_ANALYSES = 100;
+
+/** A sentence whose XLE parse was cut at the analysis limit: only `kept` of `found` analyses
+ *  were read. `sentenceIndex` is its position in a sequence request. */
+export interface LigerAnalysisLimit {
+  sentenceIndex?: number | null;
+  sentence: string;
+  kept: number;
+  found: number;
+  limit: number;
+}
+
+/** Whether `value` is an analysis limit LiGER accepts: a whole number of at least 1. */
+export function validMaxAnalyses(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1;
+}
+
+/** A response's cut parses for a status message: "" when none was cut. */
+export function analysisLimitNote(response: { analysisLimits?: LigerAnalysisLimit[] } | null | undefined): string {
+  const limits = response?.analysisLimits ?? [];
+  return limits.length ? ` -- ${limits.map(limit => `"${limit.sentence}": ${analysisLimitText(limit)}`).join('; ')}` : '';
+}
+
+/** "kept 100 of 812 analyses (limit 100)" */
+export function analysisLimitText(limit: LigerAnalysisLimit): string {
+  return `kept ${limit.kept} of ${limit.found} analyses (limit ${limit.limit})`;
 }
 
 /** One installed Stanza model, as `/list_ud_models` reports it. */
@@ -670,6 +701,8 @@ export interface LigerSolutionAnnotationResponse {
   success?: boolean;
   failedSentenceIndex?: number;
   failureMessage?: string;
+  /** The sentences whose XLE parse was cut at the analysis limit; empty when none was. */
+  analysisLimits?: LigerAnalysisLimit[];
 }
 
 export interface LigerSequenceRequest {
@@ -1079,6 +1112,8 @@ export interface RegressionSessionInputs {
   grammarPath: string;
   /** The session's parser; absent means XLE (sessions saved before UD parsing). */
   parser?: SyntaxSource;
+  /** The XLE analysis limit of the session's last parse; absent means LiGER's default. */
+  maxAnalyses?: number;
   testsuite: RegressionSessionFilePart;
   rules: RegressionSessionFilePart;
   /** Post-processing rules of the loaded LiGER rule set. Missing in sessions saved before
@@ -1176,6 +1211,8 @@ export interface RegressionTestingSession {
   grammarPath: string;
   /** The session's parser; absent means XLE. */
   parser?: SyntaxSource;
+  /** The XLE analysis limit the session last parsed with; absent means LiGER's default. */
+  maxAnalyses?: number;
   testsuiteUpdateMode: 'write' | 'append';
   testsuiteText: string;
   rulesText: string;
@@ -1580,6 +1617,7 @@ export function regressionSessionToDocument(session: Partial<RegressionTestingSe
     inputs: {
       grammarPath: String(session?.grammarPath ?? ''),
       ...(recordedSyntaxSource(session?.parser) ? { parser: recordedSyntaxSource(session?.parser) } : {}),
+      ...(validMaxAnalyses(session?.maxAnalyses) ? { maxAnalyses: session!.maxAnalyses } : {}),
       testsuite: createRegressionSessionFilePart(
         String(session?.testsuiteFilename ?? ''),
         String(session?.testsuiteText ?? ''),
@@ -1696,6 +1734,7 @@ export function regressionDocumentToSession(document: any): RegressionTestingSes
     updatedAt: String(metadata?.updatedAt ?? document?.updatedAt ?? base.updatedAt),
     grammarPath: String(inputs?.grammarPath ?? document?.grammarPath ?? ''),
     parser: recordedSyntaxSource(inputs?.parser ?? document?.parser),
+    maxAnalyses: validMaxAnalyses(inputs?.maxAnalyses) ? inputs.maxAnalyses : undefined,
     testsuiteUpdateMode: metadata?.testsuiteUpdateMode === 'append' ? 'append' : (document?.testsuiteUpdateMode === 'append' ? 'append' : 'write'),
     testsuiteText: String(testsuite?.text ?? document?.testsuiteText ?? ''),
     rulesText: String(rules?.text ?? document?.rulesText ?? ''),

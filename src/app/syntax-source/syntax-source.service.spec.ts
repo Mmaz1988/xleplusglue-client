@@ -11,10 +11,22 @@ describe('SyntaxSourceService', () => {
     service.switched$.subscribe(source => switched.push(source));
   });
 
-  it('starts with XLE and names no parser in requests', () => {
+  it('starts with XLE and names it, with the default analysis limit, in requests', () => {
     expect(service.source).toEqual(XLE_SOURCE);
-    expect(service.parserSelection()).toBeUndefined();
+    expect(service.parserSelection()).toEqual({ kind: 'xle', maxAnalyses: 100 });
     expect(service.recorded()).toBeUndefined();
+  });
+
+  it('sends the analysis limit with XLE requests, takes only whole numbers of at least 1, '
+    + 'and starts no new session', () => {
+    expect(service.setMaxAnalyses(5)).toBeTrue();
+    expect(service.parserSelection()).toEqual({ kind: 'xle', maxAnalyses: 5 });
+
+    for (const bad of [0, -3, 2.5, NaN, null, '7']) {
+      expect(service.setMaxAnalyses(bad)).toBeFalse();
+    }
+    expect(service.maxAnalyses).toBe(5);
+    expect(switched).toEqual([]);
   });
 
   it('switching kind is a switch; changing the model within UD is not', () => {

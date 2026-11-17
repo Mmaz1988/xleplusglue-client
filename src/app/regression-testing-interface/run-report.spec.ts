@@ -53,6 +53,25 @@ describe('run report', () => {
     expect(reportSummary(running)).toBe('Parse 1m00s · Inference…');
   });
 
+  it('lists the analysis limit and the sentences it cut among the parse outcomes', () => {
+    const cut = report();
+    cut.parse!.analysisLimit = 100;
+    cut.parse!.cutAtLimit = ['S1: kept 100 of 812 analyses (limit 100)'];
+
+    const { outcomes } = reportTables(cut);
+
+    expect(outcomes).toContain(['Analysis limit', '100']);
+    expect(outcomes).toContain(['Cut at the limit', 'S1: kept 100 of 812 analyses (limit 100)']);
+    expect(reportTables(report()).outcomes.map(([label]) => label)).not.toContain('Analysis limit');
+  });
+
+  it('keeps a session\'s analysis limit across saving and loading', () => {
+    const session = { ...createRegressionTestingSession(), maxAnalyses: 7 };
+    expect(regressionDocumentToSession(regressionSessionToDocument(session)).maxAnalyses).toBe(7);
+    expect(regressionDocumentToSession(regressionSessionToDocument(createRegressionTestingSession())).maxAnalyses)
+      .toBeUndefined();
+  });
+
   it('tabulates steps, phases with their per-sentence and per-item extremes, and the outcomes', () => {
     const { timings, outcomes } = reportTables(report());
     expect(timings.map(row => [row.label, row.phase, row.duration])).toEqual([

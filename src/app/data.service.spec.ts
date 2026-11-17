@@ -22,14 +22,15 @@ describe('DataService', () => {
     expect(service).toBeTruthy();
   });
 
-  it('sends XLE parse requests as before, without a parser', () => {
+  it('names XLE with the analysis limit on all three parse requests', () => {
+    syntaxSource.setMaxAnalyses(12);
     service.ligerAnnotate({ sentence: 'A dog barked.', ruleString: 'R' }).subscribe();
     service.ligerSequence({ sentences: ['A dog barked.'], ruleString: 'R' }).subscribe();
     service.ligerBatchAnnotate({ sentences: { '1': 'A dog barked.' }, ruleString: 'R' }).subscribe();
 
     for (const path of ['apply_rules_xle', 'apply_rules_xle_sequence', 'apply_rules_to_batch']) {
       const request = http.expectOne(`http://localhost:8080/${path}`);
-      expect('parser' in request.request.body).withContext(path).toBeFalse();
+      expect(request.request.body.parser).withContext(path).toEqual({ kind: 'xle', maxAnalyses: 12 });
       request.flush({});
     }
   });

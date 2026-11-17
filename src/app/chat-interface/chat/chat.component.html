@@ -78,6 +78,7 @@
   <div class="chat-input">
     <input [(ngModel)]="userInput" (keyup.enter)="sendMessage()" placeholder="Type your message..." />
     <button (click)="sendMessage()">Send</button>
+    <app-analysis-limit></app-analysis-limit>
   </div>
 </div>
 

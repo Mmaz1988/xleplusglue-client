@@ -4,7 +4,7 @@ import {GraphVisComponent} from "./liger-graph-vis/graph-vis.component";
 import {GrammarLoaderComponent} from "../utilities/grammar-loader/grammar-loader.component";
 import { proofInputsFrom } from '../document-builder/proof-inputs';
 import { DataService } from '../data.service';
-import { GswbProofInput, LigerSolutionAnnotation, LigerStructure, SequenceAnalysis } from '../models/models';
+import { GswbProofInput, LigerSolutionAnnotation, LigerStructure, SequenceAnalysis, analysisLimitNote } from '../models/models';
 import { AnalysisWorkspaceStateService, LigerWorkspaceState } from '../analysis-workspace-state.service';
 import { LigerWorkspaceService } from '../liger-workspace/liger-workspace.service';
 import { APP_DEFAULTS } from "../app-defaults";
@@ -89,7 +89,8 @@ export class LigerVisComponent implements AfterViewInit {
           // analysis-document-sequence-not-reset-properly.json repro).
           this.discourseReset.emit();
           this.renderSelectedSolution(0);
-          this.displayMessage(`Parsing successful... ${this.solutions.length} solution(s) found`, "green");
+          this.displayMessage(`Parsing successful... ${this.solutions.length} solution(s) found`
+            + analysisLimitNote(data), "green");
         } else {
           this.cy1.renderGraph([]);
           this.rulelist1.clearList();
@@ -153,7 +154,8 @@ export class LigerVisComponent implements AfterViewInit {
         this.sequenceSentences = sentences;
         this.sequenceSentenceIds = sentenceIds;
         this.renderSelectedSolution(0);
-        this.displayMessage(`Sentence parsed... ${this.solutions.length} solution(s) found`, "green");
+        this.displayMessage(`Sentence parsed... ${this.solutions.length} solution(s) found`
+          + analysisLimitNote(data), "green");
       },
       error => {
         this.loading = false;

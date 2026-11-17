@@ -55,6 +55,10 @@ export interface ParseReport {
    *  derived discourse items in sequence (before docs/plans/DERIVE_ONCE_REBASE_PLAN.md): the
    *  items that stopped at a sentence without semantics, as "item: sentence -- reason". */
   items: { total: number; discourse: number; stopped?: string[] };
+  /** The XLE analysis limit the parse sent, and the sentences it cut ("S3: kept 100 of 812
+   *  analyses (limit 100)"). Absent in reports from before the setting. */
+  analysisLimit?: number;
+  cutAtLimit?: string[];
 }
 
 export interface InferenceReport {
@@ -263,6 +267,8 @@ export function reportTables(
     });
     outcomes.push(['Sentences with a semantics', `${parse.sentences.successful} / ${parse.sentences.total}`]);
     if (parse.sentences.failedIds.length) outcomes.push(['Without a semantics', parse.sentences.failedIds.join(', ')]);
+    if (parse.analysisLimit) outcomes.push(['Analysis limit', String(parse.analysisLimit)]);
+    (parse.cutAtLimit ?? []).forEach(cut => outcomes.push(['Cut at the limit', cut]));
     outcomes.push(['Items', String(parse.items.total)]);
     if (parse.items.discourse) outcomes.push(['Discourse items', String(parse.items.discourse)]);
     (parse.items.stopped ?? []).forEach(stopped => outcomes.push(['Stopped', stopped]));

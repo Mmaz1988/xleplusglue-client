@@ -52,6 +52,9 @@ import {
   storageFingerprint,
   storageJson,
   ProofReading,
+  DEFAULT_MAX_ANALYSES,
+  LigerAnalysisLimit,
+  analysisLimitText,
 } from '../models/models';
 import { NO_PRAGMATIC_SELECTION } from '../pragmatic-discriminants';
 import { GswbSettingsComponent } from "../gswb-vis/gswb-settings/gswb-settings.component";
@@ -1398,8 +1401,10 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
     };
 
     this.selectedSessionKey = this.redisSessionKey;
-    // The session's parser comes back with it; this is the restore, not a switch.
+    // The session's parser comes back with it; this is the restore, not a switch. So does the
+    // analysis limit it parsed with (LiGER's default for sessions saved before the setting).
     this.syntaxSource.restore(this.session.parser);
+    this.syntaxSource.setMaxAnalyses(this.session.maxAnalyses ?? DEFAULT_MAX_ANALYSES);
     this.gswbPreferences.gswbPreferences = { ...this.session.gswbPreferences };
     this.gswbPreferences.updateFormFromPreferences(this.session.gswbPreferences);
     this.vampirePreferences.vampirePreferences = { ...this.session.vampirePreferences };
@@ -2709,6 +2714,8 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
     const appendSentences = Object.fromEntries(
       Object.entries(this.sentenceMap ?? {}).filter(([key]) => !baseSentenceKeys.has(key))
     );
+    // The limit this parse sends (withParser) is the one the session records.
+    this.session.maxAnalyses = this.syntaxSource.maxAnalyses;
     const ligerMultipleRequest = {
       sentences: partial
         ? Object.fromEntries(reparseIds.map(id => [id, this.sentenceMap[id]]))
@@ -2726,6 +2733,10 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
 
         if (data.hasOwnProperty("annotations")) {
           console.log("Annotations:", data.annotations);
+          parseReport.analysisLimit = this.session.maxAnalyses;
+          parseReport.cutAtLimit = Object.entries(data.annotations ?? {})
+            .flatMap(([id, annotation]: [string, any]) => (annotation?.analysisLimits ?? [])
+              .map((limit: LigerAnalysisLimit) => `${id}: ${analysisLimitText(limit)}`));
 
           // One GswbRequest per sentence, built from that sentence's OWN per-variant
           // solutions -- the same shape glue-vis and chat send to /deduce, one

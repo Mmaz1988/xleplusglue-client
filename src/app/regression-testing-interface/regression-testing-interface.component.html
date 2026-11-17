@@ -221,6 +221,7 @@
   <span *ngIf="loading" class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
   <span *ngIf="loading">{{ preparingInference ? 'Building TPTP checks...' : 'Loading...' }}</span>
 </button>
+  <app-analysis-limit></app-analysis-limit>
   <span *ngIf="selectedParseSentenceCount > 0" class="run-inference-scope">
     {{ selectedParseSentenceCount }} sentence(s) selected — only those are reparsed, with the other sentences of their discourse items.
   </span>
