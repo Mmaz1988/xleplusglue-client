@@ -229,23 +229,6 @@ export class AppliedRulesGraphComponent implements AfterViewInit, OnDestroy {
     console.log("NodeBucket: ", nodeBucket)
 
 
-    /*
-    {
-      selector: 'node[node_type="rule"]',
-      style: {
-        'content': 'data(id)',
-        'color': 'blue',
-        'text-valign': 'center',
-        'text-halign': 'center',
-        'height': '60px',
-        'width': '60px',
-        "background-fill": "linear-gradient",
-        'background-gradient-stop-colors': "yellow red",
-        'background-gradient-stop-positions': "0 30 60"
-      }
-    },
-     */
-
     let styleIndex = 0;
     //create array styles
     let styles = [];

@@ -349,16 +349,12 @@ export class SubGraphComponent implements AfterViewInit, OnDestroy {
   }
 
   makeLigerPopper(ele: any): void {
-    //   console.log("Element: ",ele);
-    //   console.log("popper: ",ele.popperRef());
     const ref = ele.popperRef()
-    //   console.log("Ref value:",ref)
     ele.tippy = tippy(ref, { // tippy options:
       content: () => {
         let content = document.createElement('div');
 
         var attributes = ele._private.data;
-        // console.log(attributes);
 
         if (attributes.hasOwnProperty("avp")) {
           for (var key in attributes.avp) {
@@ -372,7 +368,6 @@ export class SubGraphComponent implements AfterViewInit, OnDestroy {
       },
       trigger: 'manual' // probably want manual mode
     });
-    //  console.log("Tippy: ",ele.tippy);
   }
 
   createAndBindLigerPoppers(): void {
@@ -381,9 +376,7 @@ export class SubGraphComponent implements AfterViewInit, OnDestroy {
       const data = ele.data();
 
       if (data.hasOwnProperty('avp')) {
-        //  console.log("Making popper for: ", data);
         this.makeLigerPopper(ele);
-        //   console.log("Element with tippy: ",data);
 
         ele.bind('mouseover', (event) => event.target.tippy.show());
         ele.bind('mouseout', (event) => event.target.tippy.hide());
@@ -393,10 +386,7 @@ export class SubGraphComponent implements AfterViewInit, OnDestroy {
 
 
   makeGswbPopper(ele: any): void {
-    //   console.log("Element: ",ele);
-    //   console.log("popper: ",ele.popperRef());
     const ref = ele.popperRef()
-    //   console.log("Ref value:",ref)
     ele.tippy = tippy(ref, { // tippy options:
       content: () => {
         let content = document.createElement('div');
@@ -416,7 +406,6 @@ export class SubGraphComponent implements AfterViewInit, OnDestroy {
       },
       trigger: 'manual' // probably want manual mode
     });
-    //  console.log("Tippy: ",ele.tippy);
   }
 
   createAndBindGswbPoppers(): void {
@@ -425,9 +414,7 @@ export class SubGraphComponent implements AfterViewInit, OnDestroy {
       const data = ele.data();
 
       if (data.hasOwnProperty('solutions')) {
-        //  console.log("Making popper for: ", data);
         this.makeGswbPopper(ele);
-        //   console.log("Element with tippy: ",data);
 
         ele.bind('mouseover', (event) => event.target.tippy.show());
         ele.bind('mouseout', (event) => event.target.tippy.hide());
@@ -436,37 +423,4 @@ export class SubGraphComponent implements AfterViewInit, OnDestroy {
   }
 
 
-/*
-  renderGraph(graphData): void {
-
-    if (!this.cy) {
-      return;
-    }
-    console.log("Container of the subgraph: ",this.cy.container().id)
-    console.log(graphData)
-    try {
-      this.cy.elements().remove();
-    } catch (e)
-    {
-      console.log("Error while removing data...")
-    }
-
-    try {
-      this.cy.add(graphData); // Use the updated graph data here
-    } catch(e)
-    {
-      console.log("Error while adding data!")
-    }
-    console.log("Cy element with data:", this.cy)
-    try {
-      this.cy.layout({name: 'cola'}).run(); // reapply the layout
-    } catch (e)
-    {
-      console.log("Error applying layout!")
-    }
-
-    // Perform any additional customizations or configurations for the graph
-  }
-
- */
 }

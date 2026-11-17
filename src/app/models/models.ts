@@ -1941,13 +1941,6 @@ export interface vampireRequest {
   turn_index?: number;
 }
 
-/*
-
-class VampireMultipleRequest(BaseModel):
-nli_items: dict  # A dictionary mapping ids to VampireNLI objects
-axioms: str
-vampire_preferences: dict
-*/
 export interface vampireMultipleRequest {
   nli_items: { [key: string]: nliItem };
   vampire_preferences?: VampirePreferences;
@@ -1955,10 +1948,6 @@ export interface vampireMultipleRequest {
   /** Names the run on its progress record and in cancel requests. */
   run_id?: string;
 }
-
-/*class VampireNLI(BaseModel):
-premises: List[str]
-hypothesis: str*/
 
 export interface nliItem {
   premises: string[];

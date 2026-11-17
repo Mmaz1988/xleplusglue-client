@@ -205,10 +205,7 @@ export class GswbGraphVisComponent implements AfterViewInit, OnDestroy {
   }
 
   makePopper(ele: any): void {
-    //   console.log("Element: ",ele);
-    //   console.log("popper: ",ele.popperRef());
     const ref = ele.popperRef()
-    //   console.log("Ref value:",ref)
     ele.tippy = tippy(ref, { // tippy options:
       content: () => {
         let content = document.createElement('div');
@@ -242,7 +239,6 @@ export class GswbGraphVisComponent implements AfterViewInit, OnDestroy {
       },
       trigger: 'manual' // probably want manual mode
     });
-    //  console.log("Tippy: ",ele.tippy);
   }
 
   createAndBindPoppers(): void {
@@ -251,9 +247,7 @@ export class GswbGraphVisComponent implements AfterViewInit, OnDestroy {
       const data = ele.data();
 
       if (data.hasOwnProperty('solutions') || isScc(data)) {
-        //  console.log("Making popper for: ", data);
         this.makePopper(ele);
-        //   console.log("Element with tippy: ",data);
 
         ele.bind('mouseover', (event) => event.target.tippy.show());
         ele.bind('mouseout', (event) => event.target.tippy.hide());
