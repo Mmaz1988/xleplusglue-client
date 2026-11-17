@@ -112,9 +112,7 @@ describe('RegressionTestingInterfaceComponent', () => {
       of(derived({ id: 'sem-1+sem-2', semantic: 'P + Q', graph: { constraints: [] } })));
 
     reasoningPipeline = jasmine.createSpyObj<ReasoningPipelineService>('ReasoningPipelineService',
-      ['prepareReasoningChecks', 'prepareReasoningChecksSequentially', 'generateDiscourseMappings', 'prepareStoredReadingChecks']);
-    reasoningPipeline.prepareReasoningChecks.and.returnValue(
-      of({ scopeId: 'pxq-n1-1-1', assignments: [], failures: [], degradations: [] }));
+      ['generateDiscourseMappings', 'prepareStoredReadingChecks']);
     // One PCDRS reading per merged reading, named under the request's scope as GSWB names it.
     reasoningPipeline.generateDiscourseMappings.and.callFake((request: any) => of([{
       mapping: { id: `${request.scopeId}-rule-1-pcdrs-1`, semantic: `${request.merged.semString} ok`, anaphoraRelations: [] },
