@@ -185,14 +185,6 @@ export class LigerWorkspaceService {
     return (loading ? loadingOrigin : origin) !== 'selected';
   }
 
-  /** Records a new origin for the open rule set without reopening it (and so without
-   *  dropping its edits): the grammar's config was already the one open. */
-  markOrigin(origin: RuleSetOrigin): void {
-    if (this.state.ruleSet && !this.state.loading && this.state.origin !== origin) {
-      this.patch({ origin });
-    }
-  }
-
   /** Drops the message of a failed open or read, e.g. when the session that asked for it is
    *  gone. What is open stays open. */
   clearError(): void {

@@ -667,15 +667,6 @@ describe('RegressionTestingInterfaceComponent', () => {
     expect(component.disambiguatedSentenceCount).toBe(1);
   });
 
-  it('counts vampire proofs from the saved result set', () => {
-    component.session.lastVampireResults = {
-      I1: [{ proof_files: ['p1', 'p2'] } as any],
-      I2: [{ proof_files: [] } as any, { proof_files: ['p3'] } as any],
-    } as any;
-
-    expect(component.vampireProofCount).toBe(3);
-  });
-
   it('counts the reasoning branches of a finished run from its results, not the last progress poll', () => {
     const dataServiceSpy = TestBed.inject(DataService) as jasmine.SpyObj<DataService>;
     dataServiceSpy.getVampireProgress.and.returnValue(of({ itemTimingsMs: { I1: 5 } } as any));

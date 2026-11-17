@@ -4,7 +4,6 @@ import { BrowserModule } from '@angular/platform-browser';
 import { AppComponent } from './app.component';
 import { GswbVisComponent } from './gswb-vis/gswb-vis.component';
 import { EditorComponent } from './editor/editor.component';
-import { LogComponent } from './gswb-vis/log/log.component';
 import { ReactiveFormsModule } from '@angular/forms';
 import { HttpClientModule } from '@angular/common/http';
 import { LigerVisComponent } from './liger-vis/liger-vis.component';
@@ -68,7 +67,6 @@ import { SemvisDialogComponent } from './utilities/semvis-dialog/semvis-dialog.c
     AppComponent,
     GswbVisComponent,
     EditorComponent,
-    LogComponent,
     LigerVisComponent,
     GraphInspectorComponent,
     GlueInterfaceComponent,

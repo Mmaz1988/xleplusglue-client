@@ -259,9 +259,6 @@ const DEFAULT_TEST_SUITE = "{\n" +
   ">>> 0\n" +
   "}"
 
-
-
-
 const LIGER_DEFAULT_RULES = "--replace(true);\n" +
   "\n" +
   "//Be equality axiom\n" +
@@ -297,7 +294,6 @@ export class EditorComponent implements AfterViewInit, OnChanges {
 
   filename: string; // to hold the input filename
 
-
   ngAfterViewInit() {
     this.codeMirror = CodeMirror.fromTextArea(this.host.nativeElement, {
       mode: this.resolveMode(this.mode),
@@ -332,7 +328,6 @@ export class EditorComponent implements AfterViewInit, OnChanges {
     }
   }
 
-
   updateContent(value: string): void {
     if (this.codeMirror) {
       this.codeMirror.setValue("");        // optional: clear first
@@ -341,7 +336,6 @@ export class EditorComponent implements AfterViewInit, OnChanges {
       this.codeMirror.refresh();
     }
   }
-
 
   /** Re-measures the editor; needed after it was laid out while hidden (display: none). */
   refresh(): void {
@@ -390,8 +384,4 @@ export class EditorComponent implements AfterViewInit, OnChanges {
     setTimeout(() => window.URL.revokeObjectURL(url), 10000);
   }
 
-  //Getter function for codemirror
-  get codeMirrorInstance(): CodeMirror.EditorFromTextArea {
-    return this.codeMirror;
-  }
   }

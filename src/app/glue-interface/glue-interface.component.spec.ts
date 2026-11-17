@@ -137,7 +137,7 @@ describe('GlueInterfaceComponent', () => {
       }
     } as any;
 
-    component.openMergedGraphInspector();
+    component.handlePostProcessing('standalone');
 
     expect(dataServiceMock.ligerMergeStructure).toHaveBeenCalled();
     expect(dataServiceMock.ligerMergeStructure.calls.mostRecent().args[0].syntax).toBeTruthy();

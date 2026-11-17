@@ -1,4 +1,4 @@
-import {Component, ViewChild, ElementRef, Output, EventEmitter} from '@angular/core';
+import {Component, ViewChild, ElementRef} from '@angular/core';
 import { GswbGraphVisComponent } from "../../gswb-vis/gswb-graph-vis/gswb-graph-vis.component";
 import { EditorComponent } from "../../editor/editor.component";
 import { SemVisComponent } from "../../sem-vis/sem-vis.component"; // <-- adjust path
@@ -19,12 +19,6 @@ export class DialogComponent {
   @ViewChild('graphVis') graphVis?: GswbGraphVisComponent;
   @ViewChild('editorVis') editorVis?: EditorComponent;
   @ViewChild('semVis') semVis?: SemVisComponent;
-
-  @Output() semvisSelectionChange = new EventEmitter<{
-    items: any[];
-    selectedScopeIds: string[];
-    selectedMcIds: string[];
-  }>();
 
   showEdit = false;
   showGraph = false;
@@ -116,7 +110,4 @@ export class DialogComponent {
     this.dialog.nativeElement.show();
   }
 
-  onSemVisSelection(ev: { items: any[]; selectedScopeIds: string[]; selectedMcIds: string[] }) {
-    this.semvisSelectionChange.emit(ev);
-  }
 }

@@ -19,12 +19,6 @@ export class HistoryComponent {
     return this.sanitizer.bypassSecurityTrustHtml(box || '');
   }
 
-  addHistoryEntry(entry: context[]): void {
-    this.history.push(entry);
-    this.selectedIndices = []; // Reset selection when new entry is added
-    this.emitSelection(); // Notify parent of empty selection
-  }
-
   clearHistory(): void {
     this.history = [];
     this.selectedIndices = [];

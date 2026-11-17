@@ -24,7 +24,6 @@ export interface LigerRuleAnnotationBatchAnalysis {
   report: string;
 }
 
-
 //Unify Liger and Stanza models
 
 /** The parser a session parses with (xleplusglue docs/plans/UD_PARSING_PLAN.md): XLE with the
@@ -225,8 +224,6 @@ export interface SemanticAnalysis {
   svg?: string;
   prologRender?: string;
 }
-
-export type GswbSemanticAnalysis = SemanticAnalysis;
 
 export interface SentenceAnalysis {
   id: string;
@@ -1592,11 +1589,6 @@ function persistedReasoningUpdate(update: ReasoningUpdate): ReasoningUpdate {
   };
 }
 
-export function createRegressionSessionDocument(): RegressionSessionDocument {
-  const runtime = createRegressionTestingSession();
-  return regressionSessionToDocument(runtime);
-}
-
 export function regressionSessionToDocument(session: Partial<RegressionTestingSession>): RegressionSessionDocument {
   const createdAt = String(session?.createdAt ?? new Date().toISOString());
   const updatedAt = String(session?.updatedAt ?? createdAt);
@@ -1867,7 +1859,6 @@ export function createRegressionTestingSession(): RegressionTestingSession {
   };
 }
 
-
 /** GSWB's provers: 0 Hepple, 1 Lev. Lev also proves staged input, so the former multistage
  *  prover (2, merged into Lev 2026-11-07) is read as Lev in settings saved before. */
 export const GSWB_PROVER_HEPPLE = 0;
@@ -1912,8 +1903,6 @@ export interface VampirePreferences {
   anaphora_rankers?: string[];
   anaphora_averager?: string;
 }
-
-
 
 export interface GrammarList {
   grammarList: string[];
@@ -2067,7 +2056,6 @@ export interface context {
    *  next turn's readings must agree with on the earlier sentences. */
   discourseReading?: { id: string; drsString: string };
 }
-
 
 /** One reading's proof files as Vampire ran them: info_pos, info_neg, cons_pos, cons_neg
  *  (PROOF_CHECKS in proof-files.component), each the .p file with its run summary block.

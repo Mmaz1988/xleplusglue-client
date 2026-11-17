@@ -11,8 +11,6 @@ type StructureType = 'c' | 'f' | 'd' | 'g' | 'annotation';
 cytoscape.use(dagre);
 cytoscape.use(popper);
 
-
-
 const style = [
   {
     selector: 'node[node_type="input"]',
@@ -219,8 +217,6 @@ export class GraphVisComponent implements OnInit, AfterViewInit, OnDestroy {
   };
   availableStructureFilters: Array<{ key: StructureType; label: string }> = [];
   private cy: Core;
-  private nodesHidden: boolean = false;
-  private selector = 'node[node_type="cnode"]';
   private readonly typeCompactionRankTolerance = 28;
   private readonly typeCompactionPullStrength = 0.28;
   private readonly typeCompactionMaxShift = 90;
@@ -549,20 +545,6 @@ export class GraphVisComponent implements OnInit, AfterViewInit, OnDestroy {
       this.subgraphDialog.subgraphStyle = this.graphStyle
       this.subgraphDialog.setContent(this.cy.data())
       this.subgraphDialog.showDialog()
-  }
-
-  toggleNodes() {
-    const nodes = this.cy.nodes(this.selector);
-
-    this.cy.batch(() => {
-      if (this.nodesHidden) {
-        nodes.style('display', 'element');
-      } else {
-        nodes.style('display', 'none');
-      }
-
-      this.nodesHidden = !this.nodesHidden;
-    });
   }
 
   private visibleGraphElements(elements: any[]): any[] {

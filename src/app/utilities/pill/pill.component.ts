@@ -84,15 +84,11 @@ export class PillComponent {
 
   open = false;
 
-  @Output() opened = new EventEmitter<void>();
-  @Output() closed = new EventEmitter<void>();
-
   trackByIdx = (i: number) => i;
 
   toggle(): void {
     if (this.closeOnly && this.open) return;
     this.open = !this.open;
-    (this.open ? this.opened : this.closed).emit();
 
     if (this.open && this.variant === 'editor') {
       // wait for the editor to exist in the DOM
@@ -104,7 +100,6 @@ export class PillComponent {
     e.stopPropagation();
     if (!this.open) return;
     this.open = false;
-    this.closed.emit();
   }
 
     ngAfterViewChecked(): void {

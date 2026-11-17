@@ -1,26 +1,9 @@
 <div class="editor-restr">
   <div class="sem-vis">
+    <!-- Collapse, in the window: first the explicit collapse, then a toggle between each
+         item and its collapsed DRS. -->
     <button
-      *ngIf="solutionActionLabel"
-      type="button"
-      class="solution-action-tag"
-      [disabled]="solutionActionDisabled"
-      (click)="solutionAction.emit()">
-      {{ solutionActionLabel }}
-    </button>
-    <button
-      *ngIf="solutionToggleLabel"
-      type="button"
-      class="solution-action-tag solution-toggle-tag"
-      [disabled]="solutionToggleDisabled"
-      (click)="solutionToggle.emit()">
-      {{ solutionToggleLabel }}
-    </button>
-
-    <!-- Collapse, in the window like the solution tags above: first the explicit
-         collapse, then a toggle between each item and its collapsed DRS. -->
-    <button
-      *ngIf="!solutionActionLabel && !solutionToggleLabel && (canCollapse || canToggleCollapsed || collapseLoading)"
+      *ngIf="(canCollapse || canToggleCollapsed || collapseLoading)"
       type="button"
       class="solution-action-tag"
       [disabled]="collapseLoading"

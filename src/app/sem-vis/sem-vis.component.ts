@@ -67,12 +67,6 @@ export class SemVisComponent implements AfterViewInit {
 
   @Input() meaningConstructors: string = '';
   @Input() svgSolutions = false;
-  @Input() solutionActionLabel: string | null = null;
-  @Input() solutionActionDisabled = false;
-  @Output() solutionAction = new EventEmitter<void>();
-  @Input() solutionToggleLabel: string | null = null;
-  @Input() solutionToggleDisabled = false;
-  @Output() solutionToggle = new EventEmitter<void>();
 
   /** Offers "Collapse" for LFGxDRT items with presuppositions or anaphora (a PCDRS, or a
    *  reading with p-boxes): GSWB's /collapse_anaphora, run on request for the readings the

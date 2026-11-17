@@ -705,10 +705,6 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
     this.scheduleSessionSave();
   }
 
-  getGrammarDisplay(): string {
-    return this.session.grammarPath || 'Not loaded';
-  }
-
   private cloneParsedRegressionSnapshot(snapshot: ParsedRegressionRunSnapshot | null): ParsedRegressionRunSnapshot | null {
     if (!snapshot) return null;
 
@@ -2523,9 +2519,8 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
       else results.correct++;
     }
     report.results = results;
-    // From the stored results, not vampireProofCount: while the progress indicator is up
-    // that is the last poll's figure -- short of the final count -- and otherwise it counts
-    // proof files, not branches.
+    // From the stored results, not the progress poll's proof count: that is the last poll's
+    // figure -- short of the final count -- and counts proof files, not branches.
     report.proofs = Object.values(this.session.lastVampireResults ?? {})
       .reduce((sum, checks) => sum + (checks?.length ?? 0), 0);
     this.dataService.getVampireProgress(this.redisSessionKey).subscribe({
@@ -2577,23 +2572,6 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
 
       if (!this.sameSelectionIds(selectedIds, allIds)) {
         count++;
-      }
-    }
-
-    return count;
-  }
-
-  get vampireProofCount(): number {
-    if (this.vampireProgressProofCount !== null) {
-      return this.vampireProgressProofCount;
-    }
-
-    const results = this.session.lastVampireResults ?? {};
-    let count = 0;
-
-    for (const checks of Object.values(results)) {
-      for (const check of checks ?? []) {
-        count += (check?.proof_files ?? []).length;
       }
     }
 
@@ -2688,8 +2666,6 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
         error: error => console.warn("Unable to reset Redis session before parse.", error)
       });
     }
-
-
 
     this.gswbPreferences.onSubmit();
 
@@ -3041,7 +3017,6 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
     const previousVampireMcIdsBySentence = this.cloneSelectionRecord(this.session.lastVampireMcIdsBySentence);
     const previousVampireSolutionIdsBySentence = this.cloneSelectionRecord(this.session.lastVampireSolutionIdsBySentence ?? {});
     const previousVampireResults = this.session.lastVampireResults ?? {};
-
 
     // Parsed before grammar axioms left LiGER untranslated: those are TPTP already encoded
     // for the parse-time logic, and reading them as GrammarAxioms would drop them silently.
@@ -4784,13 +4759,6 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
     this.scheduleSessionSave();
   }
 
-  updateTestsuiteText(ruleFile: string) {
-    this.session.testsuiteText = ruleFile;
-    this.testfile.updateContent(ruleFile);
-    this.syncSessionStateFromUi();
-    this.scheduleSessionSave();
-  }
-
   setTestsuiteUpdateMode(mode: 'write' | 'append'): void {
     this.testsuiteUpdateMode = mode;
     this.session.testsuiteUpdateMode = mode;
@@ -4903,7 +4871,6 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
     }
   }
 
-
   parse_testfile(testfile: string) {
     try {
       this.parse_json_testfile(testfile);
@@ -4911,7 +4878,6 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
       this.parse_block_testfile(testfile);
     }
   }
-
 
   parse_block_testfile(testfile: string) {
     let parseItems: any[] = [];
@@ -5052,21 +5018,6 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
     }, 0);
   }
 
-
-  sortResultsByTrueCount(resultsObj: any): any {
-    const sortedResults: any = { ...resultsObj };
-    Object.keys(sortedResults.results).forEach(key => {
-      sortedResults.results[key] = sortedResults.results[key].sort(
-        (a: any, b: any) => this.countTrues(b) - this.countTrues(a)
-      );
-    });
-    return sortedResults;
-  }
-
-  private countTrues(obj: any): number {
-    return Object.values(obj).filter(v => v === true).length;
-  }
-
   updateConfusionMatrixView(cm: number[][], total?: number): void {
     const denom =
       (typeof total === 'number' && total > 0)
@@ -5135,9 +5086,6 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
 
   trackBySentenceId = (_: number, x: any) => x?.sentence_id ?? _;
   trackByInferenceId = (_: number, x: any) => x?.id ?? _;
-
-
-
 
   getSelectedSolutionIds(element: any): string[] {
     const fromUser = this.session.selectedSolutionIdsBySentence[element.sentence_id];
@@ -5354,7 +5302,5 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
     this.semvisDialog?.setPragmaticSelection({ choiceIds: [], hiddenReadingIds: hidden });
     this.scheduleSessionSave();
   }
-
-
 
 }

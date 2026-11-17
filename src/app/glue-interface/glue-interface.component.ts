@@ -290,11 +290,6 @@ export class GlueInterfaceComponent implements AfterViewInit, OnDestroy {
     return this.analysisDocument.discourseUpdates?.find(update => update.sourceElementId === sourceElementId);
   }
 
-  private discourseUpdateContaining(discourseId: string): DiscourseUpdate | undefined {
-    return this.analysisDocument.discourseUpdates?.find(update =>
-      update.discourse.some(discourse => discourse.id === discourseId));
-  }
-
   private upsertDiscourseUpdate(update: DiscourseUpdate): void {
     const rankers = this.anaphoraRankers();
     const stored = carryAnaphoraRanking(this.discourseUpdateById(update.id), update, rankers);
@@ -660,10 +655,6 @@ export class GlueInterfaceComponent implements AfterViewInit, OnDestroy {
     }, () => {
       this.rulesApplicationLoading = false;
     });
-  }
-
-  openMergedGraphInspector(): void {
-    this.handlePostProcessing('standalone');
   }
 
   generatePcdrs(selectedOnly = false): void {
