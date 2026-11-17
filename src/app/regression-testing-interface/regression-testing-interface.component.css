@@ -1,25 +1,3 @@
-.gradient-container {
-  display: flex;
-  align-items: stretch; /* this ensures that the children of the container stretch to fill the container */
-  max-width: 100%;
-}
-
-.bar-container {
-  display: flex;
-  flex-direction: column;
-}
-
-.gradient-bar {
-  flex-grow: 1;
-  width: 20px; /* adjust this to change the width of the bar */
-  background: linear-gradient(to bottom, yellow, red);
-}
-
-.empty-space {
-  width: 20px; /* match the width of the gradient bar */
-  height: 30px; /* adjust this to change the height of the empty space */
-}
-
 textarea{
   width: 50%;
   resize: both;
@@ -75,7 +53,6 @@ textarea{
     transform: rotate(360deg);
   }
 }
-
 
 div.result-container {
   width: 100%;
@@ -310,19 +287,6 @@ div.errorhandling {
   gap: 4px;
 }
 
-.file-state-summary {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 8px;
-  margin: 12px 0 16px;
-  padding: 12px;
-  border: 1px solid #d8eaf5;
-  border-radius: 10px;
-  background: #fbfdff;
-  color: #4f4f4f;
-  font-size: 0.92rem;
-}
-
 /* Parsing and inference reports side by side, together the column's width; they stack
    only once the window is too narrow for two. */
 .results-grid {
@@ -353,7 +317,6 @@ div.errorhandling {
   font-size: 0.85rem;
   white-space: nowrap;
 }
-
 
 .cm-table {
   border-collapse: collapse;
@@ -404,7 +367,6 @@ div.errorhandling {
 }
 
 .hm-cell { cursor: pointer; }
-
 
 /* A sentence of an inference item ticked for the next run: a thick edge, so it shows over
    the parsing report's own tints (red: no parse, yellow: several parses selected). */
@@ -474,7 +436,6 @@ div.errorhandling {
   flex-shrink: 0;
   white-space: nowrap;
 }
-
 
 .run-inference-scope {
   color: #6b7280;

@@ -12,11 +12,6 @@
   padding-bottom: 28px;           /* small reserve for minimized pills */
 }
 
-/* 2) Raise ONLY the bubble that has an expanded pill (pure CSS) */
-.message-container:has(.message-glyph:not(.minimized), .message-detail:not(.minimized)) {
-  z-index: 3;                     /* above neighboring bubbles */
-}
-
 /* 3) Pill row anchored bottom-right, slightly outside so expansion is clearly beyond the bubble */
 .pill-container {
   position: absolute;
@@ -28,9 +23,6 @@
   overflow: visible;              /* allow children to extend left */
   z-index: 2;                     /* above its own bubble bg */
 }
-
-
-
 
 /* — existing styles kept — */
 .chat-container {

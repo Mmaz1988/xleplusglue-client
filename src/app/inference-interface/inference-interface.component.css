@@ -13,12 +13,6 @@ mat-tab-group {
   height: calc(85vh - 48px); /* Adjust height, considering tab header */
 }
 
-.page-container {
-  display: flex;
-  flex-direction: column;
-  height: 100vh; /* Full page height */
-}
-
 /* Ensures chat component takes remaining space */
 app-chat {
   flex: 1; /* Allows chat to expand to fill remaining space */

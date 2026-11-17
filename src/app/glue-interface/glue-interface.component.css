@@ -35,12 +35,6 @@
   border-radius: 10px;
 }
 
-.graph-inspector-actions {
-  margin-top: 0.75rem;
-  display: flex;
-  justify-content: flex-end;
-}
-
 .post-processing-section .solution-nav {
   display: flex;
   gap: 12px;
@@ -105,13 +99,6 @@
 
 .pcdrs-ranking-status {
   color: #555;
-}
-
-.pcdrs-results-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
 }
 
 /* The sidebar's chrome, its hover behaviour and its panel contents' styling all live in
