@@ -25,6 +25,10 @@ export class GrammarLoaderComponent implements OnInit,AfterViewInit, OnChanges, 
   grammarList: string[] = [];
   @Output() grammarLoaded = new EventEmitter<string>();
   @Input() loadedPath = '';
+  /** Whether a loader with no `loadedPath` loads the default grammar when it is created.
+   *  False where a session is about to be restored: its own grammar is loaded then
+   *  (`restoreSessionGrammar`), and the default must not replace LiGER's grammar first. */
+  @Input() loadOnInit = true;
   defaultGrammar: string = APP_DEFAULTS.grammar.ligerPath;
   grammarsDirectory: string = "./grammars";
   currentStatusMessage: string = ""
@@ -57,7 +61,7 @@ export class GrammarLoaderComponent implements OnInit,AfterViewInit, OnChanges, 
 
     // Shown after a switch made elsewhere: the open config may still be the other parser's.
     const forceConfig = !this.openConfigFitsParser();
-    if (this.loadedPath) {
+    if (this.loadedPath || !this.loadOnInit) {
       this.refreshStatusMessage();
     } else if (this.syntaxSource.source.kind === 'ud') {
       this.loadUdModel(this.syntaxSource.source.model, forceConfig);
@@ -143,8 +147,25 @@ export class GrammarLoaderComponent implements OnInit,AfterViewInit, OnChanges, 
     this.refreshStatusMessage();
   }
 
+  /** A restored session's grammar: loaded on LiGER as it was when the session was saved.
+   *  Its rule set is restored with the session, so the grammar's config is not opened, and
+   *  nothing is emitted: restoring is not a change to the session. A UD session's "grammar"
+   *  is its model folder, which LiGER does not load. */
+  restoreSessionGrammar(path: string): void {
+    if (!path) {
+      return;
+    }
+    this.selectedPath = path;
+    if (path.startsWith(udGrammarPath(''))) {
+      this.loadedPath = path;
+      this.refreshStatusMessage();
+      return;
+    }
+    this.updateGrammar(false, true);
+  }
+
   // Method to change the grammar using the selected path
-  updateGrammar(forceConfig = false) {
+  updateGrammar(forceConfig = false, restoring = false) {
     if (!this.selectedPath) {
       console.error("No file or folder selected!");
       return;
@@ -165,6 +186,10 @@ export class GrammarLoaderComponent implements OnInit,AfterViewInit, OnChanges, 
             this.toggleDisplayComponent.isHidden = true;
           }
           this.loadedPath = this.selectedPath;
+          if (restoring) {
+            this.refreshStatusMessage();
+            return;
+          }
           this.grammarLoaded.emit(this.selectedPath);
           this.refreshStatusMessage();
           this.openGrammarConfig(this.selectedPath, forceConfig);

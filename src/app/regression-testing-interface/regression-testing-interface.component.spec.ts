@@ -215,6 +215,17 @@ describe('RegressionTestingInterfaceComponent', () => {
     });
   });
 
+  it('restoring a session loads the grammar it was saved with on LiGER', () => {
+    const loader = jasmine.createSpyObj('GrammarLoaderComponent', ['restoreSessionGrammar']);
+    component.grammarLoader = loader;
+    const stored = regressionSessionToDocument({ ...component.session, redisSessionKey: 'session-fracas',
+      id: 'session-fracas', grammarPath: './grammars/demo/fracas/main_fracas_grammar.lfg.glue' });
+
+    (component as any).hydrateSession(regressionDocumentToSession(stored));
+
+    expect(loader.restoreSessionGrammar).toHaveBeenCalledWith('./grammars/demo/fracas/main_fracas_grammar.lfg.glue');
+  });
+
   /** One sentence's GSWB output, in the shape the selection helpers read. */
   const outputsFor = (solutions: any[]) => ({
     S1: { solutions, log: '', derivation: null, discriminants: [] }

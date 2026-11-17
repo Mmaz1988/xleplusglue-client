@@ -114,7 +114,7 @@
       <div class="grammar-loader-container">
         <div>
           <h2>Grammar selection:</h2>
-          <app-grammar-loader [loadedPath]="session.grammarPath"
+          <app-grammar-loader [loadedPath]="session.grammarPath" [loadOnInit]="!restoresSessionOnLoad"
                               (grammarLoaded)="updateGrammar($event)"></app-grammar-loader>
         </div>
         <div>

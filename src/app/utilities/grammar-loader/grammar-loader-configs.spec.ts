@@ -225,4 +225,49 @@ describe('GrammarLoaderComponent, the grammar\'s LiGER config', () => {
       fresh.ngOnDestroy();
     });
   });
+
+  describe('a restored session\'s grammar', () => {
+    const SESSION = './grammars/demo/fracas/main_fracas_grammar.lfg.glue';
+
+    beforeEach(() => {
+      loader.loadedPath = '';
+      files.listConfigsForGrammar.calls.reset();
+    });
+
+    it('does not load the default first when a session is about to be restored', () => {
+      loader.loadOnInit = false;
+      loader.ngOnInit();
+
+      expect(dataService.changeGrammar).not.toHaveBeenCalled();
+      loader.ngOnDestroy();
+    });
+
+    it('loads the default when no session is restored, as before', () => {
+      loader.ngOnInit();
+
+      expect(dataService.changeGrammar).toHaveBeenCalledWith({ grammar: loader.defaultGrammar });
+      loader.ngOnDestroy();
+    });
+
+    it('loads the session\'s grammar on LiGER without opening its config or reporting a change', () => {
+      const emitted: string[] = [];
+      loader.grammarLoaded.subscribe(path => emitted.push(path));
+
+      loader.restoreSessionGrammar(SESSION);
+
+      expect(dataService.changeGrammar).toHaveBeenCalledWith({ grammar: SESSION });
+      expect(loader.loadedPath).toBe(SESSION);
+      expect(loader.currentStatusMessage).toContain(SESSION);
+      expect(files.listConfigsForGrammar).not.toHaveBeenCalled();
+      expect(emitted).toEqual([]);
+    });
+
+    it('asks LiGER nothing for a UD session or a session without a grammar', () => {
+      loader.restoreSessionGrammar('');
+      loader.restoreSessionGrammar('./grammars/ud/en');
+
+      expect(dataService.changeGrammar).not.toHaveBeenCalled();
+      expect(loader.loadedPath).toBe('./grammars/ud/en');
+    });
+  });
 });

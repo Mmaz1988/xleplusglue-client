@@ -64,6 +64,7 @@ import { tap } from "rxjs/operators";
 import { InferenceSettingsComponent } from "../inference-interface/inference-settings/inference-settings.component";
 import {SemvisDialogComponent} from "../utilities/semvis-dialog/semvis-dialog.component";
 import { APP_DEFAULTS, inferenceOutputStyleProblem } from '../app-defaults';
+import { GrammarLoaderComponent } from '../utilities/grammar-loader/grammar-loader.component';
 import {
   anaphoraRankerSelection,
   carryAnaphoraRanking,
@@ -213,6 +214,11 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
   private parserSwitchGuard?: () => void;
 
   session: RegressionTestingSession = this.createInitialSession();
+  /** A session is restored when the page loads (a `?session=` link or the session that was
+   *  active): its grammar is loaded then, so the grammar loader must not load the default
+   *  first -- that silently left LiGER parsing a restored session with the default grammar. */
+  readonly restoresSessionOnLoad =
+    !!(this.route.snapshot.queryParamMap.get('session') || this.getPersistedActiveSessionKey());
 
   /** Branches of the last NLI preparation that could not be prepared at all, and those
    *  that were reasoned over only after dropping their anaphora binding. Run state, not
@@ -231,6 +237,7 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
   @ViewChild('gswbSettings') gswbPreferences: GswbSettingsComponent;
 
   @ViewChild('vampirePrefs') vampirePreferences!: InferenceSettingsComponent;
+  @ViewChild(GrammarLoaderComponent) grammarLoader?: GrammarLoaderComponent;
 
   @ViewChild('testfile') testfile: EditorComponent;
   @ViewChild('errorhandle') errorhandle: ElementRef;
@@ -1443,6 +1450,8 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
     this.sessionPersistenceEnabled = true;
     // After hydration, so the reopened rule set's first change is seen as the restore's.
     this.restoreRuleSet();
+    // The session parses with the grammar it was saved with, not whatever LiGER has loaded.
+    this.grammarLoader?.restoreSessionGrammar(this.session.grammarPath);
   }
 
   loadSessionFromRecent(sessionKey: string, force = false): void {
