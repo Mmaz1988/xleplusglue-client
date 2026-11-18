@@ -61,7 +61,7 @@ import { GswbSettingsComponent } from "../gswb-vis/gswb-settings/gswb-settings.c
 import { EditorComponent } from "../editor/editor.component";
 import { catchError, defer, EMPTY, Observable, ReplaySubject, Subscription, concatMap, filter, forkJoin, finalize, from, repeat, take, timeout, map, of, switchMap, throwError, toArray } from "rxjs";
 import { tap } from "rxjs/operators";
-import { InferenceSettingsComponent } from "../inference-interface/inference-settings/inference-settings.component";
+import { InferenceSettingsComponent } from "../utilities/inference-settings/inference-settings.component";
 import {SemvisDialogComponent} from "../utilities/semvis-dialog/semvis-dialog.component";
 import { APP_DEFAULTS, inferenceOutputStyleProblem } from '../app-defaults';
 import { GrammarLoaderComponent } from '../utilities/grammar-loader/grammar-loader.component';

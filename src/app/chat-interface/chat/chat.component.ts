@@ -30,7 +30,7 @@ import {
 } from '../../models/models';
 import { GswbSettingsComponent } from '../../gswb-vis/gswb-settings/gswb-settings.component';
 import { DomSanitizer } from '@angular/platform-browser';
-import { InferenceSettingsComponent } from '../../inference-interface/inference-settings/inference-settings.component';
+import { InferenceSettingsComponent } from '../../utilities/inference-settings/inference-settings.component';
 import { Observable, ReplaySubject, catchError, concatMap, defer, from, map, of, switchMap, toArray } from 'rxjs';
 import { isLfgxdrtPreferences } from '../../app-defaults';
 import {

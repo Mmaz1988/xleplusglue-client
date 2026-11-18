@@ -7,7 +7,6 @@ import {
 } from "./regression-testing-interface/regression-testing-interface.component";
 import {NavigationComponent} from "./navigation/navigation.component";
 import {HomeComponent} from "./home/home.component";
-import {InferenceInterfaceComponent} from "./inference-interface/inference-interface.component";
 import {GswbVisComponent} from "./gswb-vis/gswb-vis.component";
 import {GswbVisContainerComponent} from "./center-container/gswb-vis-container/gswb-vis-container.component";
 import {LigerVisContainerComponent} from "./center-container/liger-vis-container/liger-vis-container.component";
@@ -20,7 +19,6 @@ const routes: Routes = [
   { path: 'demo', component: GlueInterfaceComponent },
   { path: 'regression-dashboard', component: RegressionDashboardComponent },
   { path: 'regression', component: RegressionTestingInterfaceComponent },
-  {path: 'inference', component: InferenceInterfaceComponent },
   {path: 'chat', component: ChatInterfaceComponent },
   {path: 'home', component: HomeComponent },
   {path: 'glue', component: GswbVisContainerComponent},

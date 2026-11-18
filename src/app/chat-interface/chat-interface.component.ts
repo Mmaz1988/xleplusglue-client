@@ -4,7 +4,7 @@ import {context, persistedAnalysisDocument, XlePlusGlueDocument} from "../models
 import {ChatComponent} from "./chat/chat.component";
 import {HistoryComponent} from "./history/history.component";
 import {ChangeDetectorRef} from "@angular/core";
-import {InferenceSettingsComponent} from "../inference-interface/inference-settings/inference-settings.component";
+import {InferenceSettingsComponent} from "../utilities/inference-settings/inference-settings.component";
 import { APP_DEFAULTS, INFERENCE_OUTPUT_STYLES } from '../app-defaults';
 import { DataService } from '../data.service';
 import { validateAnalysisDocument } from '../analysis-model';

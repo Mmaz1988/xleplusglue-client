@@ -40,11 +40,9 @@ import { MatButtonModule } from '@angular/material/button';
 import { ChatInterfaceComponent } from './chat-interface/chat-interface.component';
 import {MatTabsModule} from "@angular/material/tabs";
 import { ChatComponent } from './chat-interface/chat/chat.component';
-import { RuleLoaderComponent } from './utilities/rule-loader/rule-loader.component';
 import { HistoryComponent } from './chat-interface/history/history.component';
 import { TestResultComponent } from './regression-testing-interface/parse-result/test-result.component';
-import { InferenceInterfaceComponent } from './inference-interface/inference-interface.component';
-import { InferenceSettingsComponent } from './inference-interface/inference-settings/inference-settings.component';
+import { InferenceSettingsComponent } from './utilities/inference-settings/inference-settings.component';
 import { GswbVisContainerComponent } from './center-container/gswb-vis-container/gswb-vis-container.component';
 import { CenterContainerComponent } from './center-container/center-container/center-container.component';
 import { LigerVisContainerComponent } from './center-container/liger-vis-container/liger-vis-container.component';
@@ -92,10 +90,8 @@ import { SemvisDialogComponent } from './utilities/semvis-dialog/semvis-dialog.c
     LigerWorkspaceComponent,
     ChatInterfaceComponent,
     ChatComponent,
-    RuleLoaderComponent,
     HistoryComponent,
     TestResultComponent,
-    InferenceInterfaceComponent,
     InferenceSettingsComponent,
     AnaphoraRankerSettingsComponent,
     GswbVisContainerComponent,

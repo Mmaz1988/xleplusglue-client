@@ -3,7 +3,7 @@ import { Subject, throwError } from 'rxjs';
 import { DataService } from '../data.service';
 import { FormBuilder } from '@angular/forms';
 import { SemVisComponent } from '../sem-vis/sem-vis.component';
-import { InferenceSettingsComponent } from '../inference-interface/inference-settings/inference-settings.component';
+import { InferenceSettingsComponent } from '../utilities/inference-settings/inference-settings.component';
 import { ALL_READINGS, ReadingSelection } from '../reading-order';
 import {
   anaphoraRankerSelection,
