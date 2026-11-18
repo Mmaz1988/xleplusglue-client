@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { of, Subject } from 'rxjs';
 import { GrammarLoaderComponent } from './grammar-loader.component';
+import { GrammarMemoryService } from './grammar-memory.service';
 import { sameFile, serverRelative } from '../../liger-workspace/liger-paths';
 import { LigerFileSource } from '../../liger-workspace/liger-file-source.service';
 import { LigerWorkspaceService } from '../../liger-workspace/liger-workspace.service';
@@ -139,6 +140,8 @@ describe('GrammarLoaderComponent, the grammar\'s LiGER config', () => {
       loaded = [];
       loader.grammarLoaded.subscribe(path => loaded.push(path));
       loader.ngOnInit();
+      // The XLE grammar the loader shows was loaded at init; the switch is what is under test.
+      dataService.changeGrammar.calls.reset();
     });
 
     afterEach(() => loader.ngOnDestroy());
@@ -232,6 +235,40 @@ describe('GrammarLoaderComponent, the grammar\'s LiGER config', () => {
     beforeEach(() => {
       loader.loadedPath = '';
       files.listConfigsForGrammar.calls.reset();
+    });
+
+    it('loads the grammar it shows when it is created, so the status line is what LiGER has', () => {
+      loader.loadedPath = SESSION;
+      loader.ngOnInit();
+
+      expect(dataService.changeGrammar).toHaveBeenCalledWith({ grammar: SESSION });
+      expect(dataService.changeGrammar).toHaveBeenCalledTimes(1);
+      expect(files.listConfigsForGrammar).not.toHaveBeenCalled();
+      loader.ngOnDestroy();
+    });
+
+    it('a view that remembers a grammar picked by hand loads it again instead of the default', () => {
+      const memory = new GrammarMemoryService();
+      const chat = () => {
+        const view = new GrammarLoaderComponent(dataService as any, { detectChanges: () => {} } as any, files,
+          workspace, syntaxSource, memory);
+        view.rememberAs = 'chat';
+        return view;
+      };
+      const first = chat();
+      first.ngOnInit();
+      expect(dataService.changeGrammar.calls.mostRecent().args[0]).toEqual({ grammar: first.defaultGrammar });
+
+      first.selectedPath = SESSION;
+      first.updateGrammar();
+      first.ngOnDestroy();
+      dataService.changeGrammar.calls.reset();
+
+      const again = chat();
+      again.ngOnInit();
+      expect(dataService.changeGrammar.calls.allArgs()).toEqual([[{ grammar: SESSION }]]);
+      expect(again.loadedPath).toBe(SESSION);
+      again.ngOnDestroy();
     });
 
     it('does not load the default first when a session is about to be restored', () => {

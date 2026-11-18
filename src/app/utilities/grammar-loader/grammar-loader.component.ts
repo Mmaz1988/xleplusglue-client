@@ -10,6 +10,7 @@ import { LigerFileSource } from '../../liger-workspace/liger-file-source.service
 import { LigerWorkspaceService } from '../../liger-workspace/liger-workspace.service';
 import { sameFile, serverRelative } from '../../liger-workspace/liger-paths';
 import { SyntaxSourceService, udGrammarPath } from '../../syntax-source/syntax-source.service';
+import { GrammarMemoryService } from './grammar-memory.service';
 
 @Component({
   selector: 'app-grammar-loader',
@@ -29,6 +30,9 @@ export class GrammarLoaderComponent implements OnInit,AfterViewInit, OnChanges, 
    *  False where a session is about to be restored: its own grammar is loaded then
    *  (`restoreSessionGrammar`), and the default must not replace LiGER's grammar first. */
   @Input() loadOnInit = true;
+  /** The view whose hand-picked grammar this loader remembers (GrammarMemoryService): shown
+   *  again, the view loads that grammar rather than the default. Unset: nothing remembered. */
+  @Input() rememberAs = '';
   defaultGrammar: string = APP_DEFAULTS.grammar.ligerPath;
   grammarsDirectory: string = "./grammars";
   currentStatusMessage: string = ""
@@ -47,11 +51,14 @@ export class GrammarLoaderComponent implements OnInit,AfterViewInit, OnChanges, 
 
   constructor(private dataService: DataService, private cd: ChangeDetectorRef,
               private ligerFiles: LigerFileSource, readonly workspace: LigerWorkspaceService,
-              readonly syntaxSource: SyntaxSourceService) {}
+              readonly syntaxSource: SyntaxSourceService,
+              private memory: GrammarMemoryService = new GrammarMemoryService()) {}
 
   ngOnInit() {
     this.getGrammars(this.grammarsDirectory);
-    console.log("Initial file tree:", this.grammarFileTree);
+    if (!this.loadedPath && this.rememberAs) {
+      this.loadedPath = this.memory.get(this.rememberAs) ?? '';
+    }
     this.selectedPath = this.loadedPath || this.defaultGrammar;
     // The user switching between XLE and UD: the grammar side follows, its config included,
     // even over a config picked by hand -- an XLE config is no use to UD parses, nor the
@@ -61,7 +68,11 @@ export class GrammarLoaderComponent implements OnInit,AfterViewInit, OnChanges, 
 
     // Shown after a switch made elsewhere: the open config may still be the other parser's.
     const forceConfig = !this.openConfigFitsParser();
-    if (this.loadedPath || !this.loadOnInit) {
+    if (this.loadedPath) {
+      // The grammar this view shows is loaded on LiGER now: another view may have loaded a
+      // different one since, and the status line must not claim what LiGER does not have.
+      this.restoreSessionGrammar(this.loadedPath);
+    } else if (!this.loadOnInit) {
       this.refreshStatusMessage();
     } else if (this.syntaxSource.source.kind === 'ud') {
       this.loadUdModel(this.syntaxSource.source.model, forceConfig);
@@ -189,6 +200,9 @@ export class GrammarLoaderComponent implements OnInit,AfterViewInit, OnChanges, 
           if (restoring) {
             this.refreshStatusMessage();
             return;
+          }
+          if (this.rememberAs) {
+            this.memory.set(this.rememberAs, this.selectedPath);
           }
           this.grammarLoaded.emit(this.selectedPath);
           this.refreshStatusMessage();
