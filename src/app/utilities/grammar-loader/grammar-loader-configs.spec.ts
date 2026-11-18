@@ -279,6 +279,11 @@ describe('GrammarLoaderComponent, the grammar\'s LiGER config', () => {
       loader.ngOnDestroy();
     });
 
+    it('the default grammar of chat and analysis is the LFGxDRT inference grammar', () => {
+      expect(loader.defaultGrammar)
+        .toBe('./grammars/dev/lfgxdrt_inference_grammar/main_lfgxdrt_inference_grammar.lfg.glue');
+    });
+
     it('loads the default when no session is restored, as before', () => {
       loader.ngOnInit();
 
