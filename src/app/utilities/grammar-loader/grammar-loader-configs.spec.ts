@@ -36,7 +36,9 @@ describe('GrammarLoaderComponent, the grammar\'s LiGER config', () => {
     };
     loader = new GrammarLoaderComponent(dataService as any, { detectChanges: () => {} } as any, files, workspace,
       syntaxSource);
-    loader.loadedPath = './grammars/dev/g/g.lfg';
+    // Loaded and confirmed, as before a grammar's config is opened in the app.
+    loader.restoreSessionGrammar('./grammars/dev/g/g.lfg');
+    dataService.changeGrammar.calls.reset();
   });
 
   it('reads LiGER\'s prefixed paths back as the relative ones sessions store', () => {
@@ -302,6 +304,44 @@ describe('GrammarLoaderComponent, the grammar\'s LiGER config', () => {
       expect(loader.currentStatusMessage).toContain(SESSION);
       expect(files.listConfigsForGrammar).not.toHaveBeenCalled();
       expect(emitted).toEqual([]);
+    });
+
+    it('loads a grammar a view hands in later, and calls it loaded only once LiGER confirms', () => {
+      const answer = new Subject<any>();
+      dataService.changeGrammar.and.returnValue(answer);
+      loader.loadOnInit = false;
+      loader.ngOnInit();
+
+      loader.loadedPath = SESSION;
+      loader.ngOnChanges({ loadedPath: { currentValue: SESSION, previousValue: '', firstChange: false,
+        isFirstChange: () => false } });
+
+      expect(dataService.changeGrammar).toHaveBeenCalledWith({ grammar: SESSION });
+      expect(loader.currentStatusMessage).toContain('Loading grammar');
+      answer.next({ grammar: 'success' });
+      expect(loader.currentStatusMessage).toBe(`Currently loaded grammar: ${SESSION}`);
+
+      // The same grammar handed in again is not loaded again.
+      dataService.changeGrammar.calls.reset();
+      loader.ngOnChanges({ loadedPath: { currentValue: SESSION, previousValue: SESSION, firstChange: false,
+        isFirstChange: () => false } });
+      expect(dataService.changeGrammar).not.toHaveBeenCalled();
+      loader.ngOnDestroy();
+    });
+
+    it('keeps saying a handed-in grammar failed to load', () => {
+      dataService.changeGrammar.and.returnValue(of({ grammar: 'failure' }));
+      loader.loadOnInit = false;
+      loader.ngOnInit();
+
+      loader.loadedPath = SESSION;
+      loader.ngOnChanges({ loadedPath: { currentValue: SESSION, previousValue: '', firstChange: false,
+        isFirstChange: () => false } });
+      loader.ngOnChanges({ selectedPath: { currentValue: SESSION, previousValue: '', firstChange: false,
+        isFirstChange: () => false } } as any);
+
+      expect(loader.currentStatusMessage).toBe(`Failed to load grammar: ${SESSION}`);
+      loader.ngOnDestroy();
     });
 
     it('asks LiGER nothing for a UD session or a session without a grammar', () => {

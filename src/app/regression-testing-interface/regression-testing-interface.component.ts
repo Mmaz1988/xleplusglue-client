@@ -64,7 +64,6 @@ import { tap } from "rxjs/operators";
 import { InferenceSettingsComponent } from "../utilities/inference-settings/inference-settings.component";
 import {SemvisDialogComponent} from "../utilities/semvis-dialog/semvis-dialog.component";
 import { APP_DEFAULTS, inferenceOutputStyleProblem } from '../app-defaults';
-import { GrammarLoaderComponent } from '../utilities/grammar-loader/grammar-loader.component';
 import { sameFile } from '../liger-workspace/liger-paths';
 import {
   anaphoraRankerSelection,
@@ -238,7 +237,6 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
   @ViewChild('gswbSettings') gswbPreferences: GswbSettingsComponent;
 
   @ViewChild('vampirePrefs') vampirePreferences!: InferenceSettingsComponent;
-  @ViewChild(GrammarLoaderComponent) grammarLoader?: GrammarLoaderComponent;
 
   @ViewChild('testfile') testfile: EditorComponent;
   @ViewChild('errorhandle') errorhandle: ElementRef;
@@ -1451,8 +1449,8 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
     this.sessionPersistenceEnabled = true;
     // After hydration, so the reopened rule set's first change is seen as the restore's.
     this.restoreRuleSet();
-    // The session parses with the grammar it was saved with, not whatever LiGER has loaded.
-    this.grammarLoader?.restoreSessionGrammar(this.session.grammarPath);
+    // The session's grammar reaches LiGER through the loader's [loadedPath] binding: a new
+    // path there is loaded (GrammarLoaderComponent.ngOnChanges).
   }
 
   loadSessionFromRecent(sessionKey: string, force = false): void {

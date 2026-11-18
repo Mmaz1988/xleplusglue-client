@@ -232,15 +232,14 @@ describe('RegressionTestingInterfaceComponent', () => {
     expect(message.split('\n').length).toBe(1);
   });
 
-  it('restoring a session loads the grammar it was saved with on LiGER', () => {
-    const loader = jasmine.createSpyObj('GrammarLoaderComponent', ['restoreSessionGrammar']);
-    component.grammarLoader = loader;
+  it('restoring a session hands its grammar to the grammar loader', () => {
     const stored = regressionSessionToDocument({ ...component.session, redisSessionKey: 'session-fracas',
       id: 'session-fracas', grammarPath: './grammars/demo/fracas/main_fracas_grammar.lfg.glue' });
 
     (component as any).hydrateSession(regressionDocumentToSession(stored));
 
-    expect(loader.restoreSessionGrammar).toHaveBeenCalledWith('./grammars/demo/fracas/main_fracas_grammar.lfg.glue');
+    // The loader's [loadedPath] binding; the loader loads a new path (its own spec).
+    expect(component.session.grammarPath).toBe('./grammars/demo/fracas/main_fracas_grammar.lfg.glue');
   });
 
   /** One sentence's GSWB output, in the shape the selection helpers read. */

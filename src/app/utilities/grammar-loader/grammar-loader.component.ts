@@ -45,6 +45,12 @@ export class GrammarLoaderComponent implements OnInit,AfterViewInit, OnChanges, 
   configNote = '';
   /** The grammar the config lookup is for, so a late answer for another one is dropped. */
   private configsFor = '';
+  /** The grammar LiGER confirmed it loaded through this loader ('' before any). The status
+   *  line calls a grammar loaded only when it is this one; a grammar handed in through
+   *  `loadedPath` that is not is loaded first. */
+  private confirmedPath = '';
+  /** The grammar whose last load failed, so the status line keeps saying so. */
+  private failedPath = '';
   /** The XLE grammar to go back to when the session switches from UD to XLE. */
   private lastXlePath = '';
   private switchSubscription?: Subscription;
@@ -111,6 +117,7 @@ export class GrammarLoaderComponent implements OnInit,AfterViewInit, OnChanges, 
     const path = udGrammarPath(model);
     this.selectedPath = path;
     this.loadedPath = path;
+    this.confirmedPath = path;
     if (this.toggleDisplayComponent) {
       this.toggleDisplayComponent.isHidden = true;
     }
@@ -141,13 +148,19 @@ export class GrammarLoaderComponent implements OnInit,AfterViewInit, OnChanges, 
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (
-      (changes['loadedPath'] && !changes['loadedPath'].firstChange) ||
-      (changes['selectedPath'] && !changes['selectedPath'].firstChange)
-    ) {
+    const loaded = changes['loadedPath'];
+    if (loaded && !loaded.firstChange) {
+      // A view handing in a grammar (a restored session's) means: this is the grammar now.
+      // Loaded here rather than by the view calling in, so no restore path can skip it.
+      const path = loaded.currentValue as string;
+      if (path && !sameFile(path, this.confirmedPath)) {
+        this.restoreSessionGrammar(path);
+        return;
+      }
+    }
+    if ((loaded && !loaded.firstChange) || (changes['selectedPath'] && !changes['selectedPath'].firstChange)) {
       this.refreshStatusMessage();
     }
-
   }
 
   // Method to handle the file/folder selection from the file tree
@@ -169,9 +182,11 @@ export class GrammarLoaderComponent implements OnInit,AfterViewInit, OnChanges, 
     this.selectedPath = path;
     if (path.startsWith(udGrammarPath(''))) {
       this.loadedPath = path;
+      this.confirmedPath = path;
       this.refreshStatusMessage();
       return;
     }
+    this.currentStatusMessage = `Loading grammar: ${path} ...`;
     this.updateGrammar(false, true);
   }
 
@@ -197,6 +212,8 @@ export class GrammarLoaderComponent implements OnInit,AfterViewInit, OnChanges, 
             this.toggleDisplayComponent.isHidden = true;
           }
           this.loadedPath = this.selectedPath;
+          this.confirmedPath = this.selectedPath;
+          this.failedPath = '';
           if (restoring) {
             this.refreshStatusMessage();
             return;
@@ -208,12 +225,14 @@ export class GrammarLoaderComponent implements OnInit,AfterViewInit, OnChanges, 
           this.refreshStatusMessage();
           this.openGrammarConfig(this.selectedPath, forceConfig);
         } else {
+          this.failedPath = this.selectedPath;
           this.currentStatusMessage = "Failed to load grammar: " + this.selectedPath;
         }
       },
       error => {
         console.log('ERROR: ', error);
-        this.currentStatusMessage = "Failed to load grammar: " + this.selectedPath;
+        this.failedPath = this.selectedPath;
+          this.currentStatusMessage = "Failed to load grammar: " + this.selectedPath;
       }
     );
   }
@@ -269,6 +288,15 @@ export class GrammarLoaderComponent implements OnInit,AfterViewInit, OnChanges, 
       return;
     }
 
+    if (sameFile(this.loadedPath, this.failedPath)) {
+      this.currentStatusMessage = `Failed to load grammar: ${this.loadedPath}`;
+      return;
+    }
+    if (this.syntaxSource.source.kind !== 'ud' && !sameFile(this.loadedPath, this.confirmedPath)) {
+      // Handed in, not (yet) confirmed by LiGER: never claim it is loaded.
+      this.currentStatusMessage = `Loading grammar: ${this.loadedPath} ...`;
+      return;
+    }
     const modified = this.selectedPath !== this.loadedPath;
     const note = this.configNote ? ` · ${this.configNote}` : '';
     const source = this.syntaxSource.source;
