@@ -295,11 +295,13 @@ export class DocumentBuilderService {
         gswbPreferences,
         structure: proofs[0].structure,
         proofs,
-      }).pipe(map((output: { solutions?: GswbSolution[]; discriminants?: GswbDiscriminant[] }): DerivedSentence => {
+      }).pipe(map((output: { solutions?: GswbSolution[]; discriminants?: GswbDiscriminant[]; failure?: string }): DerivedSentence => {
         const solutions = (output?.solutions ?? []).filter(solution =>
           !!solution.semanticAnalysis?.semString?.trim() && !!solution.semanticAnalysis?.graph);
         if (!solutions.length) {
-          throw new Error(`No semantics derived for ${sentence.id}.`);
+          throw new Error(output?.failure
+            ? `No semantics derived for ${sentence.id}: ${output.failure}`
+            : `No semantics derived for ${sentence.id}.`);
         }
         const semantics = solutions.map(solution => {
           const origin = solution.solutionKey || solution.proofId;

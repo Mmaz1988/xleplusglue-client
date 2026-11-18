@@ -13,6 +13,11 @@ import { readingDisplay, readingOf, selectedSentenceSemantics } from '../analysi
 import { DocumentBuilderService } from '../document-builder/document-builder.service';
 
 
+/** What the view says when GSWB derived nothing: GSWB's one-line failure, when it sent one. */
+function noSolutionText(data: { failure?: string }): string {
+  return data?.failure ? `GSWB could not derive the sentence: ${data.failure}` : 'No solutions found.';
+}
+
 @Component({
   selector: 'app-gswb-vis',
   templateUrl: './gswb-vis.component.html',
@@ -162,10 +167,12 @@ export class GswbVisComponent implements OnInit, AfterViewInit {
           } else {
             //create error message with request time stamp
             //create gswb solution with no solutions found and create list to treat as semvis
-            this.semvis.setItems([{solution: "[" +  new Date().toLocaleTimeString() + "] No solutions found.", id: "S0"}]);
+            this.semvis.setItems([{solution: "[" +  new Date().toLocaleTimeString() + "] "
+              + noSolutionText(data), id: "S0"}]);
           }
         } else {
-          this.semvis.setItems([{solution: "[" +  new Date().toLocaleTimeString() + "] No solutions found.", id: "S0"}]);
+          this.semvis.setItems([{solution: "[" +  new Date().toLocaleTimeString() + "] "
+            + noSolutionText(data), id: "S0"}]);
         }
 
         if (data.hasOwnProperty('log'))

@@ -215,6 +215,23 @@ describe('RegressionTestingInterfaceComponent', () => {
     });
   });
 
+  it('says in one line which sentences GSWB could not derive, after a parse', () => {
+    const shown = spyOn(component, 'displayMessage');
+    spyOn(console, 'warn');
+    component.enableInference = false;
+    component.session.lastGswbOutputs = {
+      S1: { solutions: [{ id: 'S1-s0' }], log: '', derivation: null, discriminants: [] },
+      S2: { solutions: [], log: '', derivation: null, discriminants: [], failure: 'Prolog could not render the DRS (exit 4)' },
+      S3: { solutions: [], log: '', derivation: null, discriminants: [], failure: 'Prolog could not render the DRS (exit 4)' },
+    } as any;
+
+    (component as any).continueAfterParse();
+
+    const [message] = shown.calls.mostRecent().args;
+    expect(message).toContain('GSWB could not derive 2 sentence(s), e.g. S2: Prolog could not render the DRS (exit 4).');
+    expect(message.split('\n').length).toBe(1);
+  });
+
   it('restoring a session loads the grammar it was saved with on LiGER', () => {
     const loader = jasmine.createSpyObj('GrammarLoaderComponent', ['restoreSessionGrammar']);
     component.grammarLoader = loader;

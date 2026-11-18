@@ -1923,6 +1923,18 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
     }
   }
 
+  /** One line on the sentences GSWB could not derive, for the status message: how many, and
+   *  the first one's reason. Every reason goes to the console; the detail is in GSWB's log. */
+  private gswbFailureNote(): string {
+    const failed = Object.entries(this.session.lastGswbOutputs ?? {})
+      .filter(([, output]) => !!output?.failure && !output.solutions?.length);
+    if (!failed.length) return '';
+    console.warn('[Regression] sentences GSWB could not derive',
+      Object.fromEntries(failed.map(([id, output]) => [id, output.failure])));
+    const [id, output] = failed[0];
+    return ` GSWB could not derive ${failed.length} sentence(s), e.g. ${id}: ${output.failure}.`;
+  }
+
   /** What a finished parse does next.
    *
    *  Parsing used to continue into Vampire unless the disambiguation pause was on, so there
@@ -1935,6 +1947,7 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
    *  yet", which is this switch: selecting discriminants is something you do to a parsed
    *  session, not a mode the session has to be put into first. */
   private continueAfterParse(discourseNote = ''): void {
+    discourseNote += this.gswbFailureNote();
     if (this.enableInference && this.inferenceBlockedReason) {
       this.displayMessage(`Parsing complete.${discourseNote} Inference was not run: `
         + this.inferenceBlockedReason, "blue");

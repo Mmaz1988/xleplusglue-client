@@ -385,7 +385,9 @@ export class ChatComponent {
           next: gswbData => {
             if (!Array.isArray(gswbData.solutions) || gswbData.solutions.length === 0 || gswbData.solutions[0] === '') {
               console.info('[Chat] GSWB deduce found no semantic analyses', { sentence: userMessage });
-              this.pushChatMessage({ text: 'No semantic analyses found for this input!', sender: 'Bot' });
+              this.pushChatMessage({ text: gswbData?.failure
+                ? `GSWB could not derive this sentence: ${gswbData.failure}`
+                : 'No semantic analyses found for this input!', sender: 'Bot' });
               this.loading = false;
               return;
             }
