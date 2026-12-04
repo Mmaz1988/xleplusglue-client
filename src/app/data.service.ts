@@ -342,10 +342,6 @@ callVampire(vampireRequest: vampireRequest){
       this.http.patch(`${this.vampirepage}/regression_session/${sessionKey}/patch`, body, { headers }))));
   }
 
-  deleteRegressionSession(sessionKey: string): Observable<any> {
-    return this.withSessionTimeout(this.http.delete(`${this.vampirepage}/regression_session/${sessionKey}`));
-  }
-
   /** Marks a regression session as open in this tab (renew every couple of minutes; it lapses
    *  after ten), so the store cleanup leaves it alone. */
   holdSessionLease(sessionKey: string, holderId: string): Observable<unknown> {

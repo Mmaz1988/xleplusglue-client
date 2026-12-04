@@ -48,7 +48,6 @@ describe('RegressionTestingInterfaceComponent', () => {
       'loadRegressionSession',
       'saveRegressionSession',
       'patchRegressionSession',
-      'deleteRegressionSession',
       'deleteRegressionSessions',
       'holdSessionLease',
       'releaseSessionLease',
@@ -72,7 +71,6 @@ describe('RegressionTestingInterfaceComponent', () => {
     dataServiceSpy.loadRegressionSession.and.returnValue(of({} as any));
     dataServiceSpy.saveRegressionSession.and.returnValue(of({} as any));
     dataServiceSpy.patchRegressionSession.and.returnValue(of({} as any));
-    dataServiceSpy.deleteRegressionSession.and.returnValue(of({} as any));
     dataServiceSpy.deleteRegressionSessions.and.returnValue(of({ status: 'ok', deleted: [] } as any));
     dataServiceSpy.holdSessionLease.and.returnValue(of({}));
     dataServiceSpy.releaseSessionLease.and.returnValue(of({}));
@@ -176,7 +174,7 @@ describe('RegressionTestingInterfaceComponent', () => {
       expect(component.session.testsuiteText).toBe('');
       expect(component.session.parser).toEqual({ kind: 'ud', model: 'en' });
       expect((component as any).buildSessionSnapshot().inputs.parser).toEqual({ kind: 'ud', model: 'en' });
-      expect((TestBed.inject(DataService) as jasmine.SpyObj<DataService>).deleteRegressionSession).not.toHaveBeenCalled();
+      expect((TestBed.inject(DataService) as jasmine.SpyObj<DataService>).deleteRegressionSessions).not.toHaveBeenCalled();
     });
 
     it('refuses the switch while a run is in progress', () => {
