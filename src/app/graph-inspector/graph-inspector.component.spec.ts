@@ -35,7 +35,6 @@ describe('GraphInspectorComponent', () => {
   let workspace: { pragmatics: string | null; state: any };
   let fixture: ComponentFixture<GraphInspectorComponent>;
   let dataServiceMock: {
-    ligerUploadStructure: () => any;
     ligerRenderStructure: () => any;
     ligerApplyRulesToStructure: jasmine.Spy;
     ligerQueryStructure: jasmine.Spy;
@@ -43,7 +42,6 @@ describe('GraphInspectorComponent', () => {
 
   beforeEach(() => {
     dataServiceMock = {
-      ligerUploadStructure: () => of({}),
       ligerRenderStructure: () => of({}),
       ligerApplyRulesToStructure: jasmine.createSpy('ligerApplyRulesToStructure').and.returnValue(of({
         sentence: 'annotated graph',

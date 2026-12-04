@@ -17,9 +17,8 @@ export interface LigerBatchParsingAnalysis {
   grammar?: string | null;
 }
 
-/** The pre-Stage-4 batch shape, still returned by `/multistage_to_batch` and
- *  `/apply_rules_to_dependency_batch` -- endpoints with different semantics that were not
- *  migrated. */
+/** The pre-Stage-4 batch shape, still returned by `/multistage_to_batch` -- an endpoint with
+ *  different semantics that was not migrated. */
 export interface LigerRuleAnnotationBatchAnalysis {
   annotations: { [key: string]: LigerRuleAnnotation };
   ruleApplicationGraph: LigerGraphComponent[];

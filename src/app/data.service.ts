@@ -185,10 +185,6 @@ export class DataService {
     return this.http.post<LigerSolutionAnnotationResponse>(`${this.ligerpage}/apply_rules_xle_sequence`, this.withParser(request));
   }
 
-  ligerUploadStructure(uploadRequest: LigerStructureUploadRequest): Observable<LigerRuleAnnotation> {
-    return this.http.post<LigerRuleAnnotation>(`${this.ligerpage}/parse_uploaded_structure`, uploadRequest);
-  }
-
   ligerRenderStructure(uploadRequest: LigerStructureUploadRequest): Observable<LigerRuleAnnotation> {
     return this.http.post<LigerRuleAnnotation>(`${this.ligerpage}/render_graph`, uploadRequest);
   }
