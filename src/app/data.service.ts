@@ -55,8 +55,6 @@ import {
   GswbCollapseAndTptpBatchOutput,
   GswbSequenceMergeRequest,
   GswbSolution,
-  GswbReasoningChecksRequest,
-  GswbReasoningChecksOutput,
   GswbReasoningCheckAstsOutput,
   GswbReasoningCheckAstsRequest,
   LigerSolutionAnnotationResponse,
@@ -158,24 +156,12 @@ export class DataService {
     return this.http.post<GswbCollapseAndTptpBatchOutput>(`${this.gswbpage}/collapse_and_tptp_batch`, request);
   }
 
-  gswbReasoningChecks(request: GswbReasoningChecksRequest): Observable<GswbReasoningChecksOutput> {
-    return this.http.post<GswbReasoningChecksOutput>(`${this.gswbpage}/reasoning_checks`, request);
-  }
-
   gswbReasoningCheckAsts(request: GswbReasoningCheckAstsRequest): Observable<GswbReasoningCheckAstsOutput> {
     return this.http.post<GswbReasoningCheckAstsOutput>(`${this.gswbpage}/reasoning_check_asts`, request);
   }
 
-  gswbSemanticToTptp(request: { semantic: string; typed: boolean }): Observable<{ tptp: string }> {
-    return this.http.post<{ tptp: string }>(`${this.gswbpage}/semantic_to_tptp`, request);
-  }
-
   getLastGswbSession(sessionKey: string = this.defaultRedisSessionKey): Observable<GswbBatchOutput> {
     return this.http.get<GswbBatchOutput>(`${this.gswbpage}/gswb_batch_session/${sessionKey}`);
-  }
-
-  getLastGswbSessionSummary(sessionKey: string = this.defaultRedisSessionKey): Observable<any> {
-    return this.http.get<any>(`${this.gswbpage}/gswb_batch_session/${sessionKey}/summary`);
   }
 
   resetLastGswbSession(sessionKey: string = this.defaultRedisSessionKey): Observable<any> {

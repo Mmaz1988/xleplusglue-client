@@ -680,7 +680,7 @@ export class ChatComponent {
           axioms: this.axioms,
           grammar_axioms: this.derivedGrammarAxioms,
           vampire_preferences: this.turnPreferences(),
-          tptp_checks: turn.assignments.map(item => item.assignment as any),
+          tptp_checks: turn.assignments.map(item => item.assignment),
           session_key: this.sessionKey,
           turn_index: this.currentTurnIndex()
         };

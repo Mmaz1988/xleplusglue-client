@@ -972,21 +972,6 @@ export interface GswbSemanticMergePart {
   provenance?: Record<string, any>;
 }
 
-export interface GswbReasoningChecksRequest {
-  premiseParts: string[];
-  hypothesisParts: string[];
-  typed: boolean;
-}
-
-export interface GswbReasoningCheck {
-  tptp: string;
-}
-
-export interface GswbReasoningChecksOutput {
-  checks: Record<string, GswbReasoningCheck>;
-  contextTptp?: string;
-}
-
 export interface GswbReasoningCheckAst {
   semantic: string;
   ast: LigerStructure;
@@ -1935,11 +1920,23 @@ export interface vampireRequest {
   hypothesis?: string;
   active_indices?: number[];
   vampire_preferences?: VampirePreferences;
-  tptp_checks?: GswbReasoningChecksOutput[];
+  tptp_checks?: VampireCheckBundle[];
   // Lets the Vampire adapter group this conversation's tmp/debug files under one session
   // directory, one subfolder per chat turn, instead of an unrelated fresh directory per call.
   session_key?: string;
   turn_index?: number;
+}
+
+/** One reading's four checks as sent to Vampire (run_vampire reads `checks`, `contextTptp`
+ *  and `assignmentId`; the verdict echoes `assignment_id` back). Regression sends exactly
+ *  these fields; chat forwards its whole ReadingAssignment, which carries them too. */
+export interface VampireCheckBundle {
+  checks: Record<string, ReasoningCheck>;
+  /** The prior alone, emitted as `fof(context, axiom, ...)`. */
+  contextTptp?: string;
+  assignmentId?: string;
+  pairId?: string;
+  mappingId?: string;
 }
 
 export interface vampireMultipleRequest {
@@ -1959,7 +1956,7 @@ export interface nliItem {
   grammar_axioms?: GrammarAxioms;
   premise_sentence_ids?: string[];
   hypothesis_sentence_ids?: string[];
-  tptp_checks?: GswbReasoningChecksOutput[];
+  tptp_checks?: VampireCheckBundle[];
 }
 
 export interface vampireResponse {

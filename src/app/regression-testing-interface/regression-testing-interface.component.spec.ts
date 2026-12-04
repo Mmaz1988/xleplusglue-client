@@ -57,8 +57,6 @@ describe('RegressionTestingInterfaceComponent', () => {
       'getLastSession',
       'getLastSessionSummary',
       'getLastGswbSession',
-      'getLastGswbSessionSummary',
-      'gswbReasoningChecks',
       'getVampireProgress',
       'clearVampireProgress',
       'callBatchVampire'
@@ -81,13 +79,11 @@ describe('RegressionTestingInterfaceComponent', () => {
     dataServiceSpy.getLastSession.and.returnValue(of({ results: {} }));
     dataServiceSpy.getLastSessionSummary.and.returnValue(of({ item_count: 0, proof_count: 0 }));
     dataServiceSpy.getLastGswbSession.and.returnValue(of({ outputs: {} } as any));
-    dataServiceSpy.getLastGswbSessionSummary.and.returnValue(of({} as any));
     dataServiceSpy.getVampireProgress.and.returnValue(of({
       sessionKey: 'k', runId: null, state: 'idle', cancelRequested: false, activeItemId: null,
       completedItemIds: [], changedItemIds: [], itemResults: {}, itemCount: 0, proofCount: 0,
       totalItemCount: 0,
     } as any));
-    dataServiceSpy.gswbReasoningChecks.and.returnValue(of({ checks: {} }));
     // A three-sentence sequence: one part per sentence, each with its own MCs.
     dataServiceSpy.ligerSequence.and.returnValue(of({
       solutions: [{

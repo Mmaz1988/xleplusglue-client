@@ -3257,7 +3257,7 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
               mappingId: assignment.mappingId,
               checks: assignment.checks,
               contextTptp: assignment.contextTptp,
-            } as any))
+            }))
           );
         }
         // Kept as run state so the results view can show what was NOT cleanly reasoned
