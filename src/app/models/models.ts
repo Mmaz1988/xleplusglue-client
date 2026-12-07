@@ -5,8 +5,7 @@ import { RegressionRunReport, emptyRunReport } from '../regression-testing-inter
 
 /** A batch parse: per sentence id, exactly what `/apply_rules_xle` returns for that
  *  sentence -- one `LigerSolutionAnnotation` per syntactic analysis, each with its own
- *  `structureJson`, `structureVariants`, `sentenceAnalysis`, graph and meaning
- *  constructors. Was one `LigerRuleAnnotation` per sentence carrying none of that. */
+ *  `structureJson`, `sentenceAnalysis`, graph and meaning constructors. Was one `LigerRuleAnnotation` per sentence carrying none of that. */
 export interface LigerBatchParsingAnalysis {
   annotations: { [key: string]: LigerSolutionAnnotationResponse };
   ruleApplicationGraph: LigerGraphComponent[];
@@ -638,8 +637,6 @@ export interface LigerRuleAnnotation {
   // entirely. Only callers that display a branch ask for it; see LigerStructureRuleRequest.
   graph?: LigerWebGraph;
   structureJson?: LigerStructure;
-  structureVariants?: LigerStructure[];
-  structureVariantGraphs?: LigerWebGraph[];
   appliedRules: LigerRule[];
   meaningConstructors?: string;
   numberOfMCsets?: number;
@@ -681,8 +678,6 @@ export interface LigerSolutionAnnotation {
   solutionKey: string;
   graph: LigerWebGraph;
   structureJson?: LigerStructure;
-  structureVariants?: LigerStructure[];
-  structureVariantGraphs?: LigerWebGraph[];
   appliedRules: LigerRule[];
   meaningConstructors: string;
   numberOfMCsets: number;
@@ -1342,6 +1337,8 @@ function persistedAnnotation(annotation: LigerSolutionAnnotationResponse): Liger
   return {
     ...annotation,
     solutions: (annotation?.solutions ?? []).map(solution => {
+      // LiGER no longer sends the variant fields (one solution per rule branch since
+      // liger 4e98be9); stripping them keeps a re-saved older session from writing them back.
       const { sentenceAnalysis, structureVariants, structureVariantGraphs, graph, ...kept } = solution as any;
       return kept;
     }),
