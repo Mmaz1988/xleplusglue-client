@@ -477,7 +477,6 @@ export class DocumentBuilderService {
               this.semanticPart(spec.entry.context.semantic, spec.entry.context.element.id),
               this.semanticPart(spec.reading, sentence.id, spec.offset),
             ],
-            parentSolutionId: spec.reading.semId,
             solutionKey: spec.syntaxId,
             mcSetId: spec.syntaxId,
             resolveDrs: request.resolveDrs,

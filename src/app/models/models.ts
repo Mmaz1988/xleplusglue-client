@@ -943,7 +943,6 @@ export interface GswbCollapseAndTptpBatchOutput {
 export interface GswbSequenceMergeRequest {
   /** The ordered semantic parents; GSWB needs at least one, each with its id. */
   parts: GswbSemanticMergePart[];
-  parentSolutionId?: string;
   solutionKey?: string;
   mcSetId?: string;
   resolveDrs?: boolean;
