@@ -413,6 +413,16 @@ export class SemVisComponent implements AfterViewInit {
     return current ? this.inputItems.indexOf(current) : -1;
   }
 
+  /** The reading on display, whenever another one is (null: none). */
+  @Output() currentChange = new EventEmitter<GswbSolution | null>();
+  private lastCurrent: GswbSolution | null | undefined = undefined;
+
+  private announceCurrent(current: GswbSolution | null): void {
+    if (current === this.lastCurrent) return;
+    this.lastCurrent = current;
+    this.currentChange.emit(current);
+  }
+
   @Output() selectionChange = new EventEmitter<{
     items: GswbSolution[];
     selectedScopeIds: string[];
@@ -832,10 +842,12 @@ export class SemVisComponent implements AfterViewInit {
     this.renderNote = '';
     if (!this.items.length) {
       this.currentSvg = null;
+      this.announceCurrent(null);
       return;
     }
 
     const current = this.items[this.index];
+    this.announceCurrent(current ?? null);
     if (this.showCollapsed && this.collapseOnDemand) this.collapseShown();
     const collapsed = this.showCollapsed ? this.collapsedFor(current) : undefined;
     // GSWB returns a collapsed DRS as SVG (`solution`) and as text (`semantic`).

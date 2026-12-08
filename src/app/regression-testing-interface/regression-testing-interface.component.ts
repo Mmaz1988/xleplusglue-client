@@ -1837,7 +1837,7 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
           .map(solution => solution.meaningConstructors ?? '').join('\n'),
         allMCs: this.sortedMCmap[key],
         gswbSolutions: sols,
-        gswbDerivation: out?.derivation,
+        gswbDerivation: out?.derivations,
         result_type: 'parseResult',
         discriminants: out?.discriminants
       };
@@ -2923,7 +2923,7 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
       map((result: GswbBatchOutput) => {
         for (const id of sentenceIds) {
           outputs[id] = result?.outputs?.[id] ?? {
-            solutions: [], log: '', derivation: null, discriminants: [],
+            solutions: [], log: '', derivations: null, discriminants: [],
             failure: 'the stored parse has no meaning constructors to derive it from',
           };
           delete this.session.selectedSolutionIdsBySentence[id];

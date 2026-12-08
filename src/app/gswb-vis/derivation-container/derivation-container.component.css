@@ -6,3 +6,10 @@
 :host-context(.fluid-boxes) div.viscontainer {
   max-width: none;
 }
+
+.solution-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}

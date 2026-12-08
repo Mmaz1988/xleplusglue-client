@@ -49,14 +49,15 @@
   [meaningConstructors]='meaningConstructors'
   [svgSolutions]="gswbPreferences?.gswbPreferences?.outputstyle === 5"
   [collapsible]="true"
-  (selectionChange)="onSemanticSelectionChange($event)">
+  (selectionChange)="onSemanticSelectionChange($event)"
+  (currentChange)="onCurrentReadingChange($event)">
 </app-sem-vis>
 <h3>Log:</h3>
 <div class="editor-restr">
   <app-editor #log1 [mode]="'glue'">  </app-editor>
 </div>
 
-<app-derivation-container #derivation>
+<app-derivation-container #derivation (shown)="dialog.setContent($event)">
 
 </app-derivation-container>
 <app-dialog #dialog></app-dialog>

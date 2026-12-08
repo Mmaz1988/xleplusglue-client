@@ -215,9 +215,9 @@ describe('RegressionTestingInterfaceComponent', () => {
     spyOn(console, 'warn');
     component.enableInference = false;
     component.session.lastGswbOutputs = {
-      S1: { solutions: [{ id: 'S1-s0' }], log: '', derivation: null, discriminants: [] },
-      S2: { solutions: [], log: '', derivation: null, discriminants: [], failure: 'Prolog could not render the DRS (exit 4)' },
-      S3: { solutions: [], log: '', derivation: null, discriminants: [], failure: 'Prolog could not render the DRS (exit 4)' },
+      S1: { solutions: [{ id: 'S1-s0' }], log: '', derivations: null, discriminants: [] },
+      S2: { solutions: [], log: '', derivations: null, discriminants: [], failure: 'Prolog could not render the DRS (exit 4)' },
+      S3: { solutions: [], log: '', derivations: null, discriminants: [], failure: 'Prolog could not render the DRS (exit 4)' },
     } as any;
 
     (component as any).continueAfterParse();
@@ -239,7 +239,7 @@ describe('RegressionTestingInterfaceComponent', () => {
 
   /** One sentence's GSWB output, in the shape the selection helpers read. */
   const outputsFor = (solutions: any[]) => ({
-    S1: { solutions, log: '', derivation: null, discriminants: [] }
+    S1: { solutions, log: '', derivations: null, discriminants: [] }
   }) as any;
 
   const selectedTexts = (outputs: any, useDisambiguated: boolean) =>
@@ -332,7 +332,7 @@ describe('RegressionTestingInterfaceComponent', () => {
     } as any;
     const own = (sid: string, key: string, semantic: string) => ({
       solutions: [derived({ id: `${sid}-sol-1`, solutionKey: key, solution: 'x', semantic, graph: { id: `${sid}-graph` } })],
-      log: '', derivation: null, discriminants: [],
+      log: '', derivations: null, discriminants: [],
     });
     component.session.lastGswbOutputs = {
       S1: own('S1', 'B1', 'A'), S2: own('S2', 'B2', 'B'), S3: own('S3', 'B3', 'C'),
@@ -591,7 +591,7 @@ describe('RegressionTestingInterfaceComponent', () => {
       (dataServiceSpy as any).gswbBatchDeduce.and.callFake((request: any) => of({
         outputs: Object.fromEntries(Object.keys(request.items).map(id => [id, {
           solutions: [derived({ id: `${id}-own`, solutionKey: `B${id.slice(1)}`, semantic: id, graph: { id: `${id}-own-graph` } })],
-          log: '', derivation: null, discriminants: [],
+          log: '', derivations: null, discriminants: [],
         }])),
         report: '',
       }));
@@ -679,8 +679,8 @@ describe('RegressionTestingInterfaceComponent', () => {
 
   it('counts disambiguated sentences when selected solutions differ from all solutions', () => {
     component.session.lastGswbOutputs = {
-      S1: { solutions: [derived({ id: 'a', solution: 'a' }, 'prolog-drt'), derived({ id: 'b', solution: 'b' }, 'prolog-drt')], log: '', derivation: null, discriminants: [] },
-      S2: { solutions: [derived({ id: 'c', solution: 'c' }, 'prolog-drt')], log: '', derivation: null, discriminants: [] },
+      S1: { solutions: [derived({ id: 'a', solution: 'a' }, 'prolog-drt'), derived({ id: 'b', solution: 'b' }, 'prolog-drt')], log: '', derivations: null, discriminants: [] },
+      S2: { solutions: [derived({ id: 'c', solution: 'c' }, 'prolog-drt')], log: '', derivations: null, discriminants: [] },
     } as any;
     component.session.selectedSolutionIdsBySentence = {
       S1: ['a'],
@@ -716,8 +716,8 @@ describe('RegressionTestingInterfaceComponent', () => {
   it('names the slowest and fastest sentence by id, and adds the disambiguation state', () => {
     component.sentenceMap = { S1: 'One', S2: 'Two' };
     component.session.lastGswbOutputs = {
-      S1: { solutions: [derived({ id: 'a', solution: 'a' }, 'prolog-drt'), derived({ id: 'b', solution: 'b' }, 'prolog-drt')], log: '', derivation: null, discriminants: [] },
-      S2: { solutions: [derived({ id: 'c', solution: 'c' }, 'prolog-drt')], log: '', derivation: null, discriminants: [] },
+      S1: { solutions: [derived({ id: 'a', solution: 'a' }, 'prolog-drt'), derived({ id: 'b', solution: 'b' }, 'prolog-drt')], log: '', derivations: null, discriminants: [] },
+      S2: { solutions: [derived({ id: 'c', solution: 'c' }, 'prolog-drt')], log: '', derivations: null, discriminants: [] },
     } as any;
     component.session.selectedSolutionIdsBySentence = { S1: ['a'], S2: ['c'] };
     component.session.report = {
@@ -798,7 +798,7 @@ describe('RegressionTestingInterfaceComponent', () => {
   it('shows timing info for hydrated sessions with cached Vampire state', () => {
     const snapshot = createRegressionTestingSession();
     snapshot.lastGswbOutputs = {
-      S1: { solutions: [derived({ id: 'a', solution: 'a' }, 'prolog-drt'), derived({ id: 'b', solution: 'b' }, 'prolog-drt')], log: '', derivation: null, discriminants: [] },
+      S1: { solutions: [derived({ id: 'a', solution: 'a' }, 'prolog-drt'), derived({ id: 'b', solution: 'b' }, 'prolog-drt')], log: '', derivations: null, discriminants: [] },
     } as any;
     snapshot.selectedSolutionIdsBySentence = { S1: ['a'] };
     snapshot.lastVampireResults = {
@@ -1111,7 +1111,7 @@ describe('RegressionTestingInterfaceComponent', () => {
     component['regressionTestItems'] = [{ id: 'item-1', premises: ['S1'], conclusion: ['S2'], gold_label: '0' }];
     component['sentenceMap'] = { S1: 'Premise', S2: 'Hypothesis' };
     component['regressionTestResults'] = [{ sentence_id: 'S1', sentence: 'Premise', noOfAppliedRules: 0, noOfMCsets: 0, noOfSolutions: 0, ligerGraph: null, ligerMCsets: '', allMCs: null, gswbSolutions: [], gswbDerivation: null, result_type: 'parseResult' } as any];
-    component.session.lastGswbOutputs = { S1: { solutions: [], log: '', derivation: null, discriminants: [] } as any };
+    component.session.lastGswbOutputs = { S1: { solutions: [], log: '', derivations: null, discriminants: [] } as any };
     component.session.lastAnnotations = { S1: { graph: null, appliedRules: [] } as any };
     component.session.lastVampireResults = { stale: [{ glyph: 'old', informative: false, consistent: false, relevant: false, proof_files: [] }] };
     component['sessionPersistenceEnabled'] = true;
@@ -1753,8 +1753,8 @@ describe('RegressionTestingInterfaceComponent', () => {
         component['regressionTestItems'] = [{ id: 'n0', premises: ['S0'], conclusion: ['S1'] }];
         const reading = (id: string) => derived({ id, semantic: 'p', graph: {} });
         component.session.lastGswbOutputs = {
-          S0: { solutions: [reading('S0-s0')], log: '', derivation: null, discriminants: [] },
-          S1: { solutions: [reading('S1-s0'), reading('S1-s1')], log: '', derivation: null, discriminants: [] },
+          S0: { solutions: [reading('S0-s0')], log: '', derivations: null, discriminants: [] },
+          S1: { solutions: [reading('S1-s0'), reading('S1-s1')], log: '', derivations: null, discriminants: [] },
         } as any;
         component.session.gswbPreferences.outputstyle = 5;
 
@@ -2593,8 +2593,8 @@ describe('RegressionTestingInterfaceComponent', () => {
         { id: 'n2', premises: ['S1'], conclusion: ['S2'], gold_label: '0' },
       ];
       component['session'].lastGswbOutputs = {
-        S1: { solutions: [{ id: 'a' }], log: '', derivation: null, discriminants: [] },
-        S2: { solutions: [{ id: 'b' }], log: '', derivation: null, discriminants: [] },
+        S1: { solutions: [{ id: 'a' }], log: '', derivations: null, discriminants: [] },
+        S2: { solutions: [{ id: 'b' }], log: '', derivations: null, discriminants: [] },
       } as any;
     });
 
@@ -2623,8 +2623,8 @@ describe('RegressionTestingInterfaceComponent', () => {
 
     it('greys out an item whose sentence has no reading, and refuses to select it', () => {
       component['session'].lastGswbOutputs = {
-        S1: { solutions: [{ id: 'a' }], log: '', derivation: null, discriminants: [] },
-        S2: { solutions: [], log: '', derivation: null, discriminants: [] },
+        S1: { solutions: [{ id: 'a' }], log: '', derivations: null, discriminants: [] },
+        S2: { solutions: [], log: '', derivations: null, discriminants: [] },
       } as any;
 
       const rows = component.inferenceReportRows;
@@ -2690,8 +2690,8 @@ describe('RegressionTestingInterfaceComponent', () => {
       ];
       component['session'].lastAnnotations = {} as any;
       component['session'].lastGswbOutputs = {
-        S1: { solutions: [derived({ id: 'a', solution: 'p' }, 'prolog-drt')], log: '', derivation: null, discriminants: [] },
-        S2: { solutions: [derived({ id: 'b', solution: 'c' }, 'prolog-drt')], log: '', derivation: null, discriminants: [] },
+        S1: { solutions: [derived({ id: 'a', solution: 'p' }, 'prolog-drt')], log: '', derivations: null, discriminants: [] },
+        S2: { solutions: [derived({ id: 'b', solution: 'c' }, 'prolog-drt')], log: '', derivations: null, discriminants: [] },
       } as any;
     });
 
@@ -2755,9 +2755,9 @@ describe('RegressionTestingInterfaceComponent', () => {
       component['session'].lastAnnotations = {} as any;
       component['session'].lastGswbOutputs = {
         S1: { solutions: [derived({ id: 'a', semantic: 'p', graph: { nodes: [], edges: [] } })],
-          log: '', derivation: null, discriminants: [] },
+          log: '', derivations: null, discriminants: [] },
         S2: { solutions: [derived({ id: 'b', semantic: 'c', graph: { nodes: [], edges: [] } })],
-          log: '', derivation: null, discriminants: [] },
+          log: '', derivations: null, discriminants: [] },
       } as any;
       // Run inference reasons over the selected (disambiguated) readings.
       component['session'].selectedSolutionIdsBySentence = { S1: ['a'], S2: ['b'] };
@@ -2870,8 +2870,8 @@ describe('RegressionTestingInterfaceComponent', () => {
         S2: { solutions: [{ axioms: { prolog: ['all(X,p(X))'], tptp: [] } }] },
       } as any;
       component['session'].lastGswbOutputs = {
-        S1: { solutions: [derived({ id: 'a', solution: 'p' }, 'prolog-drt')], log: '', derivation: null, discriminants: [] },
-        S2: { solutions: [derived({ id: 'b', solution: 'c' }, 'prolog-drt')], log: '', derivation: null, discriminants: [] },
+        S1: { solutions: [derived({ id: 'a', solution: 'p' }, 'prolog-drt')], log: '', derivations: null, discriminants: [] },
+        S2: { solutions: [derived({ id: 'b', solution: 'c' }, 'prolog-drt')], log: '', derivations: null, discriminants: [] },
       } as any;
       // Parsed while fof was selected; tff selected since.
       component['session'].lastLogicType = 'fof';
@@ -2957,7 +2957,7 @@ describe('RegressionTestingInterfaceComponent', () => {
 
   /** "Parse" with sentences ticked in the parsing report reparses just those. */
   describe('reparsing selected sentences', () => {
-    const out = (id: string) => ({ solutions: [{ id, semantic: id, solution: id }], log: '', derivation: null, discriminants: [] });
+    const out = (id: string) => ({ solutions: [{ id, semantic: id, solution: id }], log: '', derivations: null, discriminants: [] });
     let dataService: any;
 
     beforeEach(() => {

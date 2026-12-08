@@ -1,4 +1,9 @@
   <h3>Derivation:</h3>
+  <div *ngIf="entries.length" class="solution-nav">
+    <button type="button" (click)="previous()" [disabled]="entries.length < 2">&#9664; Prev</button>
+    <span>{{ entries[index]?.label }} ({{ index + 1 }} / {{ entries.length }})</span>
+    <button type="button" (click)="next()" [disabled]="entries.length < 2">Next &#9654;</button>
+  </div>
   <div class="viscontainer" *ngIf="showEditor">
       <app-editor #editorVis [mode]="'glue'">
       </app-editor>
@@ -6,4 +11,3 @@
   <div class="viscontainer" *ngIf="showGraph">
     <app-gswb-graph-vis #graphVis [graphID]="'gswbCy1'"></app-gswb-graph-vis>
 </div>
-

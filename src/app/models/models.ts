@@ -980,11 +980,26 @@ export interface GswbReasoningCheckAstsRequest {
   typed: boolean;
 }
 
+/** How GSWB proved one set of meaning constructors (GswbDerivation). */
+export interface GswbDerivation {
+  mcSetId: string;
+  solutionKey?: string | null;
+  /** The readings the set yielded; empty when it has none. */
+  solutionIds: string[];
+  /** Lev: the set's graph analysis. */
+  graph?: { graphElements: any } | null;
+  /** Hepple: each reading's natural-deduction proof, by solution id. */
+  proofs?: { [solutionId: string]: string };
+  /** Hepple, a set without a reading: why. */
+  explanation?: string | null;
+}
+
 export interface GswbOutput {
   solutions: GswbSolution[];
   synSemMapping?: SynSemMapping;
   log: string;
-  derivation: any;
+  /** One per set of meaning constructors; only from /deduce with explainFail. */
+  derivations?: GswbDerivation[] | null;
   discriminants: GswbDiscriminant[];
   /** Only in sessions parsed before docs/plans/DERIVE_ONCE_REBASE_PLAN.md (xleplusglue): the
    *  sentence was derived inside its discourse item's sequence, so its readings are numbered

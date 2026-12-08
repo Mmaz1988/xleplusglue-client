@@ -4,13 +4,14 @@ import { EditorComponent } from '../editor/editor.component';
 import { DataService } from '../data.service';
 import {DerivationContainerComponent} from "./derivation-container/derivation-container.component";
 import {DialogComponent} from "../utilities/dialog/dialog.component";
-import {GswbDiscriminant, GswbProofInput, GswbRequest,GswbPreferences, GswbSolution, LigerStructure, SentenceAnalysis, SequenceAnalysis} from "../models/models";
+import {GswbDerivation, GswbDiscriminant, GswbProofInput, GswbRequest,GswbPreferences, GswbSolution, LigerStructure, SentenceAnalysis, SequenceAnalysis} from "../models/models";
 import {GswbSettingsComponent} from "./gswb-settings/gswb-settings.component";
 import {SemVisComponent} from "../sem-vis/sem-vis.component";
 import { GswbWorkspaceState } from "../analysis-workspace-state.service";
 import { APP_DEFAULTS } from "../app-defaults";
 import { readingDisplay, readingOf, selectedSentenceSemantics, synSemMappingOf } from '../analysis-model';
 import { DocumentBuilderService } from '../document-builder/document-builder.service';
+import { derivationEntries } from './derivation-container/derivation-entries';
 
 
 /** What the view says when GSWB derived nothing: GSWB's one-line failure, when it sent one. */
@@ -180,37 +181,9 @@ export class GswbVisComponent implements OnInit, AfterViewInit {
           this.log.updateContent(data.log)
         }
 
-        if (data.hasOwnProperty('derivation') && this.gswbPreferences.gswbPreferences.explainFail) {
-
-          //check if derivation is a string or an object
-
-
-     if (data.derivation.hasOwnProperty('graphElements'))
-          {
-            this.derivationContainer.showEditor = false;
-            this.derivationContainer.showGraph = true;
-            const graphElements = data.derivation.graphElements;
-            // Using setTimeout to enqueue the function call after the current execution context
-            setTimeout(() => {
-              this.derivationContainer.graphVisUpdateContent(graphElements);
-            }, 0);
-
-            //this.dialog.setContent(graphElements)
-            this.dialog.setContent({ kind: 'graph', graph: graphElements });
-
-          } else
-          {
-            this.derivationContainer.showGraph = false;
-            this.derivationContainer.showEditor = true;
-            // Using setTimeout to enqueue the function call after the current execution context
-            setTimeout(() => {
-              this.derivationContainer.editorVisUpdateContent(data.derivation.toString());
-            }, 0);
-            this.dialog.setContent(data.derivation.toString());
-          }
-                  // Update your component's property bound to your logContainerElement here...
-
-        }
+        // GSWB sends them only when asked for (explainFail).
+        this.derivations = data.derivations ?? [];
+        this.showDerivation();
         this.displayMessage("GSWB deduction completed.", "green");
       },
       error => {
@@ -225,6 +198,20 @@ export class GswbVisComponent implements OnInit, AfterViewInit {
     // Use your preferred method to send data to backend (for instance, HttpClient).
   }
 
+  /** The last deduction's derivations, one per set of meaning constructors. */
+  derivations: GswbDerivation[] = [];
+  private currentReading: GswbSolution | null = null;
+
+  onCurrentReadingChange(reading: GswbSolution | null): void {
+    this.currentReading = reading;
+    this.showDerivation();
+  }
+
+  /** The derivation window follows the reading on display (derivationEntries). */
+  private showDerivation(): void {
+    this.derivationContainer?.show(derivationEntries(this.derivations, this.currentReading));
+  }
+
   requestPostProcessing(mode: 'inline' | 'standalone'): void {
     this.postProcessing.emit(mode);
   }
@@ -236,6 +223,9 @@ export class GswbVisComponent implements OnInit, AfterViewInit {
    *  settings, not discourse state. */
   resetForNewDiscourse(): void {
     this.meaningConstructors = '';
+    this.derivations = [];
+    this.currentReading = null;
+    this.derivationContainer?.show([]);
     this.proofInputs = [];
     this.selectedProofInputIndex = 0;
     this.allSemanticSolutions = [];
