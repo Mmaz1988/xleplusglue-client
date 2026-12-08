@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { Observable, catchError, concatMap, defer, forkJoin, from, map, of, toArray } from 'rxjs';
 import { DataService } from '../data.service';
 import { SyntaxSourceService } from '../syntax-source/syntax-source.service';
-import { compositeAnalysisId, isEmptyMovePart, readingOf } from '../analysis-model';
+import { compositeAnalysisId, isEmptyMovePart, mergeSynSemMapping, readingOf, synSemMappingOf } from '../analysis-model';
 import { proofInputsFrom } from './proof-inputs';
 import { MappingWithStructure, PcdrsRuleBranch, distinctPcdrsMappings } from './pcdrs-readings';
 import {
@@ -221,12 +221,7 @@ export class DocumentBuilderService {
       existing.selectedSemanticIds = [...(incoming.selectedSemanticIds ?? existing.selectedSemanticIds ?? [])];
       existing.selectedScopeIds = [...(incoming.selectedScopeIds ?? existing.selectedScopeIds ?? [])];
       existing.selectedMcIds = [...(incoming.selectedMcIds ?? existing.selectedMcIds ?? [])];
-      Object.entries(incoming.synSemMapping).forEach(([syntaxId, semanticIds]) => {
-        existing.synSemMapping[syntaxId] = Array.from(new Set([
-          ...(existing.synSemMapping[syntaxId] ?? []),
-          ...semanticIds,
-        ]));
-      });
+      mergeSynSemMapping(existing.synSemMapping, incoming.synSemMapping);
       // No `elements` write needed: the ref for `existing.id` already occupies the right
       // position and never changes -- only the registry entry's own fields are mutated.
     });
@@ -311,10 +306,8 @@ export class DocumentBuilderService {
           }
           return { ...readingOf(solution), syntacticOrigin: origin! };
         });
-        const synSemMapping: Record<string, string[]> = {};
-        semantics.forEach(semantic => (synSemMapping[semantic.syntacticOrigin] ??= []).push(semantic.semId));
         return {
-          analysis: { id: sentence.id, text: sentence.text, syntax, semantics, synSemMapping },
+          analysis: { id: sentence.id, text: sentence.text, syntax, semantics, synSemMapping: synSemMappingOf(solutions) },
           solutions,
           discriminants: output?.discriminants ?? [],
         };
@@ -490,7 +483,7 @@ export class DocumentBuilderService {
                 sentenceIds: [...spec.entry.allSentenceIds, sentence.id],
                 syntax: [{ ...mergedSyntax, synId: spec.syntaxId }],
                 semantics: [semantic],
-                synSemMapping: { [spec.syntaxId]: [semantic.semId] },
+                synSemMapping: synSemMappingOf([merged]),
               };
             }
             return {
@@ -607,10 +600,7 @@ export class DocumentBuilderService {
       if (!analysis.semantics.some(item => item.semId === semantic.semId)) {
         analysis.semantics = [...analysis.semantics, semantic];
       }
-      analysis.synSemMapping[syntaxEntry.synId] = Array.from(new Set([
-        ...(analysis.synSemMapping[syntaxEntry.synId] ?? []),
-        semantic.semId,
-      ]));
+      mergeSynSemMapping(analysis.synSemMapping, template.synSemMapping);
       bySentences.set(sequenceId, analysis);
       pair.merged.sequenceAnalysis = analysis;
     });

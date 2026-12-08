@@ -19,10 +19,11 @@ import { ALL_READINGS } from '../reading-order';
 import { SyntaxSourceService } from '../syntax-source/syntax-source.service';
 import { regressionDocumentToSession, regressionSessionToDocument } from '../models/models';
 import { APP_DEFAULTS } from '../app-defaults';
+import { merged, proved } from '../testing/gswb-fakes';
 
 /** A derived reading as GSWB sends it: everything about the reading in semanticAnalysis.
  *  `solution` is its SVG in LFGxDRT mode, its text in prolog-drt mode. */
-const derived = ({ solution, semantic, graph, ...rest }: any, semType: 'lfgxdrt' | 'prolog-drt' = 'lfgxdrt'): any => ({
+const derived = ({ solution, semantic, graph, ...rest }: any, semType: 'lfgxdrt' | 'prolog-drt' = 'lfgxdrt'): any => proved({
   ...rest,
   semanticAnalysis: {
     syntacticOrigin: rest.solutionKey ?? 'syn', semId: rest.id, semString: semantic, graph, semType,
@@ -356,14 +357,15 @@ describe('RegressionTestingInterfaceComponent', () => {
     });
     dataServiceSpy.gswbMergeSequenceSemantics.and.callFake((request: any) => {
       const combined = request.parts.map((part: any) => part.semantic).join(' + ');
-      return of({
-        id: `merged-${combined}`,
+      // As GSWB: the positional composite of the parts' semIds, the solution's id too.
+      const id = request.parts.map((part: any) => part.id).join('+');
+      return of(merged(request, {
+        id,
         semanticAnalysis: {
-          // As GSWB: the positional composite of the parts' semIds.
-          syntacticOrigin: request.solutionKey, semId: request.parts.map((part: any) => part.id).join('+'),
+          syntacticOrigin: request.solutionKey, semId: id,
           semString: combined, graph: { id: 'merged-graph' }, semType: 'lfgxdrt',
         },
-      } as any);
+      }) as any);
     });
   };
 

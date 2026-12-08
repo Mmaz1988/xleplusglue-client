@@ -9,7 +9,7 @@ import {GswbSettingsComponent} from "./gswb-settings/gswb-settings.component";
 import {SemVisComponent} from "../sem-vis/sem-vis.component";
 import { GswbWorkspaceState } from "../analysis-workspace-state.service";
 import { APP_DEFAULTS } from "../app-defaults";
-import { readingDisplay, readingOf, selectedSentenceSemantics } from '../analysis-model';
+import { readingDisplay, readingOf, selectedSentenceSemantics, synSemMappingOf } from '../analysis-model';
 import { DocumentBuilderService } from '../document-builder/document-builder.service';
 
 
@@ -446,11 +446,9 @@ export class GswbVisComponent implements OnInit, AfterViewInit {
       .map(solution => {
         const template = this.sentenceAnalysisFor(solution) ?? fallbackTemplate;
         if (!template) return null;
-        const semantic = readingOf(solution);
-        const syntacticOrigin = template.syntax.find(syntax => syntax.synId === semantic.syntacticOrigin)?.synId
-          ?? template.syntax[0]?.synId
-          ?? semantic.syntacticOrigin;
-        const sentenceSemantic = { ...semantic, syntacticOrigin };
+        // The reading as GSWB stamped it: its syntacticOrigin is the proof's solutionKey,
+        // which is what GSWB's synSemMapping maps it from.
+        const sentenceSemantic = readingOf(solution);
         const analysis = {
           ...template,
           semantics: [sentenceSemantic],
@@ -462,9 +460,7 @@ export class GswbVisComponent implements OnInit, AfterViewInit {
           selectedSemanticIds: [...this.selectedSemanticIds],
           selectedScopeIds: [...this.selectedScopeIds],
           selectedMcIds: [...this.selectedMcIds],
-          synSemMapping: {
-            [sentenceSemantic.syntacticOrigin]: [sentenceSemantic.semId],
-          },
+          synSemMapping: synSemMappingOf([solution]),
         } as SentenceAnalysis;
         solution.sentenceAnalysis = analysis;
         return analysis;

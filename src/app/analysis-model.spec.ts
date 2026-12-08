@@ -25,6 +25,7 @@ import {
   validateAnalysisDocument,
   validateSentenceAnalysis,
   validateSequenceAnalysis,
+  synSemMappingOf,
 } from './analysis-model';
 import {
   ReasoningCheckSet,
@@ -786,6 +787,24 @@ describe('analysis model helpers', () => {
       expect(emptyMovePart('sentence-3')).toBe('sentence-3~empty');
       expect(isEmptyMovePart('sentence-3~empty')).toBeTrue();
       expect(isEmptyMovePart('sentence-3-s0')).toBeFalse();
+    });
+  });
+
+  describe('synSemMappingOf', () => {
+    const reading = (id: string, origin: string, mapping?: Record<string, string[]>) => ({
+      id, synSemMapping: mapping,
+      semanticAnalysis: { semId: id, syntacticOrigin: origin, semString: 'P', semType: 'lfgxdrt' },
+    } as any);
+
+    it('unions the mappings GSWB sends with its readings', () => {
+      expect(synSemMappingOf([
+        reading('r1', 'S0', { S0: ['r1'] }), reading('r2', 'S0', { S0: ['r2'] }), reading('r3', 'S1', { S1: ['r3'] }),
+      ])).toEqual({ S0: ['r1', 'r2'], S1: ['r3'] });
+    });
+
+    it('does not make one up when GSWB sends none, or maps a reading from another syntax', () => {
+      expect(() => synSemMappingOf([reading('r1', 'S0')])).toThrowError(/does not map reading r1/);
+      expect(() => synSemMappingOf([reading('m', 'S0+S1', { 'S0+S2': ['m'] })])).toThrowError(/does not map reading m/);
     });
   });
 });

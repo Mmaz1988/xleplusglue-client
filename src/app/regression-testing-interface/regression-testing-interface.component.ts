@@ -87,6 +87,8 @@ import {
   vampireFailed,
   proofReadingsOf,
   verdictMarks,
+  mergeSynSemMapping,
+  synSemMappingOf,
 } from '../analysis-model';
 import { ALL_READINGS, ReadingSelection, describeReadingSelection, normalizedReadingSelection, sameReadingSelection, selectionNeedsRanking } from '../reading-order';
 import {
@@ -138,7 +140,7 @@ interface NliChainBranch {
   merged?: GswbSolution;
   /** The merge of all premises, once a second premise was folded in: registered as the
    *  premises sequence, whose reading is the prior (`Q`) step 2 reasons against. */
-  premiseSequence?: { semantic: SemanticAnalysis; structure: LigerStructure };
+  premiseSequence?: { merged: GswbSolution; structure: LigerStructure };
 }
 
 type PreparedNliPair = PreparedReasoningPair<ReadingAssignment> & { itemId: string };
@@ -3401,9 +3403,9 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
           this.registerSequence(document, build.premiseSentenceIds,
             branches.map(branch => branch.premiseSequence));
         }
-        this.registerSequence(document, sentenceIds, branches.map(branch => branch.merged?.semanticAnalysis
+        this.registerSequence(document, sentenceIds, branches.map(branch => branch.merged
           && branch.sequenceStructure
-          ? { semantic: branch.merged.semanticAnalysis, structure: branch.sequenceStructure } : undefined));
+          ? { merged: branch.merged, structure: branch.sequenceStructure } : undefined));
         return from(branches).pipe(
           concatMap((branch, index) => this.branchReadings(build, branch, index, timings)),
           toArray(),
@@ -3588,13 +3590,13 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
     gswbOutputs: Record<string, GswbOutput>,
   ): NliChainBranch[] {
     return this.registerBatchParsedSentence(document, sentenceId, gswbOutputs)
-      .map(({ syntax, semantic }) => ({
+      .map(({ syntax, semantic, solution }) => ({
         element: {
           id: sentenceId,
           text: this.sentenceMap[sentenceId] ?? '',
           syntax: [syntax],
           semantics: [semantic],
-          synSemMapping: { [syntax.synId]: [semantic.semId] },
+          synSemMapping: synSemMappingOf([solution]),
         },
         semantic,
         sentenceIdsSoFar: [sentenceId],
@@ -3630,27 +3632,23 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
     document: XlePlusGlueDocument,
     sentenceId: string,
     gswbOutputs: Record<string, GswbOutput>,
-  ): { syntax: SyntacticAnalysis; semantic: SemanticAnalysis }[] {
+  ): { syntax: SyntacticAnalysis; semantic: SemanticAnalysis; solution: GswbSolution }[] {
     const solutions = this.selectedSolutions(sentenceId, gswbOutputs, false);
     if (!solutions.length) return [];
     const syntaxOf = this.batchSyntaxFor(sentenceId, solutions);
     const entries = solutions.map(solution => {
       const syntax = syntaxOf.get(solution)!;
       const semantic: SemanticAnalysis = { ...readingOf(solution), syntacticOrigin: syntax.synId };
-      return { syntax, semantic };
+      return { syntax, semantic, solution };
     });
 
     const syntaxById = new Map(entries.map(entry => [entry.syntax.synId, entry.syntax]));
-    const synSemMapping: SynSemMapping = {};
-    entries.forEach(({ syntax, semantic }) => {
-      (synSemMapping[syntax.synId] ??= []).push(semantic.semId);
-    });
     this.documentBuilder.upsertSentenceAnalyses(document, [{
       id: sentenceId,
       text: this.sentenceMap[sentenceId] ?? '',
       syntax: [...syntaxById.values()],
       semantics: entries.map(entry => entry.semantic),
-      synSemMapping,
+      synSemMapping: synSemMappingOf(solutions),
       // What the surface ordering reads, as analysis and chat store them.
       discriminants: gswbOutputs[sentenceId]?.discriminants ?? [],
     }]);
@@ -3729,7 +3727,7 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
           sentenceIds: sentenceIdsSoFar,
           syntax: [{ synId: syntaxId, structure: pair.sequenceStructure, graph: { graphElements: [] } }],
           semantics: [mergedSemantic],
-          synSemMapping: { [syntaxId]: [mergedSemantic.semId] },
+          synSemMapping: synSemMappingOf([pair.merged]),
         },
         semantic: mergedSemantic,
         sentenceIdsSoFar,
@@ -3738,7 +3736,7 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
         // Kept exactly as it was once the hypothesis starts folding in -- the prior
         // (`Q`) is the merged premises alone, never premises + conclusion.
         premiseSequence: isPremise
-          ? { semantic: mergedSemantic, structure: pair.sequenceStructure }
+          ? { merged: pair.merged, structure: pair.sequenceStructure }
           : branch.premiseSequence,
       });
     });
@@ -3758,7 +3756,7 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
   private registerSequence(
     document: XlePlusGlueDocument,
     sentenceIds: string[],
-    readings: Array<{ semantic: SemanticAnalysis; structure: LigerStructure } | undefined>,
+    readings: Array<{ merged: GswbSolution; structure: LigerStructure } | undefined>,
   ): void {
     const sequenceId = compositeAnalysisId(sentenceIds);
     const syntaxById = new Map<string, SyntacticAnalysis>();
@@ -3767,7 +3765,8 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
 
     readings.forEach(reading => {
       if (!reading) return;
-      const { semantic, structure } = reading;
+      const { merged, structure } = reading;
+      const semantic = readingOf(merged);
       const synId = semantic.syntacticOrigin;
       if (synId && !syntaxById.has(synId)) {
         // As chat's own upsertSequenceFromContexts does: .graph is display-only and
@@ -3776,11 +3775,7 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
         syntaxById.set(synId, { synId, structure, graph: structure } as unknown as SyntacticAnalysis);
       }
       if (!semanticsById.has(semantic.semId)) semanticsById.set(semantic.semId, semantic);
-      if (synId) {
-        const mapped = synSemMapping[synId] ?? [];
-        if (!mapped.includes(semantic.semId)) mapped.push(semantic.semId);
-        synSemMapping[synId] = mapped;
-      }
+      mergeSynSemMapping(synSemMapping, synSemMappingOf([merged]));
     });
 
     if (!semanticsById.size) return;

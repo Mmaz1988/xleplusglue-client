@@ -45,6 +45,8 @@ import {
   needsAnaphoraRanking,
   readingDisplay,
   readingOf,
+  mergeSynSemMapping,
+  synSemMappingOf,
   readingSelectionOf,
   reasoningUpdateId,
   readingsSelectedAcross,
@@ -1002,7 +1004,7 @@ export class ChatComponent {
         // The reading's own parse: turn 1's post-processing joins its SRC ids against it.
         syntax: structureOf(reading),
         semanticAnalysis: reading,
-        synSemMapping: { [reading.syntacticOrigin]: [reading.semId] },
+        synSemMapping: synSemMappingOf(solutions.filter(solution => readingOf(solution).semId === reading.semId)),
         elementId: sentence.id,
       } as context))
       .filter(item => item.semantic?.trim());
@@ -1375,6 +1377,7 @@ export class ChatComponent {
       ...origin,
       elementId: sequenceId,
       semanticAnalysis: semantic,
+      // Composed here, not by GSWB (an empty move calls no service): so is its mapping.
       synSemMapping: { [semantic.syntacticOrigin]: [semantic.semId] },
       ...(discourseReading ? { discourseReading } : {}),
     };
@@ -1585,12 +1588,13 @@ export class ChatComponent {
       if (!semanticsById.has(semantic.semId)) {
         semanticsById.set(semantic.semId, semantic);
       }
-      // Cross-product: one syntax variant maps to every semantic derived from it.
-      const mapped = synSemMapping[synId] ?? [];
-      if (!mapped.includes(semantic.semId)) {
-        mapped.push(semantic.semId);
+      // GSWB's mapping of the entry's reading (an empty move's identity reading: the one
+      // the client composed, as GSWB is not called for it).
+      if (!entry.synSemMapping?.[semantic.syntacticOrigin]?.includes(semantic.semId)) {
+        throw new Error(`Context ${semantic.semId} of ${sequenceId} is not mapped from its syntax `
+          + `"${semantic.syntacticOrigin}".`);
       }
-      synSemMapping[synId] = mapped;
+      mergeSynSemMapping(synSemMapping, entry.synSemMapping);
     });
 
     const syntax = [...syntaxById.values()];

@@ -245,6 +245,31 @@ export function readingOf(solution: GswbSolution): SemanticAnalysis {
   return solution.semanticAnalysis;
 }
 
+/** The syntax -> semantics mapping of GSWB readings: the union of the mapping GSWB sends with
+ *  each (/deduce and /gswb_batch_proof: the proof's solutionKey; /merge_sequence_semantics:
+ *  the parts' syntax ids joined). GSWB owns the mapping; the client only combines it. A
+ *  reading GSWB does not map from its own `syntacticOrigin` is an error, not patched here. */
+export function synSemMappingOf(solutions: GswbSolution[]): SynSemMapping {
+  const mapping: SynSemMapping = {};
+  solutions.forEach(solution => {
+    const reading = readingOf(solution);
+    if (!solution.synSemMapping?.[reading.syntacticOrigin]?.includes(reading.semId)) {
+      throw new Error(`GSWB does not map reading ${reading.semId} from its syntax `
+        + `"${reading.syntacticOrigin}" (mapping: ${JSON.stringify(solution.synSemMapping ?? {})}).`);
+    }
+    mergeSynSemMapping(mapping, solution.synSemMapping);
+  });
+  return mapping;
+}
+
+/** Adds `incoming`'s entries to `target`, each semantic id once. */
+export function mergeSynSemMapping(target: SynSemMapping, incoming: SynSemMapping): SynSemMapping {
+  Object.entries(incoming).forEach(([syntaxId, semanticIds]) => {
+    target[syntaxId] = Array.from(new Set([...(target[syntaxId] ?? []), ...semanticIds]));
+  });
+  return target;
+}
+
 /** What a reading shows: its SVG in LFGxDRT display mode, its text in the other modes. */
 export function readingDisplay(reading: SemanticAnalysis): string {
   return reading.svg ?? reading.prologRender ?? '';

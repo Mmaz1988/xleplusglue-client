@@ -4,6 +4,7 @@ import { DocumentBuilderService } from './document-builder.service';
 import { DataService } from '../data.service';
 import { readingOf, validateSequenceAnalysis } from '../analysis-model';
 import { GswbSolution, SentenceAnalysis, SequenceAnalysis, XlePlusGlueDocument } from '../models/models';
+import { merged, proved } from '../testing/gswb-fakes';
 
 describe('DocumentBuilderService', () => {
   let service: DocumentBuilderService;
@@ -185,14 +186,14 @@ describe('DocumentBuilderService', () => {
    *  request's solutionKey as the reading's syntax. */
   const fakeMerge = (request: any) => {
     const id = request.parts.map((part: any) => part.id).join('+');
-    return of({
+    return of(merged(request, {
       id,
       solutionKey: request.solutionKey,
       semanticAnalysis: {
         semId: id, syntacticOrigin: request.solutionKey, semString: `merged ${id}`,
         graph: { nodes: [], edges: [] }, semType: 'lfgxdrt',
       },
-    } as unknown as GswbSolution);
+    }) as unknown as GswbSolution);
   };
 
   /** A sentence derived on its own: one syntax entry per parse (its structure carries the
@@ -466,7 +467,7 @@ describe('DocumentBuilderService', () => {
     const parse = (key: string) => ({
       solutionKey: key, meaningConstructors: `[1] mc of ${key}`, structureJson: { id: key }, graph: { graphElements: [] },
     } as any);
-    const solution = (id: string, key: string) => ({
+    const solution = (id: string, key: string) => proved({
       id, solutionKey: key, proofId: key,
       semanticAnalysis: { semId: id, syntacticOrigin: key, semString: 'P', graph: { nodes: [] }, semType: 'lfgxdrt' },
     } as any);

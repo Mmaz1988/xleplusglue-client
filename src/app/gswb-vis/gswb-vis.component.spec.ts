@@ -5,6 +5,7 @@ import { of } from 'rxjs';
 import { GswbVisComponent } from './gswb-vis.component';
 import { DataService } from '../data.service';
 import { GswbSolution, SemanticAnalysis, SentenceAnalysis, SequenceAnalysis } from '../models/models';
+import { merged } from '../testing/gswb-fakes';
 
 describe('GswbVisComponent', () => {
   let component: GswbVisComponent;
@@ -24,10 +25,10 @@ describe('GswbVisComponent', () => {
   beforeEach(() => {
     dataServiceMock = {
       gswbMergeSequenceSemantics: jasmine.createSpy('gswbMergeSequenceSemantics')
-        .and.returnValue(of({
-          id: 'merged-1', solutionKey: 'sk-1',
-          semanticAnalysis: { syntacticOrigin: 'sk-1', semId: 'merged-1', semString: 'merged semantic', graph: structure, semType: 'lfgxdrt', svg: 'merged' },
-        } as GswbSolution)),
+        .and.callFake((request: any) => of(merged(request, {
+          id: 'merged-1', solutionKey: request.solutionKey,
+          semanticAnalysis: { syntacticOrigin: request.solutionKey, semId: 'merged-1', semString: 'merged semantic', graph: structure, semType: 'lfgxdrt', svg: 'merged' },
+        }) as GswbSolution)),
       ligerSequence: jasmine.createSpy('ligerSequence').and.returnValue(of({ solutions: [] })),
     };
 
@@ -114,7 +115,7 @@ describe('GswbVisComponent', () => {
       dataServiceMock.ligerSequence.and.callFake(fakeLigerSequence);
       dataServiceMock.gswbMergeSequenceSemantics.and.callFake((request: any) => {
         const id = request.parts.map((part: any) => part.id).join('+');
-        return of({ id, semanticAnalysis: { syntacticOrigin: request.solutionKey, semId: id, semString: 'P Q', semType: 'lfgxdrt', graph: structure } });
+        return of(merged(request, { id, semanticAnalysis: { syntacticOrigin: request.solutionKey, semId: id, semString: 'P Q', semType: 'lfgxdrt', graph: structure } }));
       });
     });
 

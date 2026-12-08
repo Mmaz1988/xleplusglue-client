@@ -8,6 +8,7 @@ import { DataService } from '../../data.service';
 import { POST_PROCESSING_SKIPPED_NOTICE } from '../../models/models';
 import { ReasoningPipelineService } from '../../reasoning/reasoning-pipeline.service';
 import { reasoningAssignmentId } from '../../analysis-model';
+import { merged, proved } from '../../testing/gswb-fakes';
 
 describe('ChatComponent', () => {
   let component: ChatComponent;
@@ -212,6 +213,7 @@ describe('ChatComponent', () => {
       original: 'a man saw a man', prolog_drs: '', prolog_fol: '', tptp: '', box: '',
       semantic, semanticGraph: structure, syntax: structure,
       semanticAnalysis: { syntacticOrigin: 'sentence-1-syn', semId, semString: semantic, semType: 'lfgxdrt', graph: structure },
+      synSemMapping: { 'sentence-1-syn': [semId] },
       elementId,
     });
 
@@ -275,9 +277,9 @@ describe('ChatComponent', () => {
       });
       dataServiceSpy.gswbMergeSequenceSemantics.and.callFake((request: any) => {
         const id = request.parts.map((part: any) => part.id).join('+');
-        return of({ id, solutionKey: request.solutionKey, semanticAnalysis: {
+        return of(merged(request, { id, solutionKey: request.solutionKey, semanticAnalysis: {
           syntacticOrigin: request.solutionKey, semId: id, semString: `merged ${id}`, graph: structure, semType: 'lfgxdrt', svg: 'merged',
-        } });
+        } }));
       });
       reasoningPipelineSpy.generateDiscourseMappings.and.callFake((request: any) =>
         of(readingsOf(request.scopeId, request.merged.semId)));
@@ -615,7 +617,8 @@ describe('ChatComponent', () => {
 
     /** Turn 1 after its sentence was derived on its own and registered (what
      *  prepareLfgxdrtSolutions does): every reading of parse S0, whose structure is `structure`. */
-    const acceptFirst = (message: string, solutions: any[]) => {
+    const acceptFirst = (message: string, given: any[]) => {
+      const solutions = given.map(proved);
       const analysis = {
         id: 'sentence-1', text: message,
         syntax: [{ synId: 'S0', structure, graph: { graphElements: [] } }],
@@ -639,8 +642,8 @@ describe('ChatComponent', () => {
     it('derives the first sentence from its own /apply_rules_xle parses, without parsing again', () => {
       reasoningPipelineSpy.generateDiscourseMappings.and.returnValue(of([]));
       dataServiceSpy.gswbDeduce.and.returnValue(of({ solutions: [
-        { id: 'sentence-1-S1-s0', solutionKey: 'S1', semanticAnalysis: {
-          syntacticOrigin: 'S1', semId: 'sentence-1-S1-s0', semString: 'P', graph: structure, semType: 'lfgxdrt' } },
+        proved({ id: 'sentence-1-S1-s0', solutionKey: 'S1', semanticAnalysis: {
+          syntacticOrigin: 'S1', semId: 'sentence-1-S1-s0', semString: 'P', graph: structure, semType: 'lfgxdrt' } }),
       ] }));
       const ligerSolutions = [
         { solutionKey: 'S0', structureJson: { id: 'standalone-S0' }, graph: structure, meaningConstructors: '[1] a' },
