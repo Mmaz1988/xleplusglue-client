@@ -1,58 +1,70 @@
 import { NO_ERRORS_SCHEMA } from '@angular/core';
-import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { DerivationContainerComponent } from './derivation-container.component';
+import { EditorComponent } from '../../editor/editor.component';
+import { GswbGraphVisComponent } from '../gswb-graph-vis/gswb-graph-vis.component';
 
+const settle = () => new Promise(resolve => setTimeout(resolve, 50));
+
+/** With the real editor and graph views: whether the content reaches them is the point. */
 describe('DerivationContainerComponent', () => {
   let component: DerivationContainerComponent;
   let fixture: ComponentFixture<DerivationContainerComponent>;
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      declarations: [DerivationContainerComponent],
-      // Shallow: the child components are not under test here.
+      declarations: [DerivationContainerComponent, EditorComponent, GswbGraphVisComponent],
       schemas: [NO_ERRORS_SCHEMA],
     });
     fixture = TestBed.createComponent(DerivationContainerComponent);
+    document.body.appendChild(fixture.nativeElement);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
-  });
+  afterEach(() => fixture.nativeElement.remove());
 
-  it('shows the first entry, steps through the others and tells the dialog', fakeAsync(() => {
+  const nav = () => fixture.nativeElement.querySelector('.solution-nav');
+  const editorText = () => fixture.nativeElement.querySelector('.CodeMirror-code')?.textContent ?? '';
+  const graphNodes = () => (component.graphVis as any)?.cy?.nodes().length ?? 0;
+
+  // Called here outside Angular's zone, so no change detection follows on its own: the
+  // views used to be created only at the next check, after the content had been handed to
+  // views that did not exist yet (an empty window on the first run with explain on).
+  it('puts the first entry into a view created for it, then steps to a graph', async () => {
     const shown: any[] = [];
     component.shown.subscribe(value => shown.push(value));
-    component.editorVis = { updateContent: () => {} } as any;
     component.show([
-      { label: 'S0 · S0-s0', text: 'proof 0' },
-      { label: 'S1 · no reading', graph: { graphElements: ['g1'] } },
+      { label: 'S0 · S0-s0', text: 'PROOF-TEXT' },
+      { label: 'S1 · no reading', graph: { graphElements: [{ data: { id: 'a', label: 'a' } }] } },
     ]);
-    tick();
-    fixture.detectChanges();
-    tick();
-    const nav = () => fixture.nativeElement.querySelector('.solution-nav span').textContent.trim();
-    expect(nav()).toBe('S0 · S0-s0 (1 / 2)');
-    expect(component.showEditor).toBeTrue();
-    expect(component.showGraph).toBeFalse();
+    await settle();
+    expect(editorText()).toContain('PROOF-TEXT');
+    expect(nav().textContent).toContain('S0 · S0-s0 (1 / 2)');
+    expect(nav().querySelectorAll('button').length).toBe(2);
 
-    const renderGraph = jasmine.createSpy('renderGraph');
     component.next();
-    fixture.detectChanges();
-    // The graph view is a child component, not under test here.
-    component.graphVis = { renderGraph } as any;
-    tick();
-    expect(renderGraph).toHaveBeenCalledWith(['g1']);
-    expect(nav()).toBe('S1 · no reading (2 / 2)');
-    expect(component.showGraph).toBeTrue();
-    expect(shown).toEqual(['proof 0', { kind: 'graph', graph: ['g1'] }]);
+    await settle();
+    expect(graphNodes()).toBe(1);
+    expect(nav().textContent).toContain('S1 · no reading (2 / 2)');
+    expect(shown).toEqual(['PROOF-TEXT', { kind: 'graph', graph: [{ data: { id: 'a', label: 'a' } }] }]);
+  });
 
+  it('a single entry is shown without buttons', async () => {
+    component.show([{ label: 'S0 · S0-s0', graph: { graphElements: [{ data: { id: 'a', label: 'a' } }] } }]);
+    await settle();
+    expect(graphNodes()).toBe(1);
+    expect(nav().querySelectorAll('button').length).toBe(0);
+    expect(nav().textContent.trim()).toBe('S0 · S0-s0');
+  });
+
+  it('no entries, nothing shown', async () => {
+    component.show([{ label: 'x', text: 'x' }]);
+    await settle();
     component.show([]);
-    tick();
-    fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('.solution-nav')).toBeNull();
+    await settle();
+    expect(nav()).toBeNull();
     expect(component.showEditor || component.showGraph).toBeFalse();
-  }));
+  });
 });

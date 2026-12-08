@@ -255,6 +255,14 @@ export class GswbGraphVisComponent implements AfterViewInit, OnDestroy {
     });
   }
 
+  /** Measures the container again and fits the graph into it: needed when the graph was
+   *  laid out before its container had a size. */
+  refit(): void {
+    if (!this.cy || this.cy.destroyed()) return;
+    this.cy.resize();
+    this.cy.fit();
+  }
+
   resizeToDefault(): void {
     const graphContainer = this.graphContainer.nativeElement;
     if (graphContainer.closest('.fluid-boxes')) {

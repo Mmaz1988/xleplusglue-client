@@ -1,8 +1,8 @@
   <h3>Derivation:</h3>
   <div *ngIf="entries.length" class="solution-nav">
-    <button type="button" (click)="previous()" [disabled]="entries.length < 2">&#9664; Prev</button>
-    <span>{{ entries[index]?.label }} ({{ index + 1 }} / {{ entries.length }})</span>
-    <button type="button" (click)="next()" [disabled]="entries.length < 2">Next &#9654;</button>
+    <button *ngIf="entries.length > 1" type="button" (click)="previous()">&#9664; Prev</button>
+    <span>{{ entries[index]?.label }}<ng-container *ngIf="entries.length > 1"> ({{ index + 1 }} / {{ entries.length }})</ng-container></span>
+    <button *ngIf="entries.length > 1" type="button" (click)="next()">Next &#9654;</button>
   </div>
   <div class="viscontainer" *ngIf="showEditor">
       <app-editor #editorVis [mode]="'glue'">
