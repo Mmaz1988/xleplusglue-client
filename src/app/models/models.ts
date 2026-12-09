@@ -702,7 +702,6 @@ export interface LigerSequenceRequest {
   sentences: string[];
   sentenceIds?: string[];
   ruleString?: string;
-  parsedLastSentence?: LigerStructure[];
   parsedSentences?: LigerStructure[][];
   /** Absent means XLE; DataService adds it from the session's parser. */
   parser?: LigerParserSelection;
