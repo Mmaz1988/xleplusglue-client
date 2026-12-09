@@ -18,6 +18,9 @@ export interface AnaphoraRankingHost {
   /** The rankers a request sent now asks for. A request keeps the selection it was sent with;
    *  a changed selection applies to the next one. */
   selection(): AnaphoraRankerSelection;
+  /** Whether the reading selection in force for `update` orders by the LM ranking: an update
+   *  is ranked only then. */
+  usesRanking(update: DiscourseUpdate): boolean;
   /** An update was written into `document` (save it, send it on, ...). */
   stored?(document: XlePlusGlueDocument, update: DiscourseUpdate): void;
   /** lm answered a request; `update` is the update as stored with its ranking, null when
@@ -150,16 +153,23 @@ export class AnaphoraRankingTracker {
   }
 
   /** Stores `update` -- with the stored one's ranking when that still applies -- and asks for
-   *  a ranking when it needs one. Returns the update as stored. */
+   *  a ranking when its selection uses one and it has none made with the current rankers.
+   *  Returns the update as stored. */
   upsert(document: XlePlusGlueDocument, update: DiscourseUpdate, currentDocument: () => XlePlusGlueDocument | undefined): DiscourseUpdate {
     const selection = this.host.selection();
     const previous = document.discourseUpdates?.find(existing => existing.id === update.id);
     const stored = carryAnaphoraRanking(previous, update, selection);
     this.store(document, stored);
-    if (needsAnaphoraRanking(stored, selection)) {
-      this.rank(stored, currentDocument);
-    }
+    this.rankIfUsed(stored, currentDocument);
     return stored;
+  }
+
+  /** Asks for `update`'s ranking when its selection uses one, it has none made with the
+   *  current rankers, and none is being asked for. */
+  rankIfUsed(update: DiscourseUpdate, currentDocument: () => XlePlusGlueDocument | undefined): void {
+    if (this.host.usesRanking(update) && needsAnaphoraRanking(update, this.host.selection()) && !this.isPending(update.id)) {
+      this.rank(update, currentDocument);
+    }
   }
 
   /** Asks lm for `update`'s ranking with the current selection. `currentDocument` is read when

@@ -417,8 +417,9 @@ describe('GlueInterfaceComponent', () => {
     const shownIds = () => component.pcdrsDisplaySolutions.map(solution => solution.id);
 
     beforeEach(() => {
-      // What the `ranking` fixture was computed with.
+      // What the `ranking` fixture was computed with; ranked only with LM in "Used readings".
       component.anaphoraRankerPreferences = { anaphora_rankers: ['cosine-description'], anaphora_averager: 'borda' };
+      component.defaultReadingSelection = { criteria: ['surface', 'lm'], filters: [], k: null };
       (component as any).analysisDocument.sentences.push(sentence);
       (component as any).analysisDocument.elements.push({ kind: 'sentence', id: 'sentence-1' });
       dataServiceMock.gswbGeneratePcdrs.and.returnValue(of({
@@ -504,10 +505,10 @@ describe('GlueInterfaceComponent', () => {
       expect(storedUpdate().anaphoraRanking).toEqual(fused);
     });
 
-    it('stores a sem-view selection with the shown discourse, the built-in default otherwise', () => {
+    it("stores a sem-view selection with the shown discourse, the view's default otherwise", () => {
       dataServiceMock.lmRankAnaphora.and.returnValue(of(ranking));
       component.generatePcdrs();
-      expect(component.pcdrsReadingSelection).toEqual({ selection: { criteria: ['surface'], filters: [], k: null }, own: false });
+      expect(component.pcdrsReadingSelection).toEqual({ selection: { criteria: ['surface', 'lm'], filters: [], k: null }, own: false });
       const saves = dataServiceMock.saveAnalysisDocument.calls.count();
 
       component.onPcdrsReadingSelectionChange({ criteria: ['lm'], filters: [], k: 1 });
@@ -518,6 +519,19 @@ describe('GlueInterfaceComponent', () => {
       component.onPcdrsReadingSelectionChange(null);
       expect(storedUpdate().readingSelection).toBeUndefined();
       expect(component.pcdrsReadingSelection?.own).toBeFalse();
+    });
+
+    it('asks lm nothing while "Used readings" does not order by LM, and ranks once it does', () => {
+      dataServiceMock.lmRankAnaphora.and.returnValue(of(ranking));
+      component.defaultReadingSelection = { criteria: ['surface'], filters: [], k: null };
+
+      component.generatePcdrs();
+      expect(dataServiceMock.lmRankAnaphora).not.toHaveBeenCalled();
+      expect(storedUpdate().anaphoraRanking).toBeUndefined();
+
+      component.onDefaultReadingSelectionChange({ criteria: ['surface', 'lm'], filters: [], k: null });
+      expect(dataServiceMock.lmRankAnaphora).toHaveBeenCalledTimes(1);
+      expect(storedUpdate().anaphoraRanking).toEqual(ranking);
     });
 
     it('works unchanged when lm is down', () => {

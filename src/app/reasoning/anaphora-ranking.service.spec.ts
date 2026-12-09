@@ -247,7 +247,7 @@ describe('discourseBranchesForDisplay', () => {
     checks: {} as any, verdict: verdict ? { ...verdict, relevant: true } : undefined, failure,
   });
 
-  it('groups by reading, orders each reading by rank and captions ranking and verdicts', () => {
+  it('groups by reading in generation order (the sem view orders them) and captions ranking and verdicts', () => {
     const discourse = update([
       { ...branch('b-dog', [['x4', 'x2']]), drsString: 'drs-dog' },
       { ...branch('b-cat', [['x4', 'x1']]), drsString: 'drs-cat' },
@@ -268,14 +268,14 @@ describe('discourseBranchesForDisplay', () => {
 
     // The stored PCDRS, A: and P: inline: shown, and what the dialog renders and collapses.
     expect(solutions.map(solution => [solution.id, solution.semantic]))
-      .toEqual([['b-cat', 'drs-cat'], ['b-dog', 'drs-dog'], ['b2-cat', 'drs-2']]);
+      .toEqual([['b-dog', 'drs-dog'], ['b-cat', 'drs-cat'], ['b2-cat', 'drs-2']]);
     expect(solutions.map(solution => [solution.id, solution.solution]))
-      .toEqual([['b-cat', 'drs-cat'], ['b-dog', 'drs-dog'], ['b2-cat', 'drs-2']]);
+      .toEqual([['b-dog', 'drs-dog'], ['b-cat', 'drs-cat'], ['b2-cat', 'drs-2']]);
     // N4 6g: the caption is short; the ranker breakdown is the rank pill's.
-    expect(labels[0]).toBe('reading 1/2 · rank 1 · sent');
-    expect(rankings[0]!.summary).toBe('rank 1 · mean score 0.908');
-    expect(rankings[0]!.rows).toEqual([['it', 'the big cat', '0.908', 'cos 0.82', '', '2']]);
-    expect(labels[1]).toBe('reading 1/2 · rank 3 · not sent (preparation failed)');
+    expect(labels[1]).toBe('reading 1/2 · rank 1 · sent');
+    expect(rankings[1]!.summary).toBe('rank 1 · mean score 0.908');
+    expect(rankings[1]!.rows).toEqual([['it', 'the big cat', '0.908', 'cos 0.82', '', '2']]);
+    expect(labels[0]).toBe('reading 1/2 · rank 3 · not sent (preparation failed)');
     expect(labels[2]).toBe('reading 2/2 · rank 1 · not sent');
   });
 
@@ -462,7 +462,7 @@ describe('anaphora branch selection for verdicts', () => {
     document.reasoningUpdates![0].readingSelection = { ...lmTop(2), applied: true };
 
     const { solutions, labels, rankings, counted } = discourseBranchesForDisplay(document);
-    expect(counted).toEqual(['b-event', 'b-cat']);
+    expect(counted).toEqual(['b-cat', 'b-event']);
     const dog = solutions.findIndex(solution => solution.id === 'b-dog');
     const cat = solutions.findIndex(solution => solution.id === 'b-cat');
     expect(labels[dog]).toMatch(/ · not sent$/);
@@ -592,6 +592,7 @@ describe('AnaphoraRankingTracker', () => {
   const MLM: AnaphoraRankerSelection = { rankers: ['mlm-pronoun'], averager: 'borda' };
   let dataService: jasmine.SpyObj<DataService>;
   let selection: AnaphoraRankerSelection;
+  let usesLm: boolean;
   let stored: DiscourseUpdate[];
   let answered: AnaphoraRankingOutcome[];
   let tracker: AnaphoraRankingTracker;
@@ -602,10 +603,12 @@ describe('AnaphoraRankingTracker', () => {
     dataService = jasmine.createSpyObj<DataService>('DataService', ['lmRankAnaphora']);
     TestBed.configureTestingModule({ providers: [{ provide: DataService, useValue: dataService }] });
     selection = COSINE;
+    usesLm = true;
     stored = [];
     answered = [];
     const host: AnaphoraRankingHost = {
       selection: () => selection,
+      usesRanking: () => usesLm,
       stored: (_document, discourseUpdate) => stored.push(discourseUpdate),
       answered: outcome => answered.push(outcome),
     };
@@ -639,6 +642,17 @@ describe('AnaphoraRankingTracker', () => {
     expect(stored.length).toBe(2);
     expect(tracker.status[asked.id].status).toBe('ranked');
     expect(answered.length).toBe(1);
+  });
+
+  it('ranks nothing when the reading selection does not order by LM', () => {
+    usesLm = false;
+    const document = documentWith();
+
+    const kept = tracker.upsert(document, update([branch('b-cat', [['x4', 'x1']])]), () => document);
+    tracker.rankIfUsed(kept, () => document);
+
+    expect(dataService.lmRankAnaphora).not.toHaveBeenCalled();
+    expect(document.discourseUpdates!.map(du => du.id)).toEqual([kept.id]);
   });
 
   it('stores nothing when the update was replaced while lm was working', () => {

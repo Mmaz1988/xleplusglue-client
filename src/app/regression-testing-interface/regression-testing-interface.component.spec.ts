@@ -1656,6 +1656,8 @@ describe('RegressionTestingInterfaceComponent', () => {
         synSemMapping: { 'syn-a': ['sem-a'] },
       }];
       component.session.analysisDocuments = { n0: document };
+      // Ranked only with LM in the run's "Used readings".
+      (component as any).runReadingSelection = { criteria: ['surface', 'lm'], filters: [], k: 1 };
       const build: any = { itemId: 'n0', updateId: 'ru-n0', premiseSentenceIds: ['S0'], hypothesisSentenceIds: ['S1'] };
       const relations = [{ pronounReferentId: 's1:4', pronounDisplay: 'x4', antecedent: 'x1' }];
 
@@ -1729,7 +1731,7 @@ describe('RegressionTestingInterfaceComponent', () => {
         expect(component.hasDiscourses('missing')).toBeFalse();
       });
 
-      it('hands the dialog the stored PCDRSs in rank order, to render as they are shown, without touching sentence selections', () => {
+      it('hands the dialog the stored PCDRSs in generation order (its sem view orders them), to render as they are shown, without touching sentence selections', () => {
         dataService.gswbRenderPcdrs = jasmine.createSpy('gswbRenderPcdrs');
         const selectionsBefore = JSON.stringify(component.session.selectedScopeIdsBySentence);
 
@@ -1742,8 +1744,8 @@ describe('RegressionTestingInterfaceComponent', () => {
         expect(payload.svgSolutions).toBeTrue();
         expect(payload.renderOnDemand).toBeTrue();
         // The stored PCDRS, its A: and P: inline -- so P: is shown.
-        expect(payload.items.map((item: any) => [item.id, item.semantic])).toEqual([['pcdrs-2', 'drs-2'], ['pcdrs-1', 'drs-1']]);
-        expect(payload.itemLabels[0]).toContain('rank 1');
+        expect(payload.items.map((item: any) => [item.id, item.semantic])).toEqual([['pcdrs-1', 'drs-1'], ['pcdrs-2', 'drs-2']]);
+        expect(payload.itemLabels[1]).toContain('rank 1');
         expect(JSON.stringify(component.session.selectedScopeIdsBySentence)).toBe(selectionsBefore);
       });
 
@@ -1881,6 +1883,8 @@ describe('RegressionTestingInterfaceComponent', () => {
         synSemMapping: { 'syn-a': ['sem-a'] },
       }];
       component.session.analysisDocuments = { n0: document };
+      // Ranked only with LM in the run's "Used readings".
+      (component as any).runReadingSelection = { criteria: ['surface', 'lm'], filters: [], k: 1 };
       const build: any = { itemId: 'n0', updateId: 'ru-n0', premiseSentenceIds: ['S0'], hypothesisSentenceIds: ['S1'] };
       (component as any).registerDiscourseUpdate(document, build, [{
         mapping: { id: 'pcdrs-a', semantic: 'drs', anaphoraRelations: [{ pronounReferentId: 's1:4', pronounDisplay: 'x4', antecedent: 'x1' }] },

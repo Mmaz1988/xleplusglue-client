@@ -1115,8 +1115,8 @@ export function discourseBranchesForDisplay(document: XlePlusGlueDocument): {
   (document.discourseUpdates ?? []).forEach(update => {
     const origins = [...new Set(update.discourse.map(branch => branch.semanticOrigin))];
     origins.forEach((origin, readingIndex) => {
-      const branches = orderByAnaphoraRanking(
-        update.discourse.filter(branch => branch.semanticOrigin === origin), [update]);
+      // In generation order: the sem view orders them by the reading selection in force.
+      const branches = update.discourse.filter(branch => branch.semanticOrigin === origin);
       branches.forEach(branch => {
         const bindings = branch.anaphoraMapping.relations.length
           ? branch.anaphoraMapping.relations

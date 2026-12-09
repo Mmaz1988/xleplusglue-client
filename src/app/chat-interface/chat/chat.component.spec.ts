@@ -781,6 +781,22 @@ describe('ChatComponent', () => {
     });
 
     describe('anaphora ranking', () => {
+      beforeEach(() => {
+        // Ranked only with LM in "Used readings".
+        component.vampirePreferences = { vampirePreferences: {
+          logic_type: 0, reading_selection: { criteria: ['surface', 'lm'], filters: [], k: null } } } as any;
+        // What sendMessage fixes for the turn; these tests start at turn 1's post-processing.
+        (component as any).turnSelection = { criteria: ['surface', 'lm'], filters: [], k: null };
+      });
+
+      it('asks lm nothing while "Used readings" does not order by LM', () => {
+        component.vampirePreferences = { vampirePreferences: { logic_type: 0 } } as any;
+        (component as any).turnSelection = { criteria: ['surface'], filters: [], k: null };
+        acceptTwoBindings();
+        expect(dataServiceSpy.lmRankAnaphora).not.toHaveBeenCalled();
+        expect(component.chatDocument.discourseUpdates?.[0].anaphoraRanking).toBeUndefined();
+      });
+
       const acceptTwoBindings = () => {
         reasoningPipelineSpy.generateDiscourseMappings.and.returnValue(of([
           {

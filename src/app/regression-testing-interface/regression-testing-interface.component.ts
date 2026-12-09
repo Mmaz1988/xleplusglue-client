@@ -71,7 +71,6 @@ import {
   discourseBranchesForDisplay,
   inferenceResultsFromDocument,
   majorityVerdict,
-  needsAnaphoraRanking,
   parseReasoningAssignmentId,
   readingOf,
   readingSelectionOf,
@@ -89,7 +88,7 @@ import {
   mergeSynSemMapping,
   synSemMappingOf,
 } from '../analysis-model';
-import { ALL_READINGS, ReadingSelection, describeReadingSelection, normalizedReadingSelection, sameReadingSelection, selectionNeedsRanking } from '../reading-order';
+import { ALL_READINGS, ReadingSelection, describeReadingSelection, normalizedReadingSelection, sameReadingSelection, selectionNeedsRanking, selectionUsesRanking } from '../reading-order';
 import {
   PreparedReasoningPair, ReadingAssignment, ReasoningPipelineService,
 } from '../reasoning/reasoning-pipeline.service';
@@ -3471,10 +3470,8 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
       // session, changed rankers) is asked for now.
       concatMap(() => {
         const update = stored()!;
+        this.rankingTracker.rankIfUsed(update, () => this.session.analysisDocuments[build.itemId]);
         if (!selectionNeedsRanking(normalizedReadingSelection(update.readingSelection ?? fallback))) return of(undefined);
-        if (!this.rankingTracker.isPending(update.id) && needsAnaphoraRanking(update, this.anaphoraRankers())) {
-          this.rankingTracker.rank(update, () => this.session.analysisDocuments[build.itemId]);
-        }
         return this.rankingTracker.rankingOf(update.id);
       }),
       concatMap(() => {
@@ -3834,6 +3831,8 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
    *  readings were selected before Vampire) and is saved with the session. */
   private readonly rankingTracker = this.anaphoraRanking.tracker({
     selection: () => this.anaphoraRankers(),
+    usesRanking: update => selectionUsesRanking(
+      normalizedReadingSelection(update.readingSelection ?? this.runReadingSelection ?? this.readingSelection())),
     answered: ({ update }) => {
       if (!update) return;
       this.refreshInferenceFromDocuments();
@@ -5227,6 +5226,7 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
       delete update.readingSelection;
     }
     this.discourseDialog?.setReadingSelection(this.discourseReadingSelection(update));
+    this.rankingTracker.rankIfUsed(update, () => this.session.analysisDocuments[change.sentenceId]);
     this.scheduleSessionSave();
   }
 

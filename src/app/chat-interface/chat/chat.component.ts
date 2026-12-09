@@ -66,6 +66,7 @@ import {
   normalizedReadingSelection,
   sameReadingSelection,
   selectionNeedsRanking,
+  selectionUsesRanking,
 } from '../../reading-order';
 import { AnaphoraRankingService } from '../../reasoning/anaphora-ranking.service';
 import {
@@ -1515,6 +1516,7 @@ export class ChatComponent {
         delete next.readingSelection;
       }
       this.storeDiscourseUpdate(next);
+      this.rankingTracker.rankIfUsed(next, () => this.chatDocument);
     });
     this.refreshBranchRanking(message);
   }
@@ -1624,6 +1626,7 @@ export class ChatComponent {
    *  waits for it (`rankingsOf`). */
   private readonly rankingTracker = this.anaphoraRanking.tracker({
     selection: () => this.anaphoraRankers(),
+    usesRanking: update => selectionUsesRanking(normalizedReadingSelection(update.readingSelection ?? this.turnSelection)),
     stored: () => this.emitChatDocument(),
     answered: ({ update }) => {
       if (!update) return;

@@ -14,7 +14,7 @@ import { AnaphoraRankingTable, anaphoraRankerSelection, anaphoraRankingCaption, 
 import { AnaphoraRankingService } from '../reasoning/anaphora-ranking.service';
 import { DocumentBuilderService } from '../document-builder/document-builder.service';
 import { discourseUpdateOf } from '../document-builder/pcdrs-readings';
-import { DEFAULT_READING_SELECTION, ReadingOrderContext, ReadingSelection, normalizedReadingSelection } from '../reading-order';
+import { DEFAULT_READING_SELECTION, ReadingOrderContext, ReadingSelection, normalizedReadingSelection, selectionUsesRanking } from '../reading-order';
 import { NO_PRAGMATIC_SELECTION } from '../pragmatic-discriminants';
 
 interface PostProcessingResult {
@@ -73,6 +73,7 @@ export class GlueInterfaceComponent implements AfterViewInit, OnDestroy {
   /** Stores this view's discourse updates and ranks them (the status shows in the PCDRS header). */
   private readonly rankingTracker = this.anaphoraRanking.tracker({
     selection: () => this.anaphoraRankers(),
+    usesRanking: update => selectionUsesRanking(this.readingSelectionOf(update).selection),
     stored: () => this.persistAnalysisDocument(),
     answered: () => this.refreshPcdrsDisplay(),
   });
@@ -308,6 +309,7 @@ export class GlueInterfaceComponent implements AfterViewInit, OnDestroy {
     const changed = JSON.stringify(selection) !== JSON.stringify(this.anaphoraRankers());
     this.anaphoraRankerPreferences = { anaphora_rankers: selection.rankers, anaphora_averager: selection.averager };
     (this.analysisDocument.discourseUpdates ?? [])
+      .filter(update => selectionUsesRanking(this.readingSelectionOf(update).selection))
       .filter(update => needsAnaphoraRanking(update, selection) && (changed || !this.rankingTracker.isPending(update.id)))
       .forEach(update => this.rankingTracker.rank(update, () => this.analysisDocument));
   }
@@ -837,6 +839,8 @@ export class GlueInterfaceComponent implements AfterViewInit, OnDestroy {
   /** The view's "Used readings" changed: discourses without their own selection follow it. */
   onDefaultReadingSelectionChange(selection: ReadingSelection): void {
     this.defaultReadingSelection = normalizedReadingSelection(selection);
+    (this.analysisDocument.discourseUpdates ?? [])
+      .forEach(update => this.rankingTracker.rankIfUsed(update, () => this.analysisDocument));
     this.refreshPcdrsDisplay();
   }
 
@@ -851,6 +855,7 @@ export class GlueInterfaceComponent implements AfterViewInit, OnDestroy {
     }
     this.pcdrsReadingSelection = this.readingSelectionOf(update);
     this.persistAnalysisDocument();
+    this.rankingTracker.rankIfUsed(update, () => this.analysisDocument);
   }
 
   private currentPcdrsRanking(): AnaphoraRanking | undefined {

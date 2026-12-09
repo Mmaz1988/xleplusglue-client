@@ -390,6 +390,11 @@ export function sameReadingSelection(a: ReadingSelection, b: ReadingSelection): 
 }
 
 /** Whether the selection needs the LM ranking: it orders by it and cuts at k. */
+/** Whether `selection` orders by the LM ranking: only then is a discourse ranked at all. */
+export function selectionUsesRanking(selection: ReadingSelection): boolean {
+  return selection.criteria.includes('lm');
+}
+
 export function selectionNeedsRanking(selection: ReadingSelection): boolean {
   return selection.k !== null && selection.criteria.includes('lm');
 }
