@@ -28,6 +28,11 @@ export class ChatInterfaceComponent implements OnInit, AfterViewInit, OnDestroy 
   @ViewChild('gswbPrefs') gswbPreferences!: GswbSettingsComponent; // Ensures it is initialized later
   @ViewChild('vampirePrefs') vampirePreferences!: InferenceSettingsComponent; // Ensures it is initialized later
   @ViewChild('chat') chatComponent: ChatComponent;
+
+  /** Settings never change during a turn: the panels are locked while the bot responds. */
+  get settingsLocked(): boolean {
+    return !!this.chatComponent?.loading;
+  }
   @ViewChild('history') historyComponent: HistoryComponent;
 
   /** Axioms GSWB returned with this conversation's readings (shown in the Config tab). */

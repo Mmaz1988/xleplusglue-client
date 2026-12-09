@@ -493,3 +493,11 @@ div.errorhandling {
   font-size: 0.9rem;
   color: #555;
 }
+
+/* A plain container: it only locks the settings during a run. */
+fieldset.run-settings {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}

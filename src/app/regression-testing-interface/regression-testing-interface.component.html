@@ -197,8 +197,12 @@
 
   <app-toggle-display type="liger" showText="Show settings" hideText="Hide settings">
   <h1>Settings</h1>
-  <app-gswb-settings #gswbSettings></app-gswb-settings>
-  <app-inference-settings  #vampirePrefs [showReadingSelection]="true"></app-inference-settings>
+  <!-- Locked during a parse or inference run: a run uses the settings it started with. -->
+  <fieldset class="run-settings" [disabled]="loading"
+            [title]="loading ? 'Locked while a run is going.' : ''">
+    <app-gswb-settings #gswbSettings></app-gswb-settings>
+    <app-inference-settings  #vampirePrefs [showReadingSelection]="true"></app-inference-settings>
+  </fieldset>
 
 
     <h3>Inference:</h3>

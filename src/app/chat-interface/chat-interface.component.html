@@ -11,8 +11,12 @@
     <app-liger-config-loader></app-liger-config-loader>
   </div>
 </div>
- <app-gswb-settings #gswbPrefs [outputStyles]="chatOutputStyles"></app-gswb-settings>
- <app-inference-settings  #vampirePrefs [showReadingSelection]="true"></app-inference-settings>
+ <!-- Locked while the bot responds: a turn runs with the settings it started with. -->
+ <fieldset class="run-settings" [disabled]="settingsLocked"
+           [title]="settingsLocked ? 'Locked while the bot is responding.' : ''">
+   <app-gswb-settings #gswbPrefs [outputStyles]="chatOutputStyles"></app-gswb-settings>
+   <app-inference-settings  #vampirePrefs [showReadingSelection]="true"></app-inference-settings>
+ </fieldset>
 </app-toggle-display>
 </div>
 
