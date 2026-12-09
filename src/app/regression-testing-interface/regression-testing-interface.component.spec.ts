@@ -1,3 +1,6 @@
+import { InferenceSettingsComponent } from '../utilities/inference-settings/inference-settings.component';
+import { GswbSettingsComponent } from '../gswb-vis/gswb-settings/gswb-settings.component';
+import { FormBuilder } from '@angular/forms';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
@@ -1168,6 +1171,29 @@ describe('RegressionTestingInterfaceComponent', () => {
     component['regressionTestItems'] = [{ id: 'n1', premises: ['S9'], conclusion: ['S8'] }];
     expect(component.isSentenceOfSelectedNliItem('S3')).toBeFalse();
     expect(component.isSentenceOfSelectedNliItem('S9')).toBeTrue();
+  });
+
+  it("restores a session's own settings, not the defaults", () => {
+    const vampirePreferences = {
+      logic_type: 1, model_building: false, max_duration: 7, allow_fallback: false,
+      reading_selection: { criteria: ['surface', 'lm'], filters: ['unbound'], k: 2 },
+      anaphora_rankers: ['recency'], anaphora_averager: 'borda',
+    } as any;
+    const gswbPreferences = { ...component.session.gswbPreferences, outputstyle: 3 };
+    // The real panels, as the view has them: what they show is what a run reads.
+    component.vampirePreferences = new InferenceSettingsComponent(new FormBuilder());
+    component.gswbPreferences = new GswbSettingsComponent(new FormBuilder());
+
+    (component as any).hydrateSession({ ...component.session, id: 'saved', redisSessionKey: 'saved', gswbPreferences, vampirePreferences });
+
+    expect(component.vampirePreferences.vampirePreferencesForm.value).toEqual(jasmine.objectContaining({
+      logic_type: 1, model_building: false, max_duration: 7, allow_fallback: false,
+      reading_selection: { criteria: ['surface', 'lm'], filters: ['unbound'], k: 2 }, anaphora_rankers: ['recency'],
+    }));
+    expect((component as any).readingSelection()).toEqual({ criteria: ['surface', 'lm'], filters: ['unbound'], k: 2 });
+    expect((component as any).anaphoraRankers().rankers).toEqual(['recency']);
+    expect(Number(component.gswbPreferences.gswbPreferences.outputstyle)).toBe(3);
+    expect(Number(component.gswbPreferences.gswbPreferencesForm.value.outputstyle)).toBe(3);
   });
 
   describe('session lease', () => {
