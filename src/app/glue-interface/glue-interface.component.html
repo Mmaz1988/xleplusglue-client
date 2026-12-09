@@ -94,11 +94,13 @@
       <span *ngIf="pcdrsLoading">Generating PCDRS...</span>
     </button>
   </div>
-  <app-anaphora-ranker-settings
+  <app-used-readings-settings
     class="pcdrs-ranker-settings"
+    [selection]="defaultReadingSelection"
     [rankers]="anaphoraRankerPreferences.anaphora_rankers"
     [averager]="anaphoraRankerPreferences.anaphora_averager"
-    (selectionChange)="onAnaphoraRankersChange($event)"></app-anaphora-ranker-settings>
+    (selectionChange)="onDefaultReadingSelectionChange($event)"
+    (rankersChange)="onAnaphoraRankersChange($event)"></app-used-readings-settings>
   <div #pcdrsResults class="pcdrs-results" *ngIf="pcdrsSolutions.length" tabindex="-1">
     <h3>PCDRS solutions</h3>
     <div class="pcdrs-ranking" *ngIf="pcdrsRankingStatusText()">

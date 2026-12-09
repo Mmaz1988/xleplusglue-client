@@ -3,20 +3,7 @@ import {FormBuilder, FormGroup, Validators} from "@angular/forms";
 import {AnaphoraRankerSelection, GswbPreferences, VampirePreferences} from "../../models/models";
 import {APP_DEFAULTS} from "../../app-defaults";
 import {anaphoraRankerSelection} from "../../analysis-model";
-import {
-  CRITERION_HINTS,
-  CRITERION_LABELS,
-  DEFAULT_READING_SELECTION,
-  FILTER_HINTS,
-  FILTER_LABELS,
-  ORDER_HINT,
-  READING_CRITERIA,
-  HIDE_FILTERS,
-  ReadingCriterion,
-  ReadingFilter,
-  ReadingSelection,
-  normalizedReadingSelection,
-} from "../../reading-order";
+import { DEFAULT_READING_SELECTION, ReadingSelection, normalizedReadingSelection } from "../../reading-order";
 
 @Component({
   selector: 'app-inference-settings',
@@ -25,20 +12,9 @@ import {
 })
 export class InferenceSettingsComponent {
 
-  /** Shows the default reading selection (N4 6d): which readings of a discourse go to Vampire
-   *  unless the discourse has its own. Only views that apply it turn it on. */
+  /** Shows the default "Used readings" (N4 6d) with its anaphora rankers: which readings of a
+   *  discourse are used unless the discourse has its own. Only views that apply it turn it on. */
   @Input() showReadingSelection = false;
-
-  readonly criteria = READING_CRITERIA;
-  readonly hideFilters = HIDE_FILTERS;
-  readonly criterionLabels = CRITERION_LABELS;
-  readonly criterionHints = CRITERION_HINTS;
-  readonly filterLabels = FILTER_LABELS;
-  readonly filterHints = FILTER_HINTS;
-  readonly orderHint = ORDER_HINT;
-  /** Shows the anaphora ranker selection, for views that rank anaphora branches (regression,
-   *  chat). */
-  @Input() showAnaphoraRankers = false;
 
   vampirePreferencesForm: FormGroup;
   vampirePreferences: VampirePreferences = {
@@ -110,33 +86,7 @@ export class InferenceSettingsComponent {
     return normalizedReadingSelection(this.vampirePreferencesForm.value.reading_selection);
   }
 
-  toggleCriterion(criterion: ReadingCriterion): void {
-    const selection = this.readingSelection;
-    this.setReadingSelection({
-      ...selection,
-      criteria: selection.criteria.includes(criterion)
-        ? selection.criteria.filter(checked => checked !== criterion)
-        : [...selection.criteria, criterion],
-    });
-  }
-
-  toggleFilter(filter: ReadingFilter): void {
-    const selection = this.readingSelection;
-    this.setReadingSelection({
-      ...selection,
-      filters: selection.filters.includes(filter)
-        ? selection.filters.filter(checked => checked !== filter)
-        : [...selection.filters, filter],
-    });
-  }
-
-  /** "all" or a number of places. */
-  setTopK(value: string): void {
-    const k = value === 'all' ? null : Number(value);
-    this.setReadingSelection({ ...this.readingSelection, k: k === null || k >= 1 ? k : 1 });
-  }
-
-  private setReadingSelection(selection: ReadingSelection): void {
+  setReadingSelection(selection: ReadingSelection): void {
     this.vampirePreferencesForm.patchValue({ reading_selection: normalizedReadingSelection(selection) });
   }
 

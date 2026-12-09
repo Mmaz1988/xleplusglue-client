@@ -76,6 +76,9 @@ export class GlueInterfaceComponent implements AfterViewInit, OnDestroy {
     stored: () => this.persistAnalysisDocument(),
     answered: () => this.refreshPcdrsDisplay(),
   });
+  /** "Used readings" for a discourse without its own selection: what the PCDRS view shows,
+   *  in what order. LM ranks with the rankers below; without it nothing is ranked. */
+  defaultReadingSelection: ReadingSelection = { ...DEFAULT_READING_SELECTION };
   /** The anaphora rankers this view ranks with: the same preferences fields as regression's and
    *  chat's Vampire settings, held here because analysis has no Vampire settings. */
   anaphoraRankerPreferences: Pick<VampirePreferences, 'anaphora_rankers' | 'anaphora_averager'> = {
@@ -828,7 +831,13 @@ export class GlueInterfaceComponent implements AfterViewInit, OnDestroy {
   private readingSelectionOf(update: DiscourseUpdate): { selection: ReadingSelection; own: boolean } {
     return update.readingSelection
       ? { selection: normalizedReadingSelection(update.readingSelection), own: true }
-      : { selection: { ...DEFAULT_READING_SELECTION }, own: false };
+      : { selection: { ...this.defaultReadingSelection }, own: false };
+  }
+
+  /** The view's "Used readings" changed: discourses without their own selection follow it. */
+  onDefaultReadingSelectionChange(selection: ReadingSelection): void {
+    this.defaultReadingSelection = normalizedReadingSelection(selection);
+    this.refreshPcdrsDisplay();
   }
 
   /** Stores a sem-view change with the shown discourse (null: back to the default). */

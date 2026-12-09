@@ -44,49 +44,10 @@
     </label>
   </div>
 
-  <div *ngIf="showReadingSelection" class="reading-selection">
-    <div class="reading-selection-title"
-         title="Which readings of a discourse go to Vampire, unless the discourse has its own selection in its sem view: ordered by the checked criteria, the hidden readings removed, then the first k places (tied readings stay together).">
-      Readings sent to Vampire ⓘ
-    </div>
-    <div class="reading-selection-group">
-      <span [title]="orderHint">Order by:</span>
-      <label *ngFor="let criterion of criteria" [title]="criterionHints[criterion]">
-        <input type="checkbox" [checked]="readingSelection.criteria.includes(criterion)" (change)="toggleCriterion(criterion)">
-        {{ criterionLabels[criterion] }}
-      </label>
-    </div>
-    <div class="reading-selection-group">
-      <span>Hide:</span>
-      <label *ngFor="let filter of hideFilters" [title]="filterHints[filter]">
-        <input type="checkbox" [checked]="readingSelection.filters.includes(filter)" (change)="toggleFilter(filter)">
-        {{ filterLabels[filter] }}
-      </label>
-    </div>
-    <div class="reading-selection-group">
-      <label [title]="filterHints.names">
-        <input type="checkbox" [checked]="readingSelection.filters.includes('names')" (change)="toggleFilter('names')">
-        {{ filterLabels.names }}
-      </label>
-    </div>
-    <div class="reading-selection-group">
-      <label for="reading-top-k" title="Places, not readings: readings tied on a place stay together.">Send:</label>
-      <select id="reading-top-k" [value]="readingSelection.k === null ? 'all' : 'top'"
-              (change)="setTopK($any($event.target).value === 'all' ? 'all' : '1')">
-        <option value="all">all readings</option>
-        <option value="top">the first k places</option>
-      </select>
-      <label *ngIf="readingSelection.k !== null">
-        k:
-        <input type="number" min="1" step="1" [value]="readingSelection.k" (change)="setTopK($any($event.target).value)">
-      </label>
-    </div>
-  </div>
-
-  <div *ngIf="showAnaphoraRankers" class="anaphora-rankers">
-    <app-anaphora-ranker-settings
-      [rankers]="vampirePreferencesForm.value.anaphora_rankers"
-      [averager]="vampirePreferencesForm.value.anaphora_averager"
-      (selectionChange)="onRankerSelectionChange($event)"></app-anaphora-ranker-settings>
-  </div>
+  <app-used-readings-settings *ngIf="showReadingSelection" class="reading-selection"
+    [selection]="readingSelection"
+    [rankers]="vampirePreferencesForm.value.anaphora_rankers"
+    [averager]="vampirePreferencesForm.value.anaphora_averager"
+    (selectionChange)="setReadingSelection($event)"
+    (rankersChange)="onRankerSelectionChange($event)"></app-used-readings-settings>
 </form>

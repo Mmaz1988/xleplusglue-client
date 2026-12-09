@@ -58,6 +58,7 @@ import {OverlayModule} from "@angular/cdk/overlay";
 import { ScrollingModule } from '@angular/cdk/scrolling';
 import { DragDropModule } from '@angular/cdk/drag-drop';
 import { AnaphoraRankerSettingsComponent } from './reasoning/anaphora-ranker-settings/anaphora-ranker-settings.component';
+import { UsedReadingsSettingsComponent } from './reasoning/used-readings-settings/used-readings-settings.component';
 import { SemvisDialogComponent } from './utilities/semvis-dialog/semvis-dialog.component';
 
 @NgModule({
@@ -94,6 +95,7 @@ import { SemvisDialogComponent } from './utilities/semvis-dialog/semvis-dialog.c
     TestResultComponent,
     InferenceSettingsComponent,
     AnaphoraRankerSettingsComponent,
+    UsedReadingsSettingsComponent,
     GswbVisContainerComponent,
     CenterContainerComponent,
     LigerVisContainerComponent,

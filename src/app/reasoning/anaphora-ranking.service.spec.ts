@@ -4,6 +4,7 @@ import { DataService } from '../data.service';
 import { FormBuilder } from '@angular/forms';
 import { SemVisComponent } from '../sem-vis/sem-vis.component';
 import { InferenceSettingsComponent } from '../utilities/inference-settings/inference-settings.component';
+import { UsedReadingsSettingsComponent } from './used-readings-settings/used-readings-settings.component';
 import { ALL_READINGS, ReadingSelection } from '../reading-order';
 import {
   anaphoraRankerSelection,
@@ -486,11 +487,17 @@ describe('anaphora branch selection for verdicts', () => {
 
   it('carries the reading selection through the settings form', () => {
     const settings = new InferenceSettingsComponent(new FormBuilder());
-    settings.toggleCriterion('lm');
-    settings.toggleFilter('unbound');
-    settings.setTopK('3');
+    const usedReadings = new UsedReadingsSettingsComponent();
+    usedReadings.selectionChange.subscribe(selection => {
+      settings.setReadingSelection(selection);
+      usedReadings.selection = settings.readingSelection;
+    });
+    usedReadings.selection = settings.readingSelection;
+    usedReadings.toggleCriterion('lm');
+    usedReadings.toggleFilter('unbound');
+    usedReadings.setTopK('3');
     expect(settings.vampirePreferences.reading_selection).toEqual({ criteria: ['surface', 'lm'], filters: ['unbound'], k: 3 });
-    settings.setTopK('all');
+    usedReadings.setTopK('all');
     expect(settings.vampirePreferences.reading_selection!.k).toBeNull();
 
     settings.updateFormFromPreferences({ logic_type: 0, model_building: true, max_duration: 10, allow_fallback: true });

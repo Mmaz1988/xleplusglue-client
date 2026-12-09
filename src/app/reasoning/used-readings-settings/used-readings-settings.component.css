@@ -1,0 +1,27 @@
+.used-readings input[type="number"] {
+  width: 4rem;
+}
+
+.used-readings-title {
+  font-weight: 600;
+  margin-top: 6px;
+}
+
+.used-readings-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin-bottom: 6px;
+}
+
+.used-readings-group label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.used-readings-group select,
+.used-readings-group input[type="checkbox"] {
+  width: auto;
+}
