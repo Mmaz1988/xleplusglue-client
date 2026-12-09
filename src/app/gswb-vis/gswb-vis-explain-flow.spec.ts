@@ -7,6 +7,8 @@ import { SemVisComponent } from '../sem-vis/sem-vis.component';
 import { GswbSettingsComponent } from './gswb-settings/gswb-settings.component';
 import { DerivationContainerComponent } from './derivation-container/derivation-container.component';
 import { EditorComponent } from '../editor/editor.component';
+import { SubGraphComponent } from '../sub-graph/sub-graph.component';
+import { SubGraphDialogComponent } from '../sub-graph-dialog/sub-graph-dialog.component';
 import { GswbGraphVisComponent } from './gswb-graph-vis/gswb-graph-vis.component';
 import { DialogComponent } from '../utilities/dialog/dialog.component';
 import { DataService } from '../data.service';
@@ -28,7 +30,7 @@ describe('GswbVisComponent explain flow', () => {
       of(output(req.gswbPreferences.explainFail, Number(req.gswbPreferences.prover))));
     TestBed.configureTestingModule({
       declarations: [GswbVisComponent, SemVisComponent, GswbSettingsComponent, DerivationContainerComponent,
-        EditorComponent, GswbGraphVisComponent, DialogComponent],
+        EditorComponent, GswbGraphVisComponent, DialogComponent, SubGraphDialogComponent, SubGraphComponent],
       imports: [FormsModule, ReactiveFormsModule],
       providers: [{ provide: DataService, useValue: { gswbDeduce: deduce } }],
       schemas: [NO_ERRORS_SCHEMA],

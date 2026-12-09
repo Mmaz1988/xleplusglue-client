@@ -3,6 +3,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { DerivationContainerComponent } from './derivation-container.component';
 import { EditorComponent } from '../../editor/editor.component';
+import { SubGraphComponent } from '../../sub-graph/sub-graph.component';
+import { SubGraphDialogComponent } from '../../sub-graph-dialog/sub-graph-dialog.component';
 import { GswbGraphVisComponent } from '../gswb-graph-vis/gswb-graph-vis.component';
 
 const settle = () => new Promise(resolve => setTimeout(resolve, 50));
@@ -14,7 +16,7 @@ describe('DerivationContainerComponent', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      declarations: [DerivationContainerComponent, EditorComponent, GswbGraphVisComponent],
+      declarations: [DerivationContainerComponent, EditorComponent, GswbGraphVisComponent, SubGraphDialogComponent, SubGraphComponent],
       schemas: [NO_ERRORS_SCHEMA],
     });
     fixture = TestBed.createComponent(DerivationContainerComponent);

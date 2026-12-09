@@ -315,12 +315,12 @@ export class SubGraphComponent implements AfterViewInit, OnDestroy {
 
 
 
+    // Empty until renderGraph: nothing to lay out. cise throws on an empty graph, and every
+    // GSWB graph view creates one of these, so its first graph used to be lost (C10d).
     this.cy = cytoscapeOutsideAngular(this.zone, {
       container: document.getElementById(this.graphID),
       style: this.styleArray as cytoscape.Stylesheet[],
-      layout: {
-        name: this.layout // Adjust alignment as needed
-      }
+      layout: { name: 'null' }
     });
   }
 
