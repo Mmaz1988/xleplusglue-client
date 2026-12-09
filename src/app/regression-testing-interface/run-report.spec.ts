@@ -1,4 +1,5 @@
 import {
+  changedSettingsRows,
   DISCOURSE_STEPS, INFERENCE_PHASES, PARSE_PHASES, RegressionRunReport, addToPhase, formatDuration, reportMarkdown, reportSummary,
   reportTables, startPhase, timingStats, totalDurationMs,
 } from './run-report';
@@ -197,5 +198,25 @@ describe('run report', () => {
     expect(markdown).toContain('| n0 | Entailment | Neutral | wrong | A \\| B<br>C | D |  |');
     expect(markdown).toContain('## Timings');
     expect(markdown).toContain('| Correct | 1 / 2 |');
+  });
+
+  it('names the settings changed since the runs of a report, and nothing when they are as recorded', () => {
+    const report: any = {
+      parse: { gswbPreferences: { outputstyle: 5, prover: 0 } },
+      inference: { vampirePreferences: { logic_type: 0, reading_selection: { criteria: ['surface'], filters: [], k: null } } },
+      rerun: null,
+    };
+    const asRecorded = { gswb: { prover: 0, outputstyle: 5 },
+      vampire: { logic_type: 0, reading_selection: { criteria: ['surface'], filters: [], k: null } } };
+    expect(changedSettingsRows(report, asRecorded)).toEqual([]);
+
+    const changed = { gswb: { prover: 1, outputstyle: 5 },
+      vampire: { logic_type: 0, reading_selection: { criteria: ['surface', 'lm'], filters: [], k: null }, anaphora_rankers: ['recency'] } };
+    expect(changedSettingsRows(report, changed)).toEqual([
+      ['GSWB settings changed since this parse', 'prover'],
+      ['Inference settings changed since this run', 'anaphora_rankers, reading_selection'],
+    ]);
+    // Reports from before runs recorded their settings: nothing to compare.
+    expect(changedSettingsRows({ parse: {}, inference: {}, rerun: null } as any, changed)).toEqual([]);
   });
 });

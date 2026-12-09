@@ -103,6 +103,7 @@ import { ReportHighlightService } from './report-highlight.service';
 import {
   DiscourseStepTimings, INFERENCE_PHASES, InferenceReport, PARSE_PHASES, ParseReport, RunPhase, addToPhase, reportMarkdown, reportSummary, reportTables, startPhase,
   timingStats,
+  changedSettingsRows,
 } from './run-report';
 
 /** What a run sends and a session stores: the testsuite, and the rule set's three texts. */
@@ -2569,6 +2570,7 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
    *  next run would use. Sentences and items are named by id. */
   get runReport(): ReturnType<typeof reportTables> {
     const tables = reportTables(this.session.report);
+    tables.outcomes.push(...changedSettingsRows(this.session.report, this.currentSettings()));
     if (this.session.lastGswbOutputs !== null) {
       tables.outcomes.push(['Disambiguated sentences', String(this.disambiguatedSentenceCount)]);
     }
@@ -2577,7 +2579,18 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
 
   /** The last rerun's report as tables; null when there was none since the last full run. */
   get rerunReport(): ReturnType<typeof reportTables> | null {
-    return this.session.report?.rerun ? reportTables(this.session.report.rerun) : null;
+    if (!this.session.report?.rerun) return null;
+    const tables = reportTables(this.session.report.rerun);
+    tables.outcomes.push(...changedSettingsRows(this.session.report.rerun, this.currentSettings()));
+    return tables;
+  }
+
+  /** The settings the panels hold now, to compare with what a report's runs used. */
+  private currentSettings(): { gswb: Record<string, unknown>; vampire: Record<string, unknown> } {
+    return {
+      gswb: { ...(this.gswbPreferences?.gswbPreferences ?? this.session.gswbPreferences) },
+      vampire: { ...(this.vampirePreferences?.vampirePreferences ?? this.session.vampirePreferences) },
+    };
   }
 
   get disambiguatedSentenceCount(): number {
@@ -2639,6 +2652,7 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
     // inference is gone with its results. Reparsing selected sentences is a rerun: it starts
     // a new rerun report and leaves the main report as it is.
     const parseReport: ParseReport = {
+      gswbPreferences: { ...this.gswbPreferences.gswbPreferences },
       startedAt: new Date(runStartedAt).toISOString(), finishedAt: null, durationMs: null, phases: [],
       parsing: null, composition: null,
       sentences: { total: 0, successful: 0, failedIds: [] },
@@ -3174,6 +3188,7 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
     // A full run's report replaces the main report's inference and clears the rerun report;
     // a run over selected items is a rerun: it replaces the rerun report's inference.
     const inferenceReport: InferenceReport = {
+      vampirePreferences: { ...(this.runVampirePreferences ?? this.vampirePreferences.vampirePreferences) },
       startedAt: new Date(vampireStartedAt).toISOString(), finishedAt: null, durationMs: null, phases: [],
       runKind: this.currentVampireRunKind,
       itemsInRun: this.vampireCurrentRunItemCount,

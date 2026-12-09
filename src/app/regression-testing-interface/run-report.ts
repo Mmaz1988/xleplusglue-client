@@ -36,6 +36,8 @@ export interface RunPhase {
 }
 
 export interface ParseReport {
+  /** The GSWB settings this parse composed with (absent in reports from before 2026-12-09). */
+  gswbPreferences?: Record<string, unknown>;
   startedAt: string;
   finishedAt: string | null;
   durationMs: number | null;
@@ -69,6 +71,9 @@ export interface ParseReport {
 }
 
 export interface InferenceReport {
+  /** The inference settings this run used -- Vampire, "Used readings", anaphora rankers
+   *  (absent in reports from before 2026-12-09). */
+  vampirePreferences?: Record<string, unknown>;
   startedAt: string;
   finishedAt: string | null;
   durationMs: number | null;
@@ -238,6 +243,26 @@ export interface TimedCell {
 }
 
 /** The report as tables: timings (steps, their phases, the total) and outcomes. */
+/** The settings that differ between what a run recorded and what is set now, by name. */
+export function changedSettings(recorded: Record<string, unknown> | undefined,
+                                current: Record<string, unknown> | undefined): string[] {
+  if (!recorded || !current) return [];
+  const keys = [...new Set([...Object.keys(recorded), ...Object.keys(current)])].sort();
+  return keys.filter(key => JSON.stringify(recorded[key] ?? null) !== JSON.stringify(current[key] ?? null));
+}
+
+/** Outcome rows naming the settings changed since the report's runs: its results were
+ *  produced with the ones it records, not with the panels' current ones. */
+export function changedSettingsRows(report: RunReports | null | undefined,
+                                    current: { gswb: Record<string, unknown>; vampire: Record<string, unknown> }): Array<[string, string]> {
+  const rows: Array<[string, string]> = [];
+  const gswb = changedSettings(report?.parse?.gswbPreferences, current.gswb);
+  if (gswb.length) rows.push(['GSWB settings changed since this parse', gswb.join(', ')]);
+  const vampire = changedSettings(report?.inference?.vampirePreferences, current.vampire);
+  if (vampire.length) rows.push(['Inference settings changed since this run', vampire.join(', ')]);
+  return rows;
+}
+
 export function reportTables(
   report: RunReports | null | undefined,
   now = new Date(),
