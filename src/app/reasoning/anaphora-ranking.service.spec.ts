@@ -19,7 +19,6 @@ import {
   attachAnaphoraRanking,
   carryAnaphoraRanking,
   needsAnaphoraRanking,
-  orderByAnaphoraRanking,
   validateDiscourseUpdate,
 } from '../analysis-model';
 import { AnaphoraRankerSelection, AnaphoraRanking, DiscourseAnalysis, DiscourseUpdate, XlePlusGlueDocument } from '../models/models';
@@ -167,26 +166,6 @@ describe('anaphora ranking document helpers', () => {
     const replaced = update([branch('b-other', [['x4', 'x1']])]);
     expect(attachAnaphoraRanking(documentWith(replaced), asked, result)).toBeNull();
     expect(attachAnaphoraRanking(documentWith(), asked, result)).toBeNull();
-  });
-
-  it('orders by rank, keeping generation order for ties and unranked branches last', () => {
-    const branches = [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }];
-    const ranked = { ...update([branch('a', [['x4', 'x1']]), branch('b', [['x4', 'x2']]), branch('c', [['x4', 'x1']])]),
-      anaphoraRanking: ranking([['a', 2, 0.5], ['b', 1, 0.9], ['c', 2, 0.5]]) };
-    expect(orderByAnaphoraRanking(branches, [ranked]).map(entry => entry.id)).toEqual(['b', 'a', 'c', 'd']);
-    expect(orderByAnaphoraRanking(branches, [undefined]).map(entry => entry.id)).toEqual(['a', 'b', 'c', 'd']);
-  });
-
-  it('never interleaves readings: each reading in turn, by its own ranks', () => {
-    // Ranks are per reading: both readings have a rank 1. A scope reading renumbers referents,
-    // so its ranks say nothing about the other reading's.
-    const ranked = {
-      ...update([branch('r1-a', [['x4', 'x1']]), branch('r1-b', [['x4', 'x2']]),
-        branch('r2-a', [['x5', 'x2']], 'sem-2'), branch('r2-b', [['x5', 'x1']], 'sem-2')]),
-      anaphoraRanking: ranking([['r1-a', 2, 0.5], ['r1-b', 1, 0.9], ['r2-a', 2, 0.4], ['r2-b', 1, 0.8]]),
-    };
-    const branches = ['r1-a', 'r2-a', 'r1-b', 'r2-b'].map(id => ({ id }));
-    expect(orderByAnaphoraRanking(branches, [ranked]).map(entry => entry.id)).toEqual(['r1-b', 'r1-a', 'r2-b', 'r2-a']);
   });
 
   it('captions a branch with its rank, and tables its score and each binding', () => {

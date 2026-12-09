@@ -556,43 +556,6 @@ export function attachAnaphoraRanking(
   return { ...current, anaphoraRanking: ranking };
 }
 
-/** `branches` grouped by reading, each reading ordered by its ranking. Ranks only compare
- *  branches of one reading (semantic origin of one discourse update), so readings are never
- *  interleaved: they come in the order they first appear in `branches`, each with its branches
- *  by rank (stable: equal ranks keep their generation order, unranked ones last in their reading).
- *  Branches of no ranked update come last, in generation order. */
-export function orderByAnaphoraRanking<T extends { id: string }>(
-  branches: T[],
-  updates: (DiscourseUpdate | undefined)[],
-): T[] {
-  const placement = new Map<string, { reading: string; rank: number }>();
-  updates.forEach(update => {
-    if (!update?.anaphoraRanking) return;
-    const rankById = new Map(update.anaphoraRanking.branches.map(branch => [branch.discourseId, branch.rank]));
-    update.discourse.forEach(branch => placement.set(branch.id, {
-      reading: `${update.id}|${branch.semanticOrigin}`,
-      rank: rankById.get(branch.id) ?? Number.MAX_SAFE_INTEGER,
-    }));
-  });
-  const readingOrder = new Map<string, number>();
-  branches.forEach(branch => {
-    const reading = placement.get(branch.id)?.reading;
-    if (reading !== undefined && !readingOrder.has(reading)) readingOrder.set(reading, readingOrder.size);
-  });
-  return branches
-    .map((branch, index) => {
-      const placed = placement.get(branch.id);
-      return {
-        branch,
-        index,
-        reading: placed ? readingOrder.get(placed.reading)! : Number.MAX_SAFE_INTEGER,
-        rank: placed?.rank ?? Number.MAX_SAFE_INTEGER,
-      };
-    })
-    .sort((a, b) => a.reading - b.reading || a.rank - b.rank || a.index - b.index)
-    .map(entry => entry.branch);
-}
-
 /** The reasoning layer stacks on Sentence/Sequence by id reference, like the discourse
  *  layer, and additionally points *into* the discourse layer for the anaphora mapping a
  *  check was collapsed with. Both hops are checked here, which is what keeps
