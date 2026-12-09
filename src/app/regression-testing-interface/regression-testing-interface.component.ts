@@ -59,7 +59,7 @@ import {
 import { NO_PRAGMATIC_SELECTION } from '../pragmatic-discriminants';
 import { GswbSettingsComponent } from "../gswb-vis/gswb-settings/gswb-settings.component";
 import { EditorComponent } from "../editor/editor.component";
-import { catchError, defer, EMPTY, Observable, ReplaySubject, Subscription, concatMap, filter, forkJoin, finalize, from, repeat, take, timeout, map, of, switchMap, throwError, toArray } from "rxjs";
+import { catchError, defer, EMPTY, Observable, Subscription, concatMap, filter, forkJoin, finalize, from, repeat, take, timeout, map, of, switchMap, throwError, toArray } from "rxjs";
 import { tap } from "rxjs/operators";
 import { InferenceSettingsComponent } from "../utilities/inference-settings/inference-settings.component";
 import {SemvisDialogComponent} from "../utilities/semvis-dialog/semvis-dialog.component";
@@ -67,7 +67,6 @@ import { APP_DEFAULTS, inferenceOutputStyleProblem } from '../app-defaults';
 import { sameFile } from '../liger-workspace/liger-paths';
 import {
   anaphoraRankerSelection,
-  carryAnaphoraRanking,
   compositeAnalysisId,
   discourseBranchesForDisplay,
   inferenceResultsFromDocument,
@@ -3473,10 +3472,10 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
       concatMap(() => {
         const update = stored()!;
         if (!selectionNeedsRanking(normalizedReadingSelection(update.readingSelection ?? fallback))) return of(undefined);
-        if (!this.pendingRankings.has(build.itemId) && needsAnaphoraRanking(update, this.anaphoraRankers())) {
-          this.rankDiscourseUpdate(build.itemId, update);
+        if (!this.rankingTracker.isPending(update.id) && needsAnaphoraRanking(update, this.anaphoraRankers())) {
+          this.rankingTracker.rank(update, () => this.session.analysisDocuments[build.itemId]);
         }
-        return this.rankingOf(build.itemId);
+        return this.rankingTracker.rankingOf(update.id);
       }),
       concatMap(() => {
         const document = this.session.analysisDocuments[build.itemId];
@@ -3815,20 +3814,14 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
       throw new Error(`No reading of ${sequenceId} could be generated. ${failures.join('; ')}`.trim());
     }
 
-    const rankers = this.anaphoraRankers();
-    const previous = document.discourseUpdates?.find(existing => existing.id === `du-${sequenceId}`);
     const generated = discourseUpdateOf({ id: sequenceId, kind: 'sequence' }, readings);
-    const update = carryAnaphoraRanking(previous, {
+    // Ranked once stored, never waited on by the run: the ranking lands in the item's document
+    // whenever lm answers. The document is looked up again then, so a session replaced in the
+    // meantime is left alone.
+    const update = this.rankingTracker.upsert(document, {
       ...generated,
       ...(failures.length ? { failures } : {}),
-    }, rankers);
-    document.discourseUpdates = [
-      ...(document.discourseUpdates ?? []).filter(existing => existing.id !== update.id),
-      update,
-    ];
-    if (needsAnaphoraRanking(update, rankers)) {
-      this.rankDiscourseUpdate(build.itemId, update);
-    }
+    }, () => this.session.analysisDocuments[build.itemId]);
     console.info('[Regression] discourse update registered', {
       itemId: build.itemId, sequenceId, branches: update.discourse.length,
       anaphoraResolved: update.discourse.filter(entry => entry.collapsed).length,
@@ -3836,41 +3829,17 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
     });
   }
 
-  /** Ranks an item's anaphora branches once they are stored. Never waited on by the run: the
-   *  ranking lands in the item's document whenever lm answers, and autosave picks it up. The
-   *  document is looked up again on arrival, so a session replaced in the meantime is left
-   *  alone. */
-  private rankDiscourseUpdate(itemId: string, update: DiscourseUpdate): void {
-    const done = new ReplaySubject<void>(1);
-    this.pendingRankings.set(itemId, done);
-    this.anaphoraRanking.rankAndAttach(() => this.session.analysisDocuments[itemId], update, this.anaphoraRankers())
-      .subscribe({
-        next: ({ update: ranked }) => {
-          const document = this.session.analysisDocuments[itemId];
-          if (!ranked || !document) return;
-          document.discourseUpdates = (document.discourseUpdates ?? [])
-            .map(existing => existing.id === ranked.id ? ranked : existing);
-          // Verdicts do not change -- the readings were selected before Vampire -- but the
-          // summary's comparison does.
-          this.refreshInferenceFromDocuments();
-          this.scheduleSessionSave();
-        },
-        complete: () => {
-          if (this.pendingRankings.get(itemId) === done) this.pendingRankings.delete(itemId);
-          done.next();
-          done.complete();
-        },
-      });
-  }
-
-  /** Completes once the item's ranking has been attached or found unavailable (the ranking
-   *  service times out, so this always completes); at once when none is pending. */
-  private rankingOf(itemId: string): Observable<void> {
-    return this.pendingRankings.get(itemId)?.asObservable() ?? of(undefined);
-  }
-
-  /** Ranking requests still running, per item. */
-  private readonly pendingRankings = new Map<string, ReplaySubject<void>>();
+  /** Stores the items' discourse updates and ranks them; a selection that needs a ranking
+   *  waits for it. An answer refreshes the summary's comparison (verdicts do not change: the
+   *  readings were selected before Vampire) and is saved with the session. */
+  private readonly rankingTracker = this.anaphoraRanking.tracker({
+    selection: () => this.anaphoraRankers(),
+    answered: ({ update }) => {
+      if (!update) return;
+      this.refreshInferenceFromDocuments();
+      this.scheduleSessionSave();
+    },
+  });
 
   /** Ends the running inference's Vampire phase; set at submission. */
   private endVampirePhase: (() => void) | null = null;

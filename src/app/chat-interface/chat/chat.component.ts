@@ -31,7 +31,7 @@ import {
 import { GswbSettingsComponent } from '../../gswb-vis/gswb-settings/gswb-settings.component';
 import { DomSanitizer } from '@angular/platform-browser';
 import { InferenceSettingsComponent } from '../../utilities/inference-settings/inference-settings.component';
-import { Observable, ReplaySubject, catchError, concatMap, defer, from, map, of, switchMap, toArray } from 'rxjs';
+import { Observable, catchError, concatMap, defer, from, map, of, switchMap, toArray } from 'rxjs';
 import { isLfgxdrtPreferences } from '../../app-defaults';
 import {
   compositeAnalysisId,
@@ -39,10 +39,8 @@ import {
   anaphoraRankerSelection,
   anaphoraRankingTable,
   agreesWithPrior,
-  carryAnaphoraRanking,
   discourseDiscriminantsOf,
   emptyMovePart,
-  needsAnaphoraRanking,
   readingDisplay,
   readingOf,
   mergeSynSemMapping,
@@ -274,7 +272,7 @@ export class ChatComponent {
     this.messageViews.clear();
     this.turns.clear();
     this.latestTurnMessage = null;
-    this.pendingRankings.clear();
+    this.rankingTracker.reset();
     this.userInput = '';
     this.derivedGrammarAxioms = { prolog: [], tptp: [], tffTypes: [] };
     this.derivedAxioms = '';
@@ -1613,26 +1611,8 @@ export class ChatComponent {
     this.emitChatDocument();
   }
 
-  private upsertDiscourseUpdate(update: DiscourseUpdate): void {
-    const previous = this.storedDiscourseUpdate(update.id);
-    const rankers = this.anaphoraRankers();
-    const stored = carryAnaphoraRanking(previous, update, rankers);
-    this.storeDiscourseUpdate(stored);
-    if (needsAnaphoraRanking(stored, rankers)) {
-      this.rankDiscourseUpdate(stored);
-    }
-  }
-
   private storedDiscourseUpdate(id: string): DiscourseUpdate | undefined {
     return this.chatDocument.discourseUpdates?.find(existing => existing.id === id);
-  }
-
-  private storeDiscourseUpdate(update: DiscourseUpdate): void {
-    this.chatDocument.discourseUpdates = [
-      ...(this.chatDocument.discourseUpdates ?? []).filter(existing => existing.id !== update.id),
-      update,
-    ];
-    this.emitChatDocument();
   }
 
   /** The anaphora rankers the chat's settings ask for. */
@@ -1640,41 +1620,29 @@ export class ChatComponent {
     return anaphoraRankerSelection(this.vampirePreferences?.vampirePreferences);
   }
 
-  /** Stored first, ranked afterwards; waited on only by a selection that needs it
-   *  (`rankingOf`). */
-  private rankDiscourseUpdate(update: DiscourseUpdate): void {
-    const done = new ReplaySubject<void>(1);
-    this.pendingRankings.set(update.id, done);
-    this.anaphoraRanking.rankAndAttach(() => this.chatDocument, update, this.anaphoraRankers()).subscribe({
-      next: ({ update: ranked }) => {
-        if (!ranked) return;
-        // Stored as lm answered, never re-requested on its account: a ranking that does not
-        // match what was asked (an older lm) would otherwise be requested again forever.
-        this.storeDiscourseUpdate(ranked);
-        this.chatHistory.forEach(message => this.refreshBranchRanking(message));
-        this.changeDetector.detectChanges();
-      },
-      complete: () => {
-        if (this.pendingRankings.get(update.id) === done) this.pendingRankings.delete(update.id);
-        done.next();
-        done.complete();
-      },
-    });
+  /** Stores the chat's discourse updates and ranks them; a selection that needs a ranking
+   *  waits for it (`rankingsOf`). */
+  private readonly rankingTracker = this.anaphoraRanking.tracker({
+    selection: () => this.anaphoraRankers(),
+    stored: () => this.emitChatDocument(),
+    answered: ({ update }) => {
+      if (!update) return;
+      this.chatHistory.forEach(message => this.refreshBranchRanking(message));
+      this.changeDetector.detectChanges();
+    },
+  });
+
+  private upsertDiscourseUpdate(update: DiscourseUpdate): void {
+    this.rankingTracker.upsert(this.chatDocument, update, () => this.chatDocument);
   }
 
-  /** Completes once the update's ranking has been attached or found unavailable (the ranking
-   *  service times out, so this always completes); at once when none is pending. */
-  private rankingOf(updateId: string): Observable<void> {
-    return this.pendingRankings.get(updateId)?.asObservable() ?? of(undefined);
+  private storeDiscourseUpdate(update: DiscourseUpdate): void {
+    this.rankingTracker.store(this.chatDocument, update);
   }
 
-  /** Completes once every one of the updates' rankings has (see `rankingOf`). */
   private rankingsOf(updateIds: string[]): Observable<void> {
-    return from(updateIds).pipe(concatMap(id => this.rankingOf(id)), toArray(), map(() => undefined));
+    return this.rankingTracker.rankingsOf(updateIds);
   }
-
-  /** Ranking requests still running, per discourse update. */
-  private readonly pendingRankings = new Map<string, ReplaySubject<void>>();
 
   /** Each message's turn (N4 6d), and the latest one: the only message whose discourse can
    *  be narrowed, and whose survivors are the next turn's prior. */

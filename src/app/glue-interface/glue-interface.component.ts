@@ -10,8 +10,8 @@ import { AnalysisWorkspaceStateService } from '../analysis-workspace-state.servi
 import { SyntaxSourceService } from '../syntax-source/syntax-source.service';
 import { GraphInspectorComponent } from '../graph-inspector/graph-inspector.component';
 import { APP_DEFAULTS } from '../app-defaults';
-import { AnaphoraRankingTable, anaphoraRankerSelection, anaphoraRankingCaption, anaphoraRankingTable, carryAnaphoraRanking, needsAnaphoraRanking, validateAnalysisDocument } from '../analysis-model';
-import { AnaphoraRankingResult, AnaphoraRankingService } from '../reasoning/anaphora-ranking.service';
+import { AnaphoraRankingTable, anaphoraRankerSelection, anaphoraRankingCaption, anaphoraRankingTable, needsAnaphoraRanking, validateAnalysisDocument } from '../analysis-model';
+import { AnaphoraRankingService } from '../reasoning/anaphora-ranking.service';
 import { DocumentBuilderService } from '../document-builder/document-builder.service';
 import { discourseUpdateOf } from '../document-builder/pcdrs-readings';
 import { DEFAULT_READING_SELECTION, ReadingOrderContext, ReadingSelection, normalizedReadingSelection } from '../reading-order';
@@ -70,8 +70,12 @@ export class GlueInterfaceComponent implements AfterViewInit, OnDestroy {
   pcdrsReadingSelection: { selection: ReadingSelection; own: boolean } | null = null;
   /** The shown discourse's pragmatic discriminant selection and hidden readings. */
   pcdrsPragmaticSelection: PragmaticSelection | null = null;
-  /** Latest ranking outcome per discourse update id; 'pending' while lm is working. */
-  anaphoraRankingStatus: Record<string, AnaphoraRankingResult | { status: 'pending' }> = {};
+  /** Stores this view's discourse updates and ranks them (the status shows in the PCDRS header). */
+  private readonly rankingTracker = this.anaphoraRanking.tracker({
+    selection: () => this.anaphoraRankers(),
+    stored: () => this.persistAnalysisDocument(),
+    answered: () => this.refreshPcdrsDisplay(),
+  });
   /** The anaphora rankers this view ranks with: the same preferences fields as regression's and
    *  chat's Vampire settings, held here because analysis has no Vampire settings. */
   anaphoraRankerPreferences: Pick<VampirePreferences, 'anaphora_rankers' | 'anaphora_averager'> = {
@@ -253,7 +257,7 @@ export class GlueInterfaceComponent implements AfterViewInit, OnDestroy {
     this.pcdrsDisplayLabels = [];
     this.pcdrsDisplayRankings = [];
     this.pcdrsUpdateId = null;
-    this.anaphoraRankingStatus = {};
+    this.rankingTracker.reset();
   }
 
   private snapshotSequenceAnalysis(analysis: SequenceAnalysis): SequenceAnalysis {
@@ -290,55 +294,19 @@ export class GlueInterfaceComponent implements AfterViewInit, OnDestroy {
     return this.analysisDocument.discourseUpdates?.find(update => update.sourceElementId === sourceElementId);
   }
 
-  private upsertDiscourseUpdate(update: DiscourseUpdate): void {
-    const rankers = this.anaphoraRankers();
-    const stored = carryAnaphoraRanking(this.discourseUpdateById(update.id), update, rankers);
-    this.storeDiscourseUpdate(stored);
-    if (needsAnaphoraRanking(stored, rankers)) {
-      this.rankDiscourseUpdate(stored);
-    }
-  }
-
-  private storeDiscourseUpdate(update: DiscourseUpdate): void {
-    this.analysisDocument.discourseUpdates = [
-      ...(this.analysisDocument.discourseUpdates ?? []).filter(existing => existing.id !== update.id),
-      update,
-    ];
-    this.persistAnalysisDocument();
-  }
-
   private anaphoraRankers(): AnaphoraRankerSelection {
     return anaphoraRankerSelection(this.anaphoraRankerPreferences);
   }
 
   /** A changed ranker selection re-ranks the stored discourse updates right away: this view
-   *  shows their rankings, and an lm call per update is cheap here. */
+   *  shows their rankings, and an lm call per update is cheap here. A request still running
+   *  keeps the selection it was sent with; the new one is a request of its own. */
   onAnaphoraRankersChange(selection: AnaphoraRankerSelection): void {
+    const changed = JSON.stringify(selection) !== JSON.stringify(this.anaphoraRankers());
     this.anaphoraRankerPreferences = { anaphora_rankers: selection.rankers, anaphora_averager: selection.averager };
     (this.analysisDocument.discourseUpdates ?? [])
-      .filter(update => needsAnaphoraRanking(update, selection) && this.anaphoraRankingStatus[update.id]?.status !== 'pending')
-      .forEach(update => this.rankDiscourseUpdate(update));
-  }
-
-  /** Stored first, ranked afterwards: nothing here waits for lm, and an unavailable lm only
-   *  leaves the update unranked. */
-  private rankDiscourseUpdate(update: DiscourseUpdate): void {
-    this.anaphoraRankingStatus[update.id] = { status: 'pending' };
-    const asked = this.anaphoraRankers();
-    this.anaphoraRanking.rankAndAttach(() => this.analysisDocument, update, asked).subscribe(({ result, update: ranked }) => {
-      this.anaphoraRankingStatus[update.id] = result;
-      if (ranked) {
-        // Stored as lm answered, never re-requested on its account: a ranking that does not
-        // match what was asked (an older lm) would otherwise be requested again forever.
-        this.storeDiscourseUpdate(ranked);
-        const current = this.anaphoraRankers();
-        if (JSON.stringify(current) !== JSON.stringify(asked)) {
-          // The selection changed while lm was working.
-          this.rankDiscourseUpdate(ranked);
-        }
-      }
-      this.refreshPcdrsDisplay();
-    });
+      .filter(update => needsAnaphoraRanking(update, selection) && (changed || !this.rankingTracker.isPending(update.id)))
+      .forEach(update => this.rankingTracker.rank(update, () => this.analysisDocument));
   }
 
   private discourseUpdateById(id: string): DiscourseUpdate | undefined {
@@ -630,14 +598,14 @@ export class GlueInterfaceComponent implements AfterViewInit, OnDestroy {
         // this element's stored syntax and semantics. The rule string is what makes that
         // recomputation reproducible, so it is the part worth keeping.
         const existingUpdate = this.discourseUpdateFor(sourceElement.id);
-        this.upsertDiscourseUpdate({
+        this.rankingTracker.upsert(this.analysisDocument, {
           id: `du-${sourceElement.id}`,
           sourceElementId: sourceElement.id,
           sourceElementKind: 'sentenceIds' in sourceElement ? 'sequence' : 'sentence',
           ruleString,
           discourse: existingUpdate?.discourse ?? [],
           semDiscourseMapping: existingUpdate?.semDiscourseMapping ?? {},
-        });
+        }, () => this.analysisDocument);
       }
 
       console.info('[Analysis] post-processing rules completed', {
@@ -736,7 +704,7 @@ export class GlueInterfaceComponent implements AfterViewInit, OnDestroy {
           readings,
           this.discourseUpdateFor(sourceElement.id)?.ruleString);
         this.pcdrsUpdateId = update.id;
-        this.upsertDiscourseUpdate(update);
+        this.rankingTracker.upsert(this.analysisDocument, update, () => this.analysisDocument);
       }
 
       this.refreshPcdrsDisplay();
@@ -882,7 +850,7 @@ export class GlueInterfaceComponent implements AfterViewInit, OnDestroy {
 
   /** What the PCDRS header says about the ranking of the shown solutions. */
   pcdrsRankingStatusText(): string {
-    const status = this.pcdrsUpdateId ? this.anaphoraRankingStatus[this.pcdrsUpdateId] : undefined;
+    const status = this.pcdrsUpdateId ? this.rankingTracker.status[this.pcdrsUpdateId] : undefined;
     const ranking = this.currentPcdrsRanking();
     if (ranking) {
       return `Ranked by ${ranking.model} (${ranking.method})`;

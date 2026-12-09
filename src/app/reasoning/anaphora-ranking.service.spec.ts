@@ -22,7 +22,9 @@ import {
   validateDiscourseUpdate,
 } from '../analysis-model';
 import { AnaphoraRankerSelection, AnaphoraRanking, DiscourseAnalysis, DiscourseUpdate, XlePlusGlueDocument } from '../models/models';
-import { AnaphoraRankingOutcome, AnaphoraRankingResult, AnaphoraRankingService } from './anaphora-ranking.service';
+import {
+  AnaphoraRankingHost, AnaphoraRankingOutcome, AnaphoraRankingResult, AnaphoraRankingService, AnaphoraRankingTracker,
+} from './anaphora-ranking.service';
 
 /** What the `ranking()` fixture was computed with: an old ranking, named by `method` alone. */
 const COSINE: AnaphoraRankerSelection = { rankers: ['cosine-description'], averager: 'borda' };
@@ -577,3 +579,115 @@ describe('AnaphoraRankingService', () => {
     expect(outcome?.update).toBeNull();
   });
 });
+
+/** The bookkeeping analysis, chat and regression used to repeat (clean-up D2). */
+describe('AnaphoraRankingTracker', () => {
+  const MLM: AnaphoraRankerSelection = { rankers: ['mlm-pronoun'], averager: 'borda' };
+  let dataService: jasmine.SpyObj<DataService>;
+  let selection: AnaphoraRankerSelection;
+  let stored: DiscourseUpdate[];
+  let answered: AnaphoraRankingOutcome[];
+  let tracker: AnaphoraRankingTracker;
+
+  const other = (): DiscourseUpdate => ({ ...update([branch('b-other', [])]), id: 'du-other', sourceElementId: 'other' });
+
+  beforeEach(() => {
+    dataService = jasmine.createSpyObj<DataService>('DataService', ['lmRankAnaphora']);
+    TestBed.configureTestingModule({ providers: [{ provide: DataService, useValue: dataService }] });
+    selection = COSINE;
+    stored = [];
+    answered = [];
+    const host: AnaphoraRankingHost = {
+      selection: () => selection,
+      stored: (_document, discourseUpdate) => stored.push(discourseUpdate),
+      answered: outcome => answered.push(outcome),
+    };
+    tracker = TestBed.inject(AnaphoraRankingService).tracker(host);
+  });
+
+  it('keeps a ranking that still applies and was made with the selected rankers, without asking lm', () => {
+    const ranked = { ...update([branch('b-cat', [['x4', 'x1']])]), anaphoraRanking: ranking([['b-cat', 1, 0.8]]) };
+    const document = documentWith(ranked);
+
+    const kept = tracker.upsert(document, update([branch('b-cat', [['x4', 'x1']])]), () => document);
+
+    expect(kept.anaphoraRanking).toEqual(ranked.anaphoraRanking);
+    expect(dataService.lmRankAnaphora).not.toHaveBeenCalled();
+    expect(tracker.isPending(kept.id)).toBeFalse();
+  });
+
+  it("asks lm when the update needs a ranking and stores the answer in the update's place", () => {
+    const pending = new Subject<AnaphoraRanking>();
+    dataService.lmRankAnaphora.and.returnValue(pending);
+    const document = documentWith(update([branch('b-cat', [['x4', 'x1']])]));
+    document.discourseUpdates = [...document.discourseUpdates!, other()];
+
+    const asked = tracker.upsert(document, update([branch('b-cat', [['x4', 'x1']])]), () => document);
+    expect(tracker.status[asked.id]).toEqual({ status: 'pending' });
+    pending.next(ranking([['b-cat', 1, 0.8]]));
+    pending.complete();
+
+    expect(document.discourseUpdates!.map(du => du.id)).toEqual([asked.id, 'du-other']);
+    expect(document.discourseUpdates![0].anaphoraRanking?.branches).toEqual([{ discourseId: 'b-cat', rank: 1, score: 0.8 }]);
+    expect(stored.length).toBe(2);
+    expect(tracker.status[asked.id].status).toBe('ranked');
+    expect(answered.length).toBe(1);
+  });
+
+  it('stores nothing when the update was replaced while lm was working', () => {
+    const pending = new Subject<AnaphoraRanking>();
+    dataService.lmRankAnaphora.and.returnValue(pending);
+    let document = documentWith();
+    tracker.upsert(document, update([branch('b-cat', [['x4', 'x1']])]), () => document);
+    document = documentWith(update([branch('b-new', [['x4', 'x2']])]));
+
+    pending.next(ranking([['b-cat', 1, 0.8]]));
+    pending.complete();
+
+    expect(document.discourseUpdates![0].anaphoraRanking).toBeUndefined();
+    expect(answered[0].update).toBeNull();
+  });
+
+  it('lets a selection wait for a ranking until lm answers or is unavailable', () => {
+    const pending = new Subject<AnaphoraRanking>();
+    dataService.lmRankAnaphora.and.returnValue(pending);
+    const document = documentWith();
+    const asked = tracker.upsert(document, update([branch('b-cat', [['x4', 'x1']])]), () => document);
+    let waited = false;
+    let none = false;
+
+    tracker.rankingOf(asked.id).subscribe({ complete: () => waited = true });
+    tracker.rankingOf('du-unknown').subscribe({ complete: () => none = true });
+    expect(none).toBeTrue();
+    expect(waited).toBeFalse();
+    pending.error({ status: 0 });
+
+    expect(waited).toBeTrue();
+    expect(tracker.status[asked.id].status).toBe('unavailable');
+    expect(tracker.isPending(asked.id)).toBeFalse();
+  });
+
+  it('records each request with the selection it was sent with; a changed selection is the next request', () => {
+    const first = new Subject<AnaphoraRanking>();
+    const second = new Subject<AnaphoraRanking>();
+    dataService.lmRankAnaphora.and.returnValues(first, second);
+    const document = documentWith();
+    const asked = tracker.upsert(document, update([branch('b-cat', [['x4', 'x1']])]), () => document);
+    selection = MLM;
+    tracker.rank(asked, () => document);
+
+    first.next(ranking([['b-cat', 1, 0.8]]));
+    first.complete();
+    expect(document.discourseUpdates![0].anaphoraRanking?.method).toBe('cosine-description');
+    expect(tracker.status[asked.id]).toEqual({ status: 'pending' });
+    expect(tracker.isPending(asked.id)).toBeTrue();
+    expect(dataService.lmRankAnaphora.calls.argsFor(1)[0].methods).toEqual(['mlm-pronoun']);
+
+    second.next({ ...ranking([['b-cat', 1, 0.7]]), method: 'mlm-pronoun' });
+    second.complete();
+    expect(document.discourseUpdates![0].anaphoraRanking?.method).toBe('mlm-pronoun');
+    expect(tracker.status[asked.id].status).toBe('ranked');
+    expect(tracker.isPending(asked.id)).toBeFalse();
+  });
+});
+

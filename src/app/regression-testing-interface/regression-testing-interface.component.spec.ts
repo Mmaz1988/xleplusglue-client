@@ -1887,7 +1887,7 @@ describe('RegressionTestingInterfaceComponent', () => {
         ruleBranchIndex: 1, semanticOrigin: 'sem-a',
       }], []);
       let ranked = false;
-      (component as any).rankingOf('n0').subscribe({ complete: () => ranked = true });
+      (component as any).rankingTracker.rankingOf('du-S0+S1').subscribe({ complete: () => ranked = true });
       expect(ranked).toBeFalse();
 
       lm.next({ method: 'cosine-description', model: 'm', layers: [-1], pooling: 'mean', createdAt: 'now',
@@ -1896,7 +1896,7 @@ describe('RegressionTestingInterfaceComponent', () => {
       expect(ranked).toBeTrue();
 
       let immediate = false;
-      (component as any).rankingOf('n0').subscribe({ complete: () => immediate = true });
+      (component as any).rankingTracker.rankingOf('du-S0+S1').subscribe({ complete: () => immediate = true });
       expect(immediate).toBeTrue();
     });
 
