@@ -8,12 +8,12 @@ export function proved<T>(solution: T): T {
 }
 
 /** A merged reading (/merge_sequence_semantics) as GSWB sends it: mapped from the parts'
- *  syntax ids joined (a part's syntacticOrigin, else its id) -- not from the request's
- *  solutionKey, so a fake built with this checks that the two agree. */
+ *  syntax ids (their syntacticOrigin) joined -- not from the request's solutionKey, so a fake
+ *  built with this checks that the two agree. GSWB rejects a part without one. */
 export function merged<T>(request: any, solution: T): T {
-  const syntaxId = (request.parts ?? [])
-    .map((part: any) => part.syntacticOrigin?.trim() ? part.syntacticOrigin : part.id)
-    .filter((id: any) => !!id)
-    .join('+');
+  const syntaxId = (request.parts ?? []).map((part: any) => {
+    if (!part.syntacticOrigin?.trim()) throw new Error('GSWB: a sequence part has no syntacticOrigin');
+    return part.syntacticOrigin;
+  }).join('+');
   return { ...solution, synSemMapping: { [syntaxId]: [(solution as any).id] } };
 }

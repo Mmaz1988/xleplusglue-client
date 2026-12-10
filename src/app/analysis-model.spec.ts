@@ -98,6 +98,13 @@ describe('analysis model helpers', () => {
     expect(compositeAnalysisId(['syn-1', 'syn-4'])).toBe('syn-1+syn-4');
   });
 
+  it('refuses a part without an ID rather than dropping it, as GSWB does', () => {
+    // Dropped, `syn-1 + blank + syn-4` was the id of the two-part `syn-1+syn-4`.
+    expect(() => compositeAnalysisId(['syn-1', '', 'syn-4'])).toThrowError(/part 2 of 3 has no ID/);
+    expect(() => compositeAnalysisId(['syn-1', '  '])).toThrowError(/part 2 of 2/);
+    expect(() => compositeAnalysisId([])).toThrowError(/without parent IDs/);
+  });
+
   it('uses only selected sentence semantics without deleting alternatives', () => {
     const value = sentence();
     value.selectedSemanticIds = ['sem-2'];

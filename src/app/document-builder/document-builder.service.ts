@@ -611,7 +611,6 @@ export class DocumentBuilderService {
     return {
       id: semantic.semId,
       sentenceId,
-      solutionId: semantic.semId,
       syntacticOrigin: semantic.syntacticOrigin,
       semantic: semantic.semString,
       graph: semantic.graph,

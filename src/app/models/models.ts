@@ -950,7 +950,6 @@ export interface GswbSequenceMergeRequest {
 export interface GswbSemanticMergePart {
   id?: string;
   sentenceId?: string;
-  solutionId?: string;
   proofId?: string;
   syntacticOrigin?: string;
   mcSetId?: string;

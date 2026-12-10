@@ -69,13 +69,19 @@ export function findElementById(
     ?? document.sequences.find(sequence => sequence.id === id);
 }
 
-/** Builds a stable ordered parent ID. Array position must not be used as identity. */
+/** Builds a stable ordered parent ID: the parts' ids joined by '+', as GSWB builds the merged
+ *  reading's (clean-up D5). Every part needs an id: a blank one is an error, never dropped --
+ *  dropping made `A + blank + B` the id of `A+B`. Array position must not be used as identity. */
 export function compositeAnalysisId(parts: string[]): string {
-  const ids = parts.map(part => part.trim()).filter(Boolean);
-  if (!ids.length) {
+  if (!parts.length) {
     throw new Error('Cannot create a composite analysis ID without parent IDs.');
   }
-  return ids.join('+');
+  parts.forEach((part, index) => {
+    if (!part?.trim()) {
+      throw new Error(`Cannot create a composite analysis ID: part ${index + 1} of ${parts.length} has no ID.`);
+    }
+  });
+  return parts.join('+');
 }
 
 /** Builds a ReasoningUpdate id. Regression items have a stable item id of their own;
