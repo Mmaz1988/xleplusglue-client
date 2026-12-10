@@ -26,6 +26,8 @@ import {
   validateSentenceAnalysis,
   validateSequenceAnalysis,
   synSemMappingOf,
+  reasoningAssignmentOf,
+  writeReasoningUpdate,
 } from './analysis-model';
 import {
   ReasoningCheckSet,
@@ -35,6 +37,7 @@ import {
   SequenceAnalysis,
   XlePlusGlueDocument,
   createRegressionTestingSession,
+  createRegressionAnalysisDocument,
   regressionDocumentToSession,
   regressionSessionToDocument,
   ReasoningUpdate,
@@ -808,3 +811,80 @@ describe('analysis model helpers', () => {
     });
   });
 });
+
+/** The reasoning records chat and regression write after Vampire (clean-up D3). */
+describe('reasoning records', () => {
+  const checks = { info_pos_check: { tptp: 'a' }, info_neg_check: { tptp: 'b' }, cons_pos_check: { tptp: 'c' }, cons_neg_check: { tptp: 'd' } } as any;
+  const bundle = (mappingId: string) => ({ pairId: 'p', mappingId, ruleBranchIndex: 1, checks, contextTptp: '',
+    assignmentId: reasoningAssignmentId({ updateId: 'ru-S0=>S1', premiseSemanticIds: ['S0-s0'], hypothesisSemanticIds: ['S1-s0'],
+      ruleBranchIndex: 1, anaphoraBranchId: mappingId }) }) as any;
+  const sentence = (id: string) => ({
+    id, text: id, syntax: [{ synId: `${id}-syn`, structure: {} }],
+    semantics: [{ syntacticOrigin: `${id}-syn`, semId: `${id}-s0`, semString: 'P', semType: 'lfgxdrt' }],
+    synSemMapping: { [`${id}-syn`]: [`${id}-s0`] },
+  });
+  const document = (): any => ({
+    ...createRegressionAnalysisDocument('doc'),
+    sentences: [sentence('S0'), sentence('S1')],
+    sequences: [{ id: 'S0+S1', text: '', sentenceIds: ['S0', 'S1'], syntax: [{ synId: 'seq-syn', structure: {} }],
+      semantics: [{ syntacticOrigin: 'seq-syn', semId: 'sem-a', semString: 'P', semType: 'lfgxdrt' }], synSemMapping: { 'seq-syn': ['sem-a'] } }],
+    elements: [{ kind: 'sentence', id: 'S0' }, { kind: 'sentence', id: 'S1' }, { kind: 'sequence', id: 'S0+S1' }],
+    discourseUpdates: [{ id: 'du-S0+S1', sourceElementId: 'S0+S1', sourceElementKind: 'sequence', semDiscourseMapping: { 'sem-a': ['pcdrs-a'] },
+      discourse: [{ id: 'pcdrs-a', semanticOrigin: 'sem-a', drsString: 'drs', ruleBranch: 1, collapsed: true, anaphoraMapping: { relations: [] } }] }],
+  });
+  const assignment = (doc: any, mappingId: string, consistent: boolean) => reasoningAssignmentOf(doc, bundle(mappingId), {
+    premiseSemanticIds: ['S0-s0'], hypothesisSemanticIds: ['S1-s0'], discourseUpdateId: 'du-S0+S1',
+    verdict: { consistent, informative: true, relevant: true } as any, computedAt: 'T',
+  });
+  const update = (doc: any, consistent = true): any => ({
+    id: 'ru-S0=>S1', premiseElementIds: ['S0'], hypothesisElementIds: ['S1'], sourceElementId: 'S0+S1', sourceElementKind: 'sequence',
+    logicType: 'fof', assignments: [assignment(doc, 'pcdrs-a', consistent)],
+  });
+
+  it('points an assignment at its discourse reading only when the document holds it', () => {
+    const doc = document();
+    expect(assignment(doc, 'pcdrs-a', true).discourseId).toBe('pcdrs-a');
+    const unstored = assignment(doc, 'pcdrs-gone', true);
+    expect(unstored.discourseUpdateId).toBeUndefined();
+    expect(unstored.discourseId).toBeUndefined();
+    expect(reasoningAssignmentOf(undefined, bundle('pcdrs-a'), { premiseSemanticIds: [], hypothesisSemanticIds: [], discourseUpdateId: 'du-S0+S1', computedAt: 'T' }).discourseId).toBeUndefined();
+  });
+
+  it('appends a record once and never rewrites it (chat: the records are the history)', () => {
+    const doc = document();
+    const first = writeReasoningUpdate(doc, update(doc), 'append', '2026-12-10T10:00:00Z');
+    expect(first.status).toBe('written');
+    doc.reasoningUpdates = (first as any).reasoningUpdates;
+    expect(doc.reasoningUpdates[0].createdAt).toBe('2026-12-10T10:00:00Z');
+    expect(doc.reasoningUpdates[0].verdict).toBeDefined();
+
+    const again = writeReasoningUpdate(doc, update(doc, false), 'append', '2026-12-10T11:00:00Z');
+    expect(again.status).toBe('refused');
+    expect(doc.reasoningUpdates.length).toBe(1);
+  });
+
+  it("lets a run rewrite its own record in place, and replaces an earlier run's", () => {
+    const doc = document();
+    doc.reasoningUpdates = [{ ...update(doc), id: 'ru-other' }];
+    doc.reasoningUpdates = (writeReasoningUpdate(doc, update(doc), 'replace', '2026-12-10T10:00:00Z', '2026-12-10T09:59:00Z') as any).reasoningUpdates;
+
+    expect(writeReasoningUpdate(doc, update(doc), 'replace', '2026-12-10T10:01:00Z', '2026-12-10T09:59:00Z').status).toBe('unchanged');
+
+    const polled = writeReasoningUpdate(doc, update(doc, false), 'replace', '2026-12-10T10:02:00Z', '2026-12-10T09:59:00Z') as any;
+    expect(polled.reasoningUpdates.map((record: any) => record.id)).toEqual(['ru-other', 'ru-S0=>S1']);
+    expect(polled.reasoningUpdates[1].createdAt).toBe('2026-12-10T10:00:00Z');
+    expect(polled.reasoningUpdates[1].updatedAt).toBe('2026-12-10T10:02:00Z');
+    doc.reasoningUpdates = polled.reasoningUpdates;
+
+    const rerun = writeReasoningUpdate(doc, update(doc, true), 'replace', '2026-12-10T12:00:00Z', '2026-12-10T11:59:00Z') as any;
+    expect(rerun.reasoningUpdates[1].createdAt).toBe('2026-12-10T12:00:00Z');
+  });
+
+  it('refuses a record the document invariants reject, leaving the document as it was', () => {
+    const doc = document();
+    const broken = { ...update(doc), premiseElementIds: ['S9'] };
+    expect(writeReasoningUpdate(doc, broken, 'replace', 'T').status).toBe('refused');
+    expect(doc.reasoningUpdates ?? []).toEqual([]);
+  });
+});
+

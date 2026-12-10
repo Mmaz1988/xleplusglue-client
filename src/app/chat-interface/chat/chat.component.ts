@@ -9,7 +9,6 @@ import {
   GswbDiscriminant,
   GswbRequest,
   GswbSolution,
-  ReasoningCheckSet,
   ReasoningUpdate,
   LigerStructure,
   SemanticAnalysis,
@@ -35,7 +34,6 @@ import { Observable, catchError, concatMap, defer, from, map, of, switchMap, toA
 import { isLfgxdrtPreferences } from '../../app-defaults';
 import {
   compositeAnalysisId,
-  majorityVerdict,
   anaphoraRankerSelection,
   anaphoraRankingTable,
   agreesWithPrior,
@@ -46,14 +44,14 @@ import {
   mergeSynSemMapping,
   synSemMappingOf,
   readingSelectionOf,
+  reasoningAssignmentOf,
   reasoningUpdateId,
+  writeReasoningUpdate,
   readingsSelectedAcross,
   sentenceReadingsAllowedBy,
   turnSurvivors,
   validateAnalysisDocument,
-  validateReasoningUpdate,
   majorityVoteOf,
-  reasoningVerdictOf,
   vampireFailed,
   verdictMarks,
 } from '../../analysis-model';
@@ -862,13 +860,15 @@ export class ChatComponent {
 
   /** Records this turn's reasoning in the document: one ReasoningUpdate for the (prior
    *  element, new sentence) pair, one assignment per reading sent, each pointing at its
-   *  stored discourse reading, and the selection the turn sent them by. */
+   *  stored discourse reading, and the selection the turn sent them by. Appended, never
+   *  rewritten: the document's reasoning records are the conversation's history. */
   private upsertReasoningUpdates(
     assignments: TurnAssignment[],
     verdictFor: (item: TurnAssignment, index: number) => any,
     readingSelection: ReadingSelection & { applied: boolean },
   ): void {
     const updates = new Map<string, ReasoningUpdate>();
+    const computedAt = new Date().toISOString();
 
     assignments.forEach((item, index) => {
       const { turnPair, assignment } = item;
@@ -890,46 +890,27 @@ export class ChatComponent {
           ruleString: this.pragmaticsRules(),
           readingSelection,
           assignments: [],
-          createdAt: new Date().toISOString(),
         });
       }
       const update = updates.get(updateId)!;
       if (update.assignments.some(existing => existing.id === assignmentId)) return;
 
-      const check = verdictFor(item, index);
-      update.assignments.push({
-        id: assignmentId,
+      update.assignments.push(reasoningAssignmentOf(this.chatDocument, assignment, {
         premiseSemanticIds: [turnPair.premiseContext.semanticAnalysis?.semId ?? ''],
         hypothesisSemanticIds: [turnPair.pair.currentSemantic?.semId ?? ''],
-        ruleBranchIndex: assignment.ruleBranchIndex ?? 1,
-        // Step 1 stored every reading before Vampire, so the link always resolves.
         discourseUpdateId: `du-${turnPair.sequenceId}`,
-        discourseId: assignment.mappingId,
-        contextTptp: assignment.contextTptp ?? '',
         contextSemanticId: turnPair.semanticOrigin,
-        checks: assignment.checks as ReasoningCheckSet,
-        // A degraded bundle is still usable and still gets a verdict, so the only thing
-        // that keeps it distinguishable from a cleanly resolved one is saying so here.
-        ...(assignment.degradations?.length ? { degradations: assignment.degradations } : {}),
-        verdict: check ? reasoningVerdictOf(check, new Date().toISOString()) : undefined,
-      });
+        verdict: verdictFor(item, index),
+        computedAt,
+      }));
     });
 
     updates.forEach(update => {
-      update.verdict = majorityVerdict(update.assignments);
-      update.updatedAt = new Date().toISOString();
-      const next = [
-        ...(this.chatDocument.reasoningUpdates ?? []).filter(existing => existing.id !== update.id),
-        update,
-      ];
-      try {
-        // Validated against a candidate document rather than after assignment, so a
-        // rejected update leaves the document exactly as it was.
-        validateReasoningUpdate({ ...this.chatDocument, reasoningUpdates: next }, update);
-        this.chatDocument.reasoningUpdates = next;
-      } catch (error) {
-        console.warn('[Chat] reasoning update rejected by document invariants',
-          { updateId: update.id, error });
+      const write = writeReasoningUpdate(this.chatDocument, update, 'append', computedAt);
+      if (write.status === 'written') {
+        this.chatDocument.reasoningUpdates = write.reasoningUpdates;
+      } else if (write.status === 'refused') {
+        console.warn('[Chat] reasoning update not recorded', { updateId: update.id, reason: write.reason });
       }
     });
     this.emitChatDocument();
@@ -938,7 +919,7 @@ export class ChatComponent {
       updates: [...updates.values()].map(update => ({
         id: update.id,
         logicType: update.logicType,
-        verdict: update.verdict?.label,
+        verdict: this.chatDocument.reasoningUpdates?.find(record => record.id === update.id)?.verdict?.label,
         readingSelection: describeReadingSelection(readingSelection),
         assignments: update.assignments.length,
       })),

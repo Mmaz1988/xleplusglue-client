@@ -19,6 +19,8 @@ import {
   ReasoningAssignment,
   ReasoningItemVerdict,
   ReasoningUpdate,
+  ReasoningCheckSet,
+  sameReasoningUpdate,
   ReasoningVerdict,
   check,
   SemanticAnalysis,
@@ -41,6 +43,7 @@ import {
   selectionNeedsRanking,
 } from './reading-order';
 import { pragmaticSurvivors } from './pragmatic-discriminants';
+import type { ReadingAssignment } from './reasoning/reasoning-pipeline.service';
 
 /** Resolves a thin element ref against the document's canonical sentences/sequences
  *  registries. Both SentenceAnalysis and SequenceAnalysis share the syntax/semantics/
@@ -561,6 +564,86 @@ export function attachAnaphoraRanking(
  *  check was collapsed with. Both hops are checked here, which is what keeps
  *  "reference the DiscourseUpdate, never copy the mapping" a mechanical invariant
  *  rather than a convention. */
+/** One reading's reasoning, as the document records it: the bundle sent to Vampire and its
+ *  verdict. It points at the discourse reading it was reasoned over only when `document`
+ *  holds that reading -- validation rejects a pointer to a missing one, and with it the whole
+ *  update. Chat and regression build their assignments with this (clean-up D3). */
+export function reasoningAssignmentOf(
+  document: XlePlusGlueDocument | undefined,
+  bundle: ReadingAssignment,
+  record: {
+    premiseSemanticIds: string[];
+    hypothesisSemanticIds: string[];
+    discourseUpdateId?: string;
+    contextSemanticId?: string;
+    verdict?: check;
+    computedAt: string;
+  },
+): ReasoningAssignment {
+  const linked = !!record.discourseUpdateId && (document?.discourseUpdates ?? [])
+    .some(du => du.id === record.discourseUpdateId && du.discourse.some(reading => reading.id === bundle.mappingId));
+  return {
+    id: bundle.assignmentId ?? '',
+    premiseSemanticIds: record.premiseSemanticIds,
+    hypothesisSemanticIds: record.hypothesisSemanticIds,
+    ruleBranchIndex: bundle.ruleBranchIndex ?? 1,
+    ...(linked ? { discourseUpdateId: record.discourseUpdateId, discourseId: bundle.mappingId } : {}),
+    contextTptp: bundle.contextTptp ?? '',
+    ...(record.contextSemanticId ? { contextSemanticId: record.contextSemanticId } : {}),
+    checks: bundle.checks as ReasoningCheckSet,
+    // A degraded bundle is still usable and gets a verdict; saying so here is what keeps it
+    // distinguishable from a cleanly resolved one.
+    ...(bundle.degradations?.length ? { degradations: bundle.degradations } : {}),
+    verdict: record.verdict ? reasoningVerdictOf(record.verdict, record.computedAt) : undefined,
+  };
+}
+
+export type ReasoningUpdateWrite =
+  | { status: 'written'; reasoningUpdates: ReasoningUpdate[] }
+  | { status: 'unchanged' }
+  | { status: 'refused'; reason: string };
+
+/**
+ * Writes `update` -- with its majority verdict -- into `document`'s reasoning records,
+ * returning the new list (the document itself is left as it is). `append` (chat) never
+ * rewrites a record: the list is the history. `replace` (regression) lets the running
+ * inference rewrite its item's record as its verdicts arrive; a rewrite that changes nothing
+ * is skipped. `createdAt` is the run's first write -- a record from an earlier run (created
+ * before `runStartedAt`) is replaced, not continued -- and `updatedAt` moves only with the
+ * content.
+ * A record the document invariants reject is refused, so nothing is half applied.
+ */
+export function writeReasoningUpdate(
+  document: XlePlusGlueDocument,
+  update: ReasoningUpdate,
+  mode: 'append' | 'replace',
+  now: string,
+  runStartedAt?: string,
+): ReasoningUpdateWrite {
+  const written: ReasoningUpdate = { ...update, verdict: majorityVerdict(update.assignments) };
+  const records = document.reasoningUpdates ?? [];
+  const index = records.findIndex(existing => existing.id === written.id);
+  const existing = index < 0 ? undefined : records[index];
+  if (existing && mode === 'append') {
+    return { status: 'refused', reason: `${written.id} is recorded already; it is never rewritten` };
+  }
+  if (existing && sameReasoningUpdate(existing, written)) {
+    return { status: 'unchanged' };
+  }
+  const sameRun = !!existing?.createdAt && (!runStartedAt || existing.createdAt >= runStartedAt);
+  written.createdAt = sameRun ? existing!.createdAt : now;
+  written.updatedAt = now;
+  const reasoningUpdates = index < 0
+    ? [...records, written]
+    : records.map((record, i) => i === index ? written : record);
+  try {
+    validateReasoningUpdate({ ...document, reasoningUpdates }, written);
+  } catch (error: any) {
+    return { status: 'refused', reason: error?.message ?? String(error) };
+  }
+  return { status: 'written', reasoningUpdates };
+}
+
 export function validateReasoningUpdate(document: XlePlusGlueDocument, update: ReasoningUpdate): void {
   if (!update.premiseElementIds.length || !update.hypothesisElementIds.length) {
     throw new Error(`Reasoning update ${update.id} needs at least one premise and one hypothesis element.`);

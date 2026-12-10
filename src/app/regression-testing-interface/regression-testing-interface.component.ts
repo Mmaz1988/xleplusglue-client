@@ -14,7 +14,6 @@ import {
   GswbOutput,
   GswbPreferences,
   GswbSolution,
-  ReasoningCheckSet,
   ReasoningUpdate,
   SemanticAnalysis,
   DiscourseUpdate,
@@ -41,7 +40,6 @@ import {
   check,
   DiscourseAnalysis,
   VampireSessionSummary,
-  sameReasoningUpdate,
   POST_PROCESSING_SKIPPED_NOTICE,
   hasPostProcessingRules,
   mergeGrammarAxioms,
@@ -76,12 +74,13 @@ import {
   readingSelectionOf,
   readingsAllowedByDiscriminants,
   readingsForReasoning,
+  reasoningAssignmentOf,
   reasoningUpdateId,
+  writeReasoningUpdate,
   sentenceReadingIdsOf,
   validateReasoningUpdate,
   majorityVote,
   majorityVoteOf,
-  reasoningVerdictOf,
   vampireFailed,
   proofReadingsOf,
   verdictMarks,
@@ -3039,6 +3038,7 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
     const logicType: 'fof' | 'tff' = this.runVampirePreferences.logic_type === 0 ? 'fof' : 'tff';
     this.session.lastLogicType = logicType;
     const vampireStartedAt = Date.now();
+    this.recordsRunStartedAt = new Date(vampireStartedAt).toISOString();
     const vampireRunToken = ++this.vampireRunToken;
     // The run holds the lock from here, not only once it reaches Vampire: building the TPTP
     // checks takes minutes, and a parse or session switch meanwhile left it to submit the
@@ -3854,6 +3854,10 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
   /** Stores the items' discourse updates and ranks them; a selection that needs a ranking
    *  waits for it. An answer refreshes the summary's comparison (verdicts do not change: the
    *  readings were selected before Vampire) and is saved with the session. */
+  /** When the inference run writing the reasoning records started: a record created before
+   *  it belongs to an earlier run and is replaced, not continued. */
+  private recordsRunStartedAt: string | undefined;
+
   private readonly rankingTracker = this.anaphoraRanking.tracker({
     selection: () => this.anaphoraRankers(),
     // The settings now, locked during a run: a parse decides by its own, never by the last
@@ -4404,24 +4408,15 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
       for (const assignment of pair.assignments) {
         if (!assignment.assignmentId
           || update.assignments.some(existing => existing.id === assignment.assignmentId)) continue;
-        const verdict = verdictByAssignment.get(assignment.assignmentId);
-        // The anaphora branch this assignment was reasoned over, as chat records it. Linked
-        // only when registerDiscourseUpdate actually stored that branch: validation rejects a
-        // pointer to a branch that does not exist.
-        const discourseUpdateId = update.sourceElementId ? `du-${update.sourceElementId}` : undefined;
-        const linked = !!discourseUpdateId && (this.session.analysisDocuments[pair.itemId]?.discourseUpdates ?? [])
-          .some(du => du.id === discourseUpdateId && du.discourse.some(branch => branch.id === assignment.mappingId));
-        update.assignments.push({
-          id: assignment.assignmentId,
-          premiseSemanticIds: parseReasoningAssignmentId(assignment.assignmentId).premiseSemanticIds,
-          hypothesisSemanticIds: parseReasoningAssignmentId(assignment.assignmentId).hypothesisSemanticIds,
-          ruleBranchIndex: assignment.ruleBranchIndex,
-          ...(linked ? { discourseUpdateId, discourseId: assignment.mappingId } : {}),
-          contextTptp: assignment.contextTptp,
-          checks: assignment.checks as ReasoningCheckSet,
-          ...(assignment.degradations?.length ? { degradations: assignment.degradations } : {}),
-          verdict: verdict ? reasoningVerdictOf(verdict, computedAt) : undefined,
-        });
+        // Linked to its discourse reading only when the item's document holds it.
+        const ids = parseReasoningAssignmentId(assignment.assignmentId);
+        update.assignments.push(reasoningAssignmentOf(this.session.analysisDocuments[pair.itemId], assignment, {
+          premiseSemanticIds: ids.premiseSemanticIds,
+          hypothesisSemanticIds: ids.hypothesisSemanticIds,
+          discourseUpdateId: update.sourceElementId ? `du-${update.sourceElementId}` : undefined,
+          verdict: verdictByAssignment.get(assignment.assignmentId),
+          computedAt,
+        }));
       }
     }
 
@@ -4429,7 +4424,6 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
     // update, so no partitioning is needed here.
     let unchanged = 0;
     updates.forEach(update => {
-      update.verdict = majorityVerdict(update.assignments);
       const documentId = String(update.itemId ?? '');
       const document = this.session.analysisDocuments[documentId];
       if (!document) {
@@ -4437,39 +4431,19 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
           { updateId: update.id, itemId: documentId });
         return;
       }
-
-      // This runs on every 15s results poll and rebuilds each update from scratch, so most
-      // rebuilds are byte-identical to what is already stored. Leaving them alone matters:
-      // the autosave diffs by section path and `analysis.documents` is one path, so a
-      // rewrite re-uploads every item's document -- 4.9 MB on a 6-item ambiguous session,
-      // once per poll, for nothing. Re-stamped timestamps alone were enough to force that,
-      // which is why they are decided HERE rather than at construction.
-      const existing = (document.reasoningUpdates ?? []).find(entry => entry.id === update.id);
-      if (existing && sameReasoningUpdate(existing, update)) {
+      // Every 15s poll rebuilds the run's records, mostly unchanged: those are left alone, as
+      // the autosave would otherwise re-upload every item's document each poll.
+      const write = writeReasoningUpdate(document, update, 'replace', computedAt, this.recordsRunStartedAt);
+      if (write.status === 'unchanged') {
         unchanged++;
-        return;
-      }
-      // `createdAt` means created: it survives every later rebuild. `updatedAt` moves only
-      // when the content actually did, which is what makes it worth storing at all.
-      update.createdAt = existing?.createdAt ?? computedAt;
-      update.updatedAt = computedAt;
-
-      const next = [
-        ...(document.reasoningUpdates ?? []).filter(existing => existing.id !== update.id),
-        update,
-      ];
-      try {
-        // Validated against a candidate document, so a rejected update leaves the stored
-        // one exactly as it was rather than half-applied.
-        const candidate = { ...document, reasoningUpdates: next };
-        validateReasoningUpdate(candidate, update);
+      } else if (write.status === 'written') {
         this.session.analysisDocuments = {
           ...this.session.analysisDocuments,
-          [documentId]: { ...candidate, updatedAt: computedAt },
+          [documentId]: { ...document, reasoningUpdates: write.reasoningUpdates, updatedAt: computedAt },
         };
-      } catch (error) {
+      } else {
         console.warn('[Regression] reasoning update rejected by document invariants',
-          { updateId: update.id, itemId: documentId, error });
+          { updateId: update.id, itemId: documentId, reason: write.reason });
       }
     });
 
