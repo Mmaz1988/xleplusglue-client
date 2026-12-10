@@ -1903,6 +1903,15 @@ export interface GrammarList {
   grammarList: string[];
 }
 
+/** A node of LiGER's /list_grammars1 listing, as LiGER sends it: Jackson names its
+ *  `isDirectory()` getter `directory`. Mapped to FileTree by LigerFileSource. */
+export interface LigerFileNode {
+  name: string;
+  path: string;
+  directory: boolean;
+  children?: LigerFileNode[];
+}
+
 export interface FileTree {
   name: string;        // The name of the file or directory
   path: string;        // The full path of the file or directory

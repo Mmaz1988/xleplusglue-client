@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { DataService } from '../data.service';
-import { FileTree, LigerConfigTree, LigerRuleSet } from '../models/models';
+import { FileTree, LigerConfigTree, LigerFileNode, LigerRuleSet } from '../models/models';
 
 /** Where the workspace's files come from: the seam between the workspace and LiGER's REST
  *  endpoints. It mirrors the grammar explorer's GrammarSource {listFiles, readFile}, so an
@@ -38,11 +38,13 @@ export class LigerFileSource {
   }
 }
 
-function toFileTree(nodes: any[]): FileTree[] {
+/** LiGER's file listing as the client's FileTree. The one place it is translated: the grammar,
+ *  file and workspace loaders all browse through LigerFileSource. */
+export function toFileTree(nodes: LigerFileNode[]): FileTree[] {
   return nodes.map(node => ({
     name: node.name,
     path: node.path,
-    isDirectory: node.isDirectory || node.directory,
+    isDirectory: node.directory,
     children: toFileTree(node.children ?? []),
   }));
 }

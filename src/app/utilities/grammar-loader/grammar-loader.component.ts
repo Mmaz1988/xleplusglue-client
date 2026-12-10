@@ -325,29 +325,9 @@ export class GrammarLoaderComponent implements OnInit,AfterViewInit, OnChanges, 
   }
 
   getGrammars(directory: string) {
-    console.log("Fetching grammars via POST request");
-
-    this.dataService.getFileTree({ grammar : directory }).subscribe(
-      data => {
-        console.log(data)
-        if (data.hasOwnProperty("children")) {
-          console.log("Grammar file tree:", data.children);
-          this.grammarFileTree = this.buildFileTree(data.children); // Pass only children
-        }
-      },
-      error => {
-        console.error("Failed to fetch grammars:", error);
-      }
-    );
-  }
-
-
-  buildFileTree(nodes: any[]): FileTree[] {
-    return nodes.map(node => ({
-      name: node.name,
-      path: node.path,
-      isDirectory: node.isDirectory || node.directory,  // Map correctly to isDirectory
-      children: node.children && node.children.length > 0 ? this.buildFileTree(node.children) : []
-    }));
+    this.ligerFiles.browse(directory).subscribe({
+      next: tree => this.grammarFileTree = tree,
+      error: error => console.error("Failed to list the grammar directory:", error),
+    });
   }
 }

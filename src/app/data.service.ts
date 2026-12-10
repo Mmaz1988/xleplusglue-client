@@ -66,7 +66,7 @@ import {
   RegressionSessionDocument,
   XlePlusGlueDocument,
   LigerUdModelList
-} from './models/models';
+, LigerFileNode } from './models/models';
 import { SyntaxSourceService } from './syntax-source/syntax-source.service';
 
 @Injectable({
@@ -218,8 +218,8 @@ export class DataService {
   }
    */
 
-  getFileTree(pathString): Observable<any> {
-    return this.http.post<PathString>(`${this.ligerpage}/list_grammars1`, pathString);
+  getFileTree(pathString): Observable<LigerFileNode> {
+    return this.http.post<LigerFileNode>(`${this.ligerpage}/list_grammars1`, pathString);
   }
 
 
