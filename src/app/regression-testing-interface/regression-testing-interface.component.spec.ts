@@ -1683,7 +1683,8 @@ describe('RegressionTestingInterfaceComponent', () => {
       }];
       component.session.analysisDocuments = { n0: document };
       // Ranked only with LM in the run's "Used readings".
-      (component as any).runReadingSelection = { criteria: ['surface', 'lm'], filters: [], k: 1 };
+      component.vampirePreferences.vampirePreferences = { ...component.vampirePreferences.vampirePreferences,
+        reading_selection: { criteria: ['surface', 'lm'], filters: [], k: 1 } };
       const build: any = { itemId: 'n0', updateId: 'ru-n0', premiseSentenceIds: ['S0'], hypothesisSentenceIds: ['S1'] };
       const relations = [{ pronounReferentId: 's1:4', pronounDisplay: 'x4', antecedent: 'x1' }];
 
@@ -1910,7 +1911,8 @@ describe('RegressionTestingInterfaceComponent', () => {
       }];
       component.session.analysisDocuments = { n0: document };
       // Ranked only with LM in the run's "Used readings".
-      (component as any).runReadingSelection = { criteria: ['surface', 'lm'], filters: [], k: 1 };
+      component.vampirePreferences.vampirePreferences = { ...component.vampirePreferences.vampirePreferences,
+        reading_selection: { criteria: ['surface', 'lm'], filters: [], k: 1 } };
       const build: any = { itemId: 'n0', updateId: 'ru-n0', premiseSentenceIds: ['S0'], hypothesisSentenceIds: ['S1'] };
       (component as any).registerDiscourseUpdate(document, build, [{
         mapping: { id: 'pcdrs-a', semantic: 'drs', anaphoraRelations: [{ pronounReferentId: 's1:4', pronounDisplay: 'x4', antecedent: 'x1' }] },
@@ -1950,13 +1952,15 @@ describe('RegressionTestingInterfaceComponent', () => {
           anaphoraMapping: { relations: [{ pronounReferentId: 's1:4', pronounDisplay: 'x4', antecedent: 'x1' }] } }],
       }];
       component.session.analysisDocuments = { n0: document };
-      component['regressionTestItems'] = [{ id: 'n0', premises: ['S0'], conclusion: ['S1'] }];
+      // The testsuite has changed since the run prepared n0: its record follows what the run
+      // prepared, never the item as it is now.
+      component['regressionTestItems'] = [{ id: 'n0', premises: ['S7'], conclusion: ['S8'] }];
       const checks = { info_pos_check: { tptp: 'a' }, info_neg_check: { tptp: 'b' }, cons_pos_check: { tptp: 'c' }, cons_neg_check: { tptp: 'd' } };
       const assignmentId = (mappingId: string) => reasoningAssignmentId({
         updateId: 'ru-n0', premiseSemanticIds: ['S0-s0'], hypothesisSemanticIds: ['S1-s0'], ruleBranchIndex: 1, anaphoraBranchId: mappingId,
       });
       (component as any).preparedNliPairs = [{
-        itemId: 'n0', scopeId: 'pxq', failures: [], degradations: [],
+        itemId: 'n0', premiseSentenceIds: ['S0'], hypothesisSentenceIds: ['S1'], scopeId: 'pxq', failures: [], degradations: [],
         assignments: [
           { assignmentId: assignmentId('pcdrs-a'), mappingId: 'pcdrs-a', ruleBranchIndex: 1, checks, contextTptp: '' },
           { assignmentId: assignmentId('pcdrs-unstored'), mappingId: 'pcdrs-unstored', ruleBranchIndex: 1, checks, contextTptp: '' },
@@ -1981,6 +1985,41 @@ describe('RegressionTestingInterfaceComponent', () => {
       expect(assignments[1].discourseId).toBeUndefined();
       const { labels } = discourseBranchesForDisplay(component.session.analysisDocuments['n0']);
       expect(labels[0]).toMatch(/ · sent$/);
+      expect(component.session.analysisDocuments['n0'].reasoningUpdates![0].premiseElementIds).toEqual(['S0']);
+      expect(component.session.analysisDocuments['n0'].reasoningUpdates![0].hypothesisElementIds).toEqual(['S1']);
+
+      // A ranking that arrives later only refreshes the view: the run's record stays as written,
+      // even though the results now say otherwise.
+      const written = JSON.stringify(component.session.analysisDocuments['n0'].reasoningUpdates);
+      component.session.lastVampireResults = {
+        n0: [{ assignment_id: assignmentId('pcdrs-a'), consistent: false, informative: false, relevant: true }],
+      } as any;
+      (component as any).refreshInferenceFromDocuments();
+      expect(JSON.stringify(component.session.analysisDocuments['n0'].reasoningUpdates)).toBe(written);
+    });
+
+    it("decides at parse time by the current settings whether to rank, not by the last run's selection", () => {
+      const dataService: any = TestBed.inject(DataService);
+      dataService.lmRankAnaphora = jasmine.createSpy('lmRankAnaphora').and.returnValue(new Subject<any>());
+      const document: any = createRegressionAnalysisDocument('doc');
+      document.sequences = [{
+        id: 'S0+S1', text: '', sentenceIds: ['S0', 'S1'],
+        syntax: [{ synId: 'syn-a', structure: { id: 'seq' } }],
+        semantics: [{ syntacticOrigin: 'syn-a', semId: 'sem-a', semString: 'P', semType: 'lfgxdrt', graph: { id: 'drs' } }],
+        synSemMapping: { 'syn-a': ['sem-a'] },
+      }];
+      component.session.analysisDocuments = { n0: document };
+      (component as any).runReadingSelection = { criteria: ['surface', 'lm'], filters: [], k: 1 };
+      component.vampirePreferences.vampirePreferences = { ...component.vampirePreferences.vampirePreferences,
+        reading_selection: { criteria: ['surface'], filters: [], k: null } };
+      const build: any = { itemId: 'n0', updateId: 'ru-n0', premiseSentenceIds: ['S0'], hypothesisSentenceIds: ['S1'] };
+
+      (component as any).registerDiscourseUpdate(document, build, [{
+        mapping: { id: 'pcdrs-a', semantic: 'drs', anaphoraRelations: [{ pronounReferentId: 's1:4', pronounDisplay: 'x4', antecedent: 'x1' }] },
+        ruleBranchIndex: 1, semanticOrigin: 'sem-a',
+      }], []);
+
+      expect(dataService.lmRankAnaphora).not.toHaveBeenCalled();
     });
 
     it('writes nothing, and fails the item, when there is no registered sequence or no reading', () => {

@@ -142,7 +142,14 @@ interface NliChainBranch {
   premiseSequence?: { merged: GswbSolution; structure: LigerStructure };
 }
 
-type PreparedNliPair = PreparedReasoningPair<ReadingAssignment> & { itemId: string };
+/** An item's prepared checks, with the item's sentences as this run prepared them: its
+ *  reasoning record is written from these, never from the testsuite as it is when Vampire
+ *  answers. */
+type PreparedNliPair = PreparedReasoningPair<ReadingAssignment> & {
+  itemId: string;
+  premiseSentenceIds: string[];
+  hypothesisSentenceIds: string[];
+};
 
 type ParsedRegressionRunSnapshot = {
   regressionTestItems: any[];
@@ -3508,6 +3515,8 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
           toArray(),
           map(pairs => ({
             itemId: build.itemId,
+            premiseSentenceIds: [...build.premiseSentenceIds],
+            hypothesisSentenceIds: [...build.hypothesisSentenceIds],
             scopeId: build.updateId,
             assignments: pairs.flatMap(pair => pair.assignments),
             failures: [...(update.failures ?? []), ...pairs.flatMap(pair => pair.failures)],
@@ -3523,6 +3532,7 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
         console.warn('[Regression] NLI item could not be prepared', { itemId: build.itemId, error });
         return of({
           itemId: build.itemId, scopeId: build.updateId,
+          premiseSentenceIds: [...build.premiseSentenceIds], hypothesisSentenceIds: [...build.hypothesisSentenceIds],
           assignments: [], failures: [reason], degradations: [],
         } as PreparedNliPair);
       })
@@ -3846,8 +3856,9 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
    *  readings were selected before Vampire) and is saved with the session. */
   private readonly rankingTracker = this.anaphoraRanking.tracker({
     selection: () => this.anaphoraRankers(),
-    usesRanking: update => selectionUsesRanking(
-      normalizedReadingSelection(update.readingSelection ?? this.runReadingSelection ?? this.readingSelection())),
+    // The settings now, locked during a run: a parse decides by its own, never by the last
+    // inference run's selection.
+    usesRanking: update => selectionUsesRanking(normalizedReadingSelection(update.readingSelection ?? this.readingSelection())),
     answered: ({ update }) => {
       if (!update) return;
       this.refreshInferenceFromDocuments();
@@ -4282,7 +4293,8 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
           return;
         }
 
-        this.renderVampireResults(session?.results ?? {}, summary, finalSnapshot, this.vampirePreserveExistingResults);
+        // Guarded by the run token above: only this run's poll writes its items' records.
+        this.renderVampireResults(session?.results ?? {}, summary, finalSnapshot, this.vampirePreserveExistingResults, true);
 
         const progressDescription = finalSnapshot
           ? this.buildVampireCompletionDescription(summary)
@@ -4351,27 +4363,26 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
       if (item?.assignment_id) verdictByAssignment.set(item.assignment_id, item);
     }));
 
-    const itemsById = new Map(this.regressionTestItems.map(item => [String(item?.id ?? ''), item]));
     const updates = new Map<string, ReasoningUpdate>();
     const computedAt = new Date().toISOString();
 
     for (const pair of this.preparedNliPairs) {
-      const item = itemsById.get(pair.itemId);
-      if (!item) continue;
-      const updateId = reasoningUpdateId(item.premises ?? [], item.conclusion ?? [], pair.itemId);
+      const premises = pair.premiseSentenceIds;
+      const conclusion = pair.hypothesisSentenceIds;
+      const updateId = reasoningUpdateId(premises, conclusion, pair.itemId);
 
       if (!updates.has(updateId)) {
         // Only set when registerSequence actually registered it -- an item whose
         // sequence build failed outright (caught in reasonOverItem's own catchError) never
         // reaches that call, and validateReasoningUpdate throws on a sourceElementId that
         // does not resolve, which would drop this update's failure message too.
-        const sequenceId = compositeAnalysisId([...(item.premises ?? []), ...(item.conclusion ?? [])]);
+        const sequenceId = compositeAnalysisId([...premises, ...conclusion]);
         const sequenceRegistered = (this.session.analysisDocuments[pair.itemId]?.sequences ?? [])
           .some(sequence => sequence.id === sequenceId);
         updates.set(updateId, {
           id: updateId,
-          premiseElementIds: [...(item.premises ?? [])],
-          hypothesisElementIds: [...(item.conclusion ?? [])],
+          premiseElementIds: [...premises],
+          hypothesisElementIds: [...conclusion],
           ...(sequenceRegistered ? { sourceElementId: sequenceId, sourceElementKind: 'sequence' as const } : {}),
           itemId: pair.itemId,
           logicType: this.session.lastLogicType === 'tff' ? 'tff' : 'fof',
@@ -4484,7 +4495,11 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
     return !ids.some(id => known.has(id));
   }
 
-  private renderVampireResults(results: Record<string, check[]>, _summary: VampireSessionSummary, finalSnapshot: boolean, preserveExisting = false): void {
+  /** Shows Vampire's results. Only the running inference's poll passes `writeRecords`: the
+   *  items' reasoning records are written by their run alone; a restored session or a ranking
+   *  that arrives later only refreshes the view from the stored records. */
+  private renderVampireResults(results: Record<string, check[]>, _summary: VampireSessionSummary, finalSnapshot: boolean,
+                               preserveExisting = false, writeRecords = false): void {
     const mergedResults: Record<string, check[]> = preserveExisting && this.session.lastVampireResults
       ? { ...this.session.lastVampireResults, ...results }
       : { ...results };
@@ -4507,7 +4522,7 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
 
     // Written before the loop below reads it: the loop prefers the document's verdict for
     // any item that has one, so the document is the record and `inferenceResults` the view.
-    this.upsertReasoningUpdates(mergedResults);
+    if (writeRecords) this.upsertReasoningUpdates(mergedResults);
     // Each item's verdict is read from its own document and the per-item results merged
     // into one map, which is what the confusion matrix and the report below consume. The
     // aggregation is the only place the per-item split has to be undone.
