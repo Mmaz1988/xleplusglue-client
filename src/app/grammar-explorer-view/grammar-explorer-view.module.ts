@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { GrammarModule } from 'xle-grammar-explorer';
+import { FileTreeModule } from '../utilities/file-tree/file-tree.module';
 
 import { GrammarExplorerViewComponent } from './grammar-explorer-view.component';
 
@@ -16,6 +17,7 @@ import { GrammarExplorerViewComponent } from './grammar-explorer-view.component'
     CommonModule,
     FormsModule,
     GrammarModule,
+    FileTreeModule,
     RouterModule.forChild([{ path: '', component: GrammarExplorerViewComponent }]),
   ],
 })

@@ -63,19 +63,19 @@ describe('GrammarExplorerViewComponent', () => {
     expect(view.pickerOpen).toBeFalse();
   });
 
-  it('shows the store\'s grammars by folder and opens the one picked, once', async () => {
+  it('shows the store\'s grammars in the app\'s file tree and opens the one picked, once', async () => {
     const element = await create(ONE_STORE);
     view.togglePicker();
     fixture.detectChanges();
-    const folders = Array.from(element.querySelectorAll('.picker > ul > li > .folder')).map(f => f.textContent?.trim());
-    expect(folders).toEqual(['▸demo/', '▾dev/']);  // the shown grammar's folders are open
+    const tree = fixture.debugElement.query((d) => d.name === 'app-file-tree');
+    const nodes = (tree.properties['fileTree'] as { name: string }[]).map(n => n.name);
+    expect(nodes).toEqual(['demo', 'dev']);
 
-    view.toggleFolder('demo');
-    view.toggleFolder('demo/fracas');
+    // A click selects; Open (or a double click) opens.
+    tree.triggerEventHandler('nodeSelected', FRACAS);
     fixture.detectChanges();
-    const file = Array.from(element.querySelectorAll<HTMLElement>('.picker .file'))
-      .find(f => f.textContent?.trim() === 'main_fracas_grammar.lfg.glue')!;
-    file.click();
+    expect(FakeExplorerComponent.created).toBe(1);
+    element.querySelector<HTMLButtonElement>('.picker button.open')!.click();
     fixture.detectChanges();
 
     expect(view.pickerOpen).toBeFalse();
@@ -83,6 +83,12 @@ describe('GrammarExplorerViewComponent', () => {
     expect(FakeExplorerComponent.created).toBe(2);
     fixture.detectChanges();
     expect(FakeExplorerComponent.created).toBe(2);
+
+    view.togglePicker();
+    fixture.detectChanges();
+    fixture.debugElement.query((d) => d.name === 'app-file-tree').triggerEventHandler('nodeDoubleClicked', DEFAULT);
+    fixture.detectChanges();
+    expect(explorers()[0].componentInstance.directory).toBe(`store:grammars/${DEFAULT}`);
   });
 
   it('opens the grammar picked last in this store', async () => {

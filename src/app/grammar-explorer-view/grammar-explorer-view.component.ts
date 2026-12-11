@@ -52,8 +52,8 @@ export class GrammarExplorerViewComponent implements OnInit {
   grammar = '';
   tree: FileTree[] = [];
   pickerOpen = false;
-  /** Folders open in the picker. */
-  expanded = new Set<string>();
+  /** The grammar clicked in the picker, opened with Open (or a double click). */
+  selected = '';
   /** Bumped to rebuild the explorer on the same grammar. */
   generation = 0;
   loading = true;
@@ -71,7 +71,6 @@ export class GrammarExplorerViewComponent implements OnInit {
     await this.refreshTree();
     this.grammar = this.initialGrammar();
     this.pickerOpen = !this.grammar && this.tree.length > 0;
-    this.expandTo(this.grammar);
   }
 
   /** One element per explorer to build: a new key rebuilds it. */
@@ -122,12 +121,14 @@ export class GrammarExplorerViewComponent implements OnInit {
     await this.refreshTree();
     this.grammar = this.initialGrammar();
     this.pickerOpen = !this.grammar && this.tree.length > 0;
-    this.expandTo(this.grammar);
+    this.selected = '';
     this.generation++;
   }
 
   chooseGrammar(path: string): void {
+    if (!path) return;
     this.grammar = path;
+    this.selected = '';
     this.pickerOpen = false;
     this.remember(path);
     this.generation++;
@@ -135,10 +136,6 @@ export class GrammarExplorerViewComponent implements OnInit {
 
   togglePicker(): void {
     this.pickerOpen = !this.pickerOpen;
-  }
-
-  toggleFolder(path: string): void {
-    if (!this.expanded.delete(path)) this.expanded.add(path);
   }
 
   async reload(): Promise<void> {
@@ -161,11 +158,6 @@ export class GrammarExplorerViewComponent implements OnInit {
 
   private inTree(path: string, nodes: FileTree[] = this.tree): boolean {
     return nodes.some(n => n.isDirectory ? this.inTree(path, n.children) : n.path === path);
-  }
-
-  private expandTo(path: string): void {
-    const parts = path.split('/');
-    for (let i = 1; i < parts.length; i++) this.expanded.add(parts.slice(0, i).join('/'));
   }
 
   private lastGrammars(): Record<string, string> {

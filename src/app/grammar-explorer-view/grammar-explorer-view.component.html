@@ -31,28 +31,14 @@
   The store <strong>{{ store }}</strong> holds no grammar (no <code>.lfg.glue</code>, and no <code>.lfg</code> without one).
 </p>
 
-<!-- The store's grammars by folder, as the grammar loader's Store source shows them. -->
+<!-- The store's grammars by folder, in the app's file tree, as the grammar loader's Store
+     source shows them: click selects, double-click or Open opens. -->
 <div class="picker" *ngIf="pickerOpen">
-  <p class="picker-hint">Choose a grammar: the explorer opens its folder.</p>
-  <ng-container *ngTemplateOutlet="level; context: { $implicit: tree }"></ng-container>
+  <app-file-tree [fileTree]="tree" width="100%"
+                 (nodeSelected)="selected = $event"
+                 (nodeDoubleClicked)="chooseGrammar($event)"></app-file-tree>
+  <button type="button" class="open" (click)="chooseGrammar(selected)" [disabled]="!selected">Open</button>
 </div>
-<ng-template #level let-nodes>
-  <ul>
-    <li *ngFor="let node of nodes">
-      <ng-container *ngIf="node.isDirectory; else file">
-        <span class="folder" (click)="toggleFolder(node.path)">
-          <span class="twisty">{{ expanded.has(node.path) ? '▾' : '▸' }}</span>{{ node.name }}/
-        </span>
-        <ng-container *ngIf="expanded.has(node.path)">
-          <ng-container *ngTemplateOutlet="level; context: { $implicit: node.children }"></ng-container>
-        </ng-container>
-      </ng-container>
-      <ng-template #file>
-        <span class="file" [class.current]="node.path === grammar" (click)="chooseGrammar(node.path)">{{ node.name }}</span>
-      </ng-template>
-    </li>
-  </ul>
-</ng-template>
 
 <div class="explorer-host" *ngFor="let key of explorerKeys">
   <app-grammar-explorer [directory]="workspace"></app-grammar-explorer>

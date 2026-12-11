@@ -19,18 +19,14 @@
 .store-bar button.on { background: #007b8a; border-color: #007b8a; }
 
 .picker {
-  flex: none; max-height: 45vh; overflow: auto; margin: 6px 14px; padding: 6px 10px;
-  border: var(--box-border-width) solid var(--box-border-color); border-radius: var(--text-box-radius);
+  flex: none; max-height: 45vh; overflow: auto; margin: 6px 14px;
   font-family: 'Open Sans', sans-serif; font-size: 13px;
 }
-.picker-hint { margin: 0 0 4px; color: #7c8ba1; font-size: 12px; }
-.picker ul { list-style: none; margin: 0; padding-left: 16px; }
-.picker > ul { padding-left: 0; }
-.picker .folder, .picker .file { cursor: pointer; line-height: 22px; }
-.picker .twisty { display: inline-block; width: 14px; color: #7c8ba1; }
-.picker .file { padding-left: 14px; font-family: monospace; }
-.picker .file:hover, .picker .folder:hover { color: #007b8a; }
-.picker .file.current { font-weight: bold; color: #007b8a; }
+.picker button.open {
+  font: inherit; color: #fff; margin: 4px 0; border: 1px solid var(--box-border-color);
+  background: var(--box-border-color); border-radius: 25px; padding: 2px 14px; cursor: pointer;
+}
+.picker button.open:disabled { opacity: 0.6; cursor: not-allowed; }
 
 .message { margin: 10px 14px; font-size: 13px; }
 .message.error { color: #b3261e; }
