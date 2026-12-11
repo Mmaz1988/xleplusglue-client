@@ -1,0 +1,28 @@
+<div class="store-bar">
+  <span class="title">Grammar explorer</span>
+  <label *ngIf="stores.length > 1">
+    Store
+    <select [ngModel]="store" (ngModelChange)="chooseStore($event)">
+      <option *ngFor="let s of stores" [value]="s.store">{{ s.store }}</option>
+    </select>
+  </label>
+  <span class="store" *ngIf="stores.length === 1">Store <strong>{{ store }}</strong></span>
+  <span class="revision" *ngIf="revision !== undefined" title="The store's revision when it was opened here">r{{ revision }}</span>
+  <button type="button" (click)="reload()" [disabled]="loading"
+          title="Read the store again (after tools/grammar_sync.py pushed disk edits up)">Reload</button>
+  <span class="hint">
+    Saves go to the Redis store. <code>{{ syncCommand }}</code> brings them to <code>grammars/</code> and disk edits up.
+  </span>
+</div>
+
+<p class="message error" *ngIf="error">{{ error }}</p>
+<p class="message" *ngIf="!error && !loading && !stores.length">
+  The grammar store is empty. Fill it from the checkout with <code>{{ syncCommand }}</code>.
+</p>
+<p class="message" *ngIf="selectedSummary && selectedSummary.fileCount === 0">
+  The store <strong>{{ store }}</strong> holds no files. Fill it with <code>{{ syncCommand }}</code>.
+</p>
+
+<div class="explorer-host" *ngFor="let key of explorerKeys">
+  <app-grammar-explorer [directory]="store"></app-grammar-explorer>
+</div>

@@ -1,0 +1,19 @@
+:host { display: flex; flex-direction: column; height: 100vh; min-height: 0; }
+
+.store-bar {
+  display: flex; align-items: center; gap: 12px; flex: none;
+  padding: 6px 14px 6px 60px; border-bottom: 1px solid #d8dee8; background: #fbfcfe;
+  font-size: 12px; color: #243247;
+}
+.store-bar .title { font-weight: 600; font-size: 13px; }
+.store-bar select { font: inherit; padding: 2px 4px; }
+.store-bar button { font: inherit; border: 1px solid #d8dee8; background: #fff; border-radius: 3px; padding: 3px 8px; cursor: pointer; }
+.store-bar .revision { color: #7c8ba1; font-family: monospace; }
+.store-bar .hint { color: #7c8ba1; margin-left: auto; }
+.store-bar code, .message code { font-size: 11px; background: #eef1f5; padding: 1px 4px; border-radius: 3px; }
+
+.message { margin: 10px 14px; font-size: 13px; }
+.message.error { color: #b3261e; }
+
+.explorer-host { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.explorer-host app-grammar-explorer { flex: 1; min-height: 0; }

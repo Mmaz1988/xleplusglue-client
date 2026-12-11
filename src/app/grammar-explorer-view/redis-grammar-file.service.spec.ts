@@ -1,0 +1,116 @@
+import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+
+import { RedisGrammarFileService } from './redis-grammar-file.service';
+
+const STORE = 'http://localhost:8083/grammar_store/grammars';
+
+/** Lets a promise's pending HTTP request reach the testing controller. */
+const tick = () => new Promise<void>((resolve) => setTimeout(resolve));
+
+describe('RedisGrammarFileService', () => {
+  let service: RedisGrammarFileService;
+  let http: HttpTestingController;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      imports: [HttpClientTestingModule],
+      providers: [RedisGrammarFileService],
+    });
+    service = TestBed.inject(RedisGrammarFileService);
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => http.verify());
+
+  async function open(): Promise<void> {
+    const opening = service.useWorkspace('grammars');
+    http.expectOne(`${STORE}/manifest`).flush({
+      store: 'grammars', revision: 7, files: {
+        'g/main.lfg.glue': { sha256: 'm1', kind: 'text', revision: 3 },
+        'g/lex.lfg': { sha256: 'l1', kind: 'text', revision: 5 },
+        'g/liger/g.liger.yaml': { sha256: 'y1', kind: 'text', revision: 1 },
+        'g/tok.fst': { sha256: 'b1', kind: 'binary', revision: 1 },
+        'g/old.lfg': { deleted: true, revision: 6 },
+      },
+    });
+    await opening;
+  }
+
+  it('lists only the live text files the explorer indexes', async () => {
+    await open();
+    expect(await service.listFiles()).toEqual(['g/lex.lfg', 'g/main.lfg.glue']);
+    expect(service.manifest?.revision).toBe(7);
+  });
+
+  it('reads the whole grammar at once and saves on the sha it read', async () => {
+    await open();
+    const reading = service.readFile('g/lex.lfg');
+    const read = http.expectOne(`${STORE}/read`);
+    expect(JSON.parse(read.request.body).paths.sort()).toEqual(['g/lex.lfg', 'g/main.lfg.glue']);
+    read.flush({ files: {
+      'g/lex.lfg': { text: 'LEX', sha256: 'l1' },
+      'g/main.lfg.glue': { text: 'MAIN', sha256: 'm1' },
+    } });
+    expect(await reading).toBe('LEX');
+    expect(await service.readFile('g/main.lfg.glue')).toBe('MAIN');  // cached: no request
+
+    const saving = service.writeFile('g/lex.lfg', 'LEX2');
+    await tick();
+    const write = http.expectOne(`${STORE}/file`);
+    expect(JSON.parse(write.request.body)).toEqual(
+      jasmine.objectContaining({ path: 'g/lex.lfg', text: 'LEX2', baseSha256: 'l1' }));
+    write.flush({ path: 'g/lex.lfg', sha256: 'l2', revision: 8, changed: true });
+    await saving;
+
+    // The next save is based on what this one wrote.
+    const again = service.writeFile('g/lex.lfg', 'LEX3');
+    await tick();
+    const second = http.expectOne(`${STORE}/file`);
+    expect(JSON.parse(second.request.body).baseSha256).toBe('l2');
+    second.flush({ path: 'g/lex.lfg', sha256: 'l3', revision: 9, changed: true });
+    await again;
+  });
+
+  it('turns a refused save into a message that says what to do', async () => {
+    await open();
+    const saving = service.writeFile('g/lex.lfg', 'mine');
+    await tick();
+    http.expectOne(`${STORE}/file`).flush(
+      { detail: { message: 'changed', currentSha256: 'other' } },
+      { status: 409, statusText: 'Conflict' });
+    await expectAsync(saving).toBeRejectedWithError(/changed in the grammar store since it was opened here/);
+  });
+
+  it('rereads past the cache and takes the new sha as the base', async () => {
+    await open();
+    const rereading = service.reread('g/lex.lfg');
+    await tick();
+    http.expectOne(`${STORE}/read`).flush({ files: { 'g/lex.lfg': { text: 'THEIRS', sha256: 'l9' } } });
+    expect(await rereading).toBe('THEIRS');
+    const saving = service.writeFile('g/lex.lfg', 'MINE');
+    await tick();
+    const write = http.expectOne(`${STORE}/file`);
+    expect(JSON.parse(write.request.body).baseSha256).toBe('l9');
+    write.flush({ path: 'g/lex.lfg', sha256: 'l10', revision: 10, changed: true });
+    await saving;
+  });
+
+  it('creates a file only where none exists', async () => {
+    await open();
+    const creating = service.createFile('g/new.lfg', 'NEW');
+    await tick();
+    const write = http.expectOne(`${STORE}/file`);
+    expect(JSON.parse(write.request.body).baseSha256).toBeNull();
+    write.flush({ path: 'g/new.lfg', sha256: 'n1', revision: 8, changed: true });
+    await creating;
+    expect(await service.listFiles()).toContain('g/new.lfg');
+  });
+
+  it('reports an unreachable API as unavailable', async () => {
+    const probing = service.probe();
+    http.expectOne('http://localhost:8083/grammar_stores').error(new ProgressEvent('error'));
+    expect(await probing).toBeFalse();
+    expect(service.available).toBeFalse();
+  });
+});

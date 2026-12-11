@@ -23,7 +23,9 @@ const routes: Routes = [
   {path: 'home', component: HomeComponent },
   {path: 'glue', component: GswbVisContainerComponent},
   {path: 'liger', component: LigerVisContainerComponent},
-  {path: 'graph-inspector', component: GraphInspectorComponent}
+  {path: 'graph-inspector', component: GraphInspectorComponent},
+  {path: 'grammar-explorer',
+   loadChildren: () => import('./grammar-explorer-view/grammar-explorer-view.module').then(m => m.GrammarExplorerViewModule)}
   // Add more routes as needed
 ];
 

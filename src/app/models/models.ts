@@ -154,6 +154,56 @@ export interface LigerConfigTree {
 
 export type LigerConfigField = 'semantics' | 'pragmatics' | 'lexica' | 'axioms';
 
+/** A Redis grammar store's file, as its manifest lists it (xleplusglue Redis/grammar_store.py).
+ *  A deleted file stays listed as a tombstone, `deleted: true`, without sha256. */
+export interface GrammarStoreEntry {
+  sha256?: string;
+  kind?: 'text' | 'binary';
+  size?: number;
+  revision: number;
+  updatedAt: string;
+  updatedBy: string;
+  deleted?: boolean;
+}
+
+export interface GrammarStoreManifest {
+  store: string;
+  revision: number;
+  files: Record<string, GrammarStoreEntry>;
+}
+
+export interface GrammarStoreSummary {
+  store: string;
+  revision: number;
+  fileCount: number;
+}
+
+/** A file's content as the store returns it, with the sha256 a save of it must name;
+ *  null for a path the store does not hold. */
+export type GrammarStoreContent = ({ text: string } | { base64: string }) & { sha256: string } | null;
+
+export interface GrammarStoreWriteResult {
+  path: string;
+  sha256: string;
+  revision: number;
+  changed: boolean;
+}
+
+/** /use_stored_grammar's request: `revision` null loads the store's current revision. */
+export interface LigerStoredGrammarRequest {
+  store: string;
+  path: string;
+  revision?: number | null;
+}
+
+/** /use_stored_grammar's answer: `grammar` is the server-side copy, usable as a grammar path. */
+export interface LigerStoredGrammar {
+  grammar: string;
+  store: string;
+  revision: number;
+  currentRevision: number;
+}
+
 export interface LigerConfigTreeSection {
   field: LigerConfigField;
   /** False when the loaded file does not list the field (nothing is inherited); then

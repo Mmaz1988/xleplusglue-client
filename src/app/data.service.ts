@@ -33,6 +33,12 @@ import {
     ,
   LigerRuleSet,
   LigerConfigTree,
+  GrammarStoreContent,
+  GrammarStoreManifest,
+  GrammarStoreSummary,
+  GrammarStoreWriteResult,
+  LigerStoredGrammar,
+  LigerStoredGrammarRequest,
   LigerMergeResponse,
   LigerStructure,
   LigerStructureMergeRequest,
@@ -250,6 +256,48 @@ export class DataService {
   /** The LiGER configs (*.liger.yaml) under a grammar's directory. */
   listConfigs(path: { grammar: string }): Observable<string[]> {
     return this.http.post<string[]>(`${this.ligerpage}/list_configs`, path);
+  }
+
+  /** Loads a grammar from a Redis grammar store: LiGER writes the revision to disk and
+   *  changes to it. 410 when `revision` has left the store's history. */
+  useStoredGrammar(request: LigerStoredGrammarRequest): Observable<LigerStoredGrammar> {
+    return this.http.post<LigerStoredGrammar>(`${this.ligerpage}/use_stored_grammar`, request);
+  }
+
+  // grammar store (Redis API; xleplusglue docs/plans/GRAMMAR_STORE_PLAN.md)
+
+  grammarStores(): Observable<{ stores: GrammarStoreSummary[] }> {
+    return this.http.get<{ stores: GrammarStoreSummary[] }>(`${this.redispage}/grammar_stores`);
+  }
+
+  grammarStoreManifest(store: string): Observable<GrammarStoreManifest> {
+    return this.http.get<GrammarStoreManifest>(
+      `${this.redispage}/grammar_store/${encodeURIComponent(store)}/manifest`);
+  }
+
+  readGrammarStore(store: string, paths: string[]): Observable<{ files: Record<string, GrammarStoreContent> }> {
+    return jsonRequestBody({ paths }).pipe(switchMap(({ body, headers }) =>
+      this.http.post<{ files: Record<string, GrammarStoreContent> }>(
+        `${this.redispage}/grammar_store/${encodeURIComponent(store)}/read`, body, { headers })));
+  }
+
+  /** Conditional on `baseSha256` (null: the file must not exist yet); 409 otherwise. */
+  writeGrammarStoreFile(store: string, path: string, text: string, baseSha256: string | null): Observable<GrammarStoreWriteResult> {
+    return jsonRequestBody({ path, text, baseSha256, updatedBy: 'explorer' }).pipe(switchMap(({ body, headers }) =>
+      this.http.put<GrammarStoreWriteResult>(
+        `${this.redispage}/grammar_store/${encodeURIComponent(store)}/file`, body, { headers })));
+  }
+
+  deleteGrammarStoreFile(store: string, path: string, baseSha256: string): Observable<{ path: string; revision: number }> {
+    return this.http.post<{ path: string; revision: number }>(
+      `${this.redispage}/grammar_store/${encodeURIComponent(store)}/delete`,
+      { path, baseSha256, updatedBy: 'explorer' });
+  }
+
+  renameGrammarStoreFile(store: string, source: string, target: string, baseSha256: string): Observable<{ revision: number }> {
+    return this.http.post<{ revision: number }>(
+      `${this.redispage}/grammar_store/${encodeURIComponent(store)}/rename`,
+      { source, target, baseSha256, updatedBy: 'explorer' });
   }
 
   //calls to vampire
