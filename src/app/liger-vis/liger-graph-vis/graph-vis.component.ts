@@ -332,8 +332,6 @@ export class GraphVisComponent implements OnInit, AfterViewInit, OnDestroy {
         layout.run();
       }
     });
-    console.log("Container of the subgraph: ",this.cy.container().id);
-    console.log("Cy element with data:", this.cy)
   }
 
   updateGraph(graphData: any[]): void {

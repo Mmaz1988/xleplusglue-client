@@ -45,7 +45,6 @@ export class HistoryComponent {
   clearSelection(): void {
     this.selectedIndices = [];
     this.selectionChanged.emit(this.selectedIndices);  // Notify parent
-    console.log("Selection cleared in history component", this.selectedIndices);
   }
 
   isSelected(index: number): boolean {

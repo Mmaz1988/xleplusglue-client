@@ -54,7 +54,6 @@ export class GswbSettingsComponent {
 
     // Makes the resolveDrs option visible for DRT-style outputs.
     this.gswbPreferencesForm.get('outputstyle')?.valueChanges.subscribe(value => {
-      console.log('outputstyle changed to:', value);
       if (Number(value) === 4 || Number(value) === 5) {
         this.showResolveDrs = true;
       } else {
@@ -97,7 +96,6 @@ export class GswbSettingsComponent {
       debugging: this.gswbPreferencesForm.value.debugging,
       naturalDeductionStyle: this.gswbPreferencesForm.value.ndstyle
     };
-    console.log("Gswb preferences: ", gswbPreferences);
 
     this.gswbPreferences = gswbPreferences;
 

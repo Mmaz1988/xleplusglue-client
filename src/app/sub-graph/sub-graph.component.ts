@@ -335,8 +335,6 @@ export class SubGraphComponent implements AfterViewInit, OnDestroy {
           name: this.layout
         }
       }, this.cy);
-    console.log("Container of the subgraph: ",this.cy.container().id);
-    console.log("Cy element with data:", this.cy)
 
     this.zone.runOutsideAngular(() => {
       if (this.graphStyle == 'liger'){

@@ -165,7 +165,6 @@ export class GrammarLoaderComponent implements OnInit,AfterViewInit, OnChanges, 
 
   // Method to handle the file/folder selection from the file tree
   onFileSelected(path: string) {
-    console.log("Selected path from file tree:", path);
     this.selectedPath = path;  // Store the selected path
    // this.selectedIsDirectory = this.grammarFileTree.find(node => node.path === path).isDirectory;  // Store if the selected path is a directory
     this.refreshStatusMessage();
@@ -197,14 +196,11 @@ export class GrammarLoaderComponent implements OnInit,AfterViewInit, OnChanges, 
       return;
     }
 
-    console.log("Changing grammar to: " + this.selectedPath);
 
     // Update the current grammar string
     this.dataService.changeGrammar({ grammar: this.selectedPath}).subscribe(
       data => {
-        console.log(data);
         if (data.hasOwnProperty("grammar") && data.grammar === "success") {
-          console.log("Successfully changed grammar to: " + this.selectedPath);
           // this.grammarListSelector.nativeElement.value = this.selectedPath;
           this.currentStatusMessage = "Currently loaded grammar: " + this.selectedPath;
           this.cd.detectChanges();
@@ -230,7 +226,7 @@ export class GrammarLoaderComponent implements OnInit,AfterViewInit, OnChanges, 
         }
       },
       error => {
-        console.log('ERROR: ', error);
+        console.error('[GrammarLoader] request failed', error);
         this.failedPath = this.selectedPath;
           this.currentStatusMessage = "Failed to load grammar: " + this.selectedPath;
       }

@@ -37,7 +37,6 @@ export class DialogComponent {
   }
 
   setContent(content: DialogContent | any) {
-    console.log("Content of dialog window:", content);
     this.lastContent = content;
     // 1) String => editor
     if (typeof content === 'string' || content instanceof String) {

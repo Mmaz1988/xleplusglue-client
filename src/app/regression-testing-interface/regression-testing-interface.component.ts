@@ -2698,12 +2698,10 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
       this.session.hiddenSolutionIdsBySentence = {};
 
       this.dataService.resetLastGswbSession(this.redisSessionKey).subscribe({
-        next: () => console.log(`Reset GSWB session ${this.redisSessionKey}`),
         error: error => console.warn("Unable to reset GSWB session before parse.", error)
       });
 
       this.dataService.resetLastSession(this.redisSessionKey).subscribe({
-        next: () => console.log(`Reset Redis session ${this.redisSessionKey}`),
         error: error => console.warn("Unable to reset Redis session before parse.", error)
       });
     }
@@ -2757,7 +2755,6 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
         }
 
         if (data.hasOwnProperty("annotations")) {
-          console.log("Annotations:", data.annotations);
           parseReport.analysisLimit = this.session.maxAnalyses;
           parseReport.cutAtLimit = Object.entries(data.annotations ?? {})
             .flatMap(([id, annotation]: [string, any]) => (annotation?.analysisLimits ?? [])
@@ -2814,7 +2811,6 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
         }
 
         if (data.hasOwnProperty("ruleApplicationGraph")) {
-          console.log("Rule application graph: ", data.ruleApplicationGraph);
           this.cy1.renderGraph(data.ruleApplicationGraph);
         }
 
@@ -3083,7 +3079,6 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
     }
 
     this.displayMessage("Sending NLI items to Vampire ...", "blue");
-    console.log("Preparing call to Vampire ...");
 
     const inference_items: Record<string, nliItem> = {};
     const stoppedItems: string[] = [];
@@ -3904,7 +3899,6 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
     if (vampireRunToken !== this.vampireRunToken) return;
 
     this.logBackendPayload('Vampire batch request', this.testsuiteUpdateMode, vampireRequest);
-    console.log("Vampire request: ", vampireRequest);
 
     this.session.lastVampireScopeIdsBySentence = this.cloneSelectionRecord(this.session.selectedScopeIdsBySentence);
     this.session.lastVampireMcIdsBySentence = this.cloneSelectionRecord(this.session.selectedMcIdsBySentence);
@@ -4309,7 +4303,6 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
             ? `${finalSnapshot ? 'Vampire rerun summary' : 'Vampire rerun'}: ${progressDescription}.`
             : `${finalSnapshot ? 'Inference results summary' : 'Vampire progress'}: ${progressDescription}.`;
 
-        console.log(message);
         this.displayMessage(message, finalSnapshot ? "green" : "blue");
         if (!this.isHydratingSession) {
           this.scheduleSessionSave();

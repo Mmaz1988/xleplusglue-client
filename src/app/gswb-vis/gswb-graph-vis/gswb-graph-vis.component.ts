@@ -161,7 +161,6 @@ export class GswbGraphVisComponent implements AfterViewInit, OnDestroy {
 
   handleNodeDoubleClick(nodeId: string, nodeData: any): void {
     // Handle the double-click event for the specific node
-    console.log("Clicked node with id: ", nodeId);
 
     setTimeout(() => {
       this.subgraphDialog.setContent(nodeData.graphElements);
@@ -195,7 +194,6 @@ export class GswbGraphVisComponent implements AfterViewInit, OnDestroy {
       let nodeId = node.id(); // Get the ID of the double-clicked node
       let nodeData = node.data(); // Get the data of the double-clicked node
 
-      console.log(nodeData);
       // Check if the double-clicked node has a specific property value
       if (nodeData.hasOwnProperty('subgraph')) {
         // Opens the dialog: back in the zone, so the view shows it

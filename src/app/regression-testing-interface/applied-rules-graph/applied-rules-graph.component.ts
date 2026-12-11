@@ -203,8 +203,6 @@ export class AppliedRulesGraphComponent implements AfterViewInit, OnDestroy {
 
     this.zone.runOutsideAngular(() => this.createAndBindPoppers());
 
-    console.log("Container of the subgraph: ",this.cy.container().id);
-    console.log("Cy element with data:", this.cy)
   }
 
   calculateStyle(graphData: LigerGraphComponent[]): any[] {
@@ -216,7 +214,6 @@ export class AppliedRulesGraphComponent implements AfterViewInit, OnDestroy {
     //sort graphdata according to .data.id
     nodes.sort((a, b) => (a.data['id'] > b.data['id']) ? 1 : -1)
 
-    console.log("Sorted nodes: ", nodes);
 
     //divide number of elements in graphData by 10 and return corresponding int
 
@@ -226,7 +223,6 @@ export class AppliedRulesGraphComponent implements AfterViewInit, OnDestroy {
     }
 
     const nodeBucket = Math.floor(nodes.length / bucketDivider);
-    console.log("NodeBucket: ", nodeBucket)
 
 
     let styleIndex = 0;
@@ -250,7 +246,6 @@ export class AppliedRulesGraphComponent implements AfterViewInit, OnDestroy {
       }
     }
 
-    console.log("Styles: ", styles);
 
     let cytoStyles = [];
 
@@ -289,7 +284,6 @@ export class AppliedRulesGraphComponent implements AfterViewInit, OnDestroy {
         }
       }
 
-      console.log("Current cyto style: ", currentCytoStyle)
 
       cytoStyles.push(currentCytoStyle);
 

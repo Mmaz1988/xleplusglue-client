@@ -17,7 +17,6 @@ export class SubGraphDialogComponent {
 
   setContent(content: any)
   {
-    console.log(content)
       setTimeout(() => {
         this.subgraphVis.renderGraph(content);
       }, 0);

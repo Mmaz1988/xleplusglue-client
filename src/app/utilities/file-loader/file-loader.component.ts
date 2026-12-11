@@ -81,7 +81,6 @@ export class FileLoaderComponent implements OnChanges {
 
   // Method to handle the file/folder selection from the file tree
   onFileSelected(path: string) {
-    console.log("Selected path from file tree:", path);
 
     if (!path) {
       this.setNoFileSelected();
@@ -98,12 +97,10 @@ export class FileLoaderComponent implements OnChanges {
       return;
     }
 
-    console.log("Changing rules to: " + this.selectedPath);
 
     this.dataService.loadFile({ grammar: this.selectedPath }).subscribe(
       data => {
         if (data && data.hasOwnProperty("grammar")) {
-          console.log("Successfully loaded file: " + this.selectedPath);
 
           this.noFileSelected = false;
           this.loadedPath = this.selectedPath;
@@ -122,7 +119,7 @@ export class FileLoaderComponent implements OnChanges {
         }
       },
       error => {
-        console.log('ERROR: ', error);
+        console.error('[FileLoader] request failed', error);
         this.setNoFileSelected("Failed to load file. No file selected.");
       }
     );

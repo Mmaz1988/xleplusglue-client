@@ -62,8 +62,6 @@ export class LigerVisComponent implements AfterViewInit {
 
 
   analyzeSentence(inputValue: string, ruleString: string) {
-   // console.log(inputValue)
-    // console.log(this.editor1.getContent())
     this.loading = true;
 
     this.errorhandle.nativeElement.innerHTML = "";
@@ -98,10 +96,6 @@ export class LigerVisComponent implements AfterViewInit {
           this.structureJson = null;
           this.graphElements = [];
           this.displayMessage("Parsing failed...", "red")
-        }
-
-        if (data.hasOwnProperty('sentence')) {
-          console.log('Sentence:', data.sentence);
         }
 
 
@@ -160,7 +154,7 @@ export class LigerVisComponent implements AfterViewInit {
       error => {
         this.loading = false;
         this.displayMessage("An error occurred while appending the sentence...", "red");
-        console.log("ERROR: ", error);
+        console.error('[LigerVis] request failed', error);
       }
     );
   }
@@ -177,15 +171,12 @@ export class LigerVisComponent implements AfterViewInit {
 
   //Used for multistage parsing button
   parseSentence(inputValue: string, ruleString: string) {
-    // console.log(inputValue)
-    // console.log(this.editor1.getContent())
     const sentence = inputValue;
     this.errorhandle.nativeElement.innerHTML = "";
     this.loading = true;
 
     const ligerRequest = {sentence: sentence, ruleString: ""};
 
-    // console.log(ligerRequest);
 
     this.dataService.ligerMulti(ligerRequest).subscribe(
       data => {
@@ -208,7 +199,7 @@ export class LigerVisComponent implements AfterViewInit {
 
       },
       error => {
-        console.log('ERROR: ', error);
+        console.error('[LigerVis] request failed', error);
         this.displayMessage("An error occurred...", "red");
         this.loading = false;
       }
@@ -224,14 +215,12 @@ export class LigerVisComponent implements AfterViewInit {
     for (let i = 0; i <= event.index; i++) {
       newRules.push(this.rulelist1.elements[i].rule);
     }
-    console.log("New rules: \n", newRules)
 
     // map each element of newRules to its rule property and join with newline
     let ruleString = newRules.map((element) => element["rule"]).join("\n");
 
     ruleString = "--replace(true);\n" + ruleString;
 
-    console.log("Rule string: \n", ruleString);
 
     this.analyzeSentence(this.textarea.nativeElement.value, ruleString);
   }

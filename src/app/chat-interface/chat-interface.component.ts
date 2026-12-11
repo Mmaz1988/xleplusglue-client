@@ -95,13 +95,11 @@ export class ChatInterfaceComponent implements OnInit, AfterViewInit, OnDestroy 
 
   // This method is called automatically when historyChange emits
   updateHistory(newHistory: context[][]) {
-    console.log("History updated:", newHistory);
     this.history = newHistory;  // Assign the updated history
   }
 
   onSelectionChanged(selectedIndices: number[]): void {
     this.selectedElements = selectedIndices;
-    console.log("Selected elements updated in parent:", this.selectedElements);
   }
 
   onClearSelection(): void {
@@ -109,7 +107,6 @@ export class ChatInterfaceComponent implements OnInit, AfterViewInit, OnDestroy 
     if (this.historyComponent) {
       this.historyComponent.clearSelection();  // Call method in HistoryComponent
     }
-    console.log("Called onClearSelection in parent component");
   }
 
   // Readable, time-of-initiation-based id (matches the `session-<iso>` format already used

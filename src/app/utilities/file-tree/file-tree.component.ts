@@ -58,8 +58,6 @@ export class FileTreeComponent implements OnInit, OnChanges {
     if (!node.isDirectory) {
       this.selectedNode = node;  // Update selected node only if it's a file
       this.nodeSelected.emit(node.path);  // Emit the selected file path (single click)
-    } else {
-      console.log("Cannot select directories.");
     }
   }
 

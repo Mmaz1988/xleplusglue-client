@@ -55,7 +55,6 @@ export class InferenceSettingsComponent {
       reading_selection: normalizedReadingSelection(this.vampirePreferencesForm.value.reading_selection),
       ...this.rankerPreferences(this.vampirePreferencesForm.value),
     };
-    console.log("Gswb preferences: ", vampirePreferences);
 
     this.vampirePreferences = vampirePreferences;
 

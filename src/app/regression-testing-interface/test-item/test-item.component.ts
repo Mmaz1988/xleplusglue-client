@@ -21,7 +21,6 @@ export class TestItemComponent {
 
   ngOnInit(): void {
     if (this.data) {
-      console.log("Item data", this.data)
       this.sentences = this.data.sentences;
       this.sentence_string = this.sentences.join('\n');
       if (this.data.hasOwnProperty("premises") && this.data.hasOwnProperty("conclusion")) {
