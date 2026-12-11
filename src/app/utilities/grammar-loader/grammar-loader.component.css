@@ -15,3 +15,23 @@
 .ud-hint {
   color: #555;
 }
+
+.source-switch {
+  display: flex;
+  gap: 12px;
+  margin: 4px 0;
+}
+
+.store-revision,
+.store-error {
+  color: #555;
+}
+
+.store-warning {
+  color: #8a5300;
+  background: #fff4e0;
+  border: 1px solid #f0c27a;
+  border-radius: 3px;
+  padding: 4px 8px;
+  margin: 4px 0;
+}

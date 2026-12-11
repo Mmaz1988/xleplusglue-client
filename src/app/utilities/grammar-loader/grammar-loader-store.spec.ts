@@ -1,0 +1,119 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { TestBed } from '@angular/core/testing';
+import { of, throwError } from 'rxjs';
+
+import { GrammarLoaderComponent, storeGrammarTree } from './grammar-loader.component';
+import { GrammarMemoryService } from './grammar-memory.service';
+import { LigerFileSource } from '../../liger-workspace/liger-file-source.service';
+import { LigerWorkspaceService } from '../../liger-workspace/liger-workspace.service';
+import { fileSourceSpy } from '../../liger-workspace/liger-workspace.testing';
+import { SyntaxSourceService } from '../../syntax-source/syntax-source.service';
+import { LigerStoredGrammar } from '../../models/models';
+
+/**
+ * Store grammars in the grammar loader (GRAMMAR_STORE_PLAN.md): a pick loads the store's
+ * current revision and fixes it in the reference the views and sessions keep; restoring
+ * asks for that revision again, and says so when the store's history no longer has it.
+ * Built by hand, as grammar-loader-configs.spec.ts is.
+ */
+describe('GrammarLoaderComponent, grammars from the grammar store', () => {
+  const COPY = '/srv/liger/./grammar_store_cache/grammars/r9/dev/g/main.lfg.glue';
+  let files: jasmine.SpyObj<LigerFileSource>;
+  let loader: GrammarLoaderComponent;
+  let data: { getFileTree: jasmine.Spy; changeGrammar: jasmine.Spy; useStoredGrammar: jasmine.Spy;
+              grammarStoreManifest: jasmine.Spy };
+  let emitted: string[];
+  let memory: GrammarMemoryService;
+
+  const answer = (revision: number, currentRevision = revision): LigerStoredGrammar =>
+    ({ grammar: COPY.replace('/r9/', `/r${revision}/`), store: 'grammars', revision, currentRevision });
+
+  beforeEach(() => {
+    files = fileSourceSpy();
+    files.listConfigsForGrammar.and.returnValue(of([]));
+    TestBed.configureTestingModule({ providers: [{ provide: LigerFileSource, useValue: files }] });
+    data = {
+      getFileTree: jasmine.createSpy('getFileTree').and.returnValue(of({ children: [] })),
+      changeGrammar: jasmine.createSpy('changeGrammar').and.returnValue(of({ grammar: 'success' })),
+      useStoredGrammar: jasmine.createSpy('useStoredGrammar'),
+      grammarStoreManifest: jasmine.createSpy('grammarStoreManifest'),
+    };
+    memory = new GrammarMemoryService();
+    loader = new GrammarLoaderComponent(data as any, { detectChanges: () => {} } as any, files,
+      TestBed.inject(LigerWorkspaceService), TestBed.inject(SyntaxSourceService), memory);
+    loader.rememberAs = 'chat';
+    emitted = [];
+    loader.grammarLoaded.subscribe(path => emitted.push(path));
+  });
+
+  it('loads a pick at the current revision and keeps that revision', () => {
+    data.useStoredGrammar.and.returnValue(of(answer(9)));
+    loader.onStoreFileSelected('dev/g/main.lfg.glue');
+    loader.updateGrammar();
+
+    expect(data.useStoredGrammar).toHaveBeenCalledWith({ store: 'grammars', path: 'dev/g/main.lfg.glue', revision: null });
+    expect(data.changeGrammar).not.toHaveBeenCalled();
+    expect(emitted).toEqual(['store:grammars/dev/g/main.lfg.glue@r9']);
+    expect(memory.get('chat')).toBe('store:grammars/dev/g/main.lfg.glue');  // the latest, next time
+    // The grammar's config is looked for beside the copy LiGER loaded.
+    expect(files.listConfigsForGrammar).toHaveBeenCalledWith(COPY);
+    expect(loader.currentStatusMessage).toContain('dev/g/main.lfg.glue (store grammars, r9)');
+    expect(loader.currentStatusMessage).not.toContain('(modified)');
+  });
+
+  it('restores the revision a session used, and says the store moved on', () => {
+    data.useStoredGrammar.and.returnValue(of(answer(5, 9)));
+    loader.restoreSessionGrammar('store:grammars/dev/g/main.lfg.glue@r5');
+
+    expect(data.useStoredGrammar).toHaveBeenCalledWith({ store: 'grammars', path: 'dev/g/main.lfg.glue', revision: 5 });
+    expect(emitted).toEqual([]);  // restoring is not a change to the session
+    expect(loader.storeWarning).toBe('');
+    expect(loader.currentStatusMessage).toContain('r5');
+    expect(loader.currentStatusMessage).toContain('the store has moved on to r9');
+  });
+
+  it('loads the current revision with a warning when the session\'s one is gone', () => {
+    data.useStoredGrammar.and.callFake((request: { revision: number | null }) => request.revision === 5
+      ? throwError(() => new HttpErrorResponse({ status: 410 }))
+      : of(answer(9)));
+    loader.restoreSessionGrammar('store:grammars/dev/g/main.lfg.glue@r5');
+
+    expect(data.useStoredGrammar.calls.allArgs().map(([r]) => r.revision)).toEqual([5, null]);
+    expect(loader.loadedPath).toBe('store:grammars/dev/g/main.lfg.glue@r9');
+    expect(loader.storeWarning).toContain('has been modified since');
+    expect(loader.storeWarning).toContain('cannot be recovered');
+    expect(emitted).toEqual([]);  // the session keeps its own reference, so its reports flag it
+  });
+
+  it('reports any other failure as a failed load, without retrying', () => {
+    data.useStoredGrammar.and.returnValue(throwError(() => new HttpErrorResponse({ status: 404 })));
+    loader.restoreSessionGrammar('store:grammars/dev/g/missing.lfg@r5');
+    expect(data.useStoredGrammar).toHaveBeenCalledTimes(1);
+    expect(loader.currentStatusMessage).toContain('Failed to load grammar');
+  });
+
+  it('a disk grammar after a store one clears the store notes', () => {
+    data.useStoredGrammar.and.returnValue(throwError(() => new HttpErrorResponse({ status: 410 })));
+    data.useStoredGrammar.and.callFake((r: { revision: number | null }) => r.revision === 5
+      ? throwError(() => new HttpErrorResponse({ status: 410 })) : of(answer(9)));
+    loader.restoreSessionGrammar('store:grammars/dev/g/main.lfg.glue@r5');
+    expect(loader.storeWarning).not.toBe('');
+    loader.restoreSessionGrammar('./grammars/dev/g/g.lfg');
+    expect(data.changeGrammar).toHaveBeenCalledWith({ grammar: './grammars/dev/g/g.lfg' });
+    expect(loader.storeWarning).toBe('');
+  });
+
+  it('lists the store\'s grammar files, not their generated or auxiliary files', () => {
+    const entry = { kind: 'text' as const, sha256: 's', revision: 1, updatedAt: '', updatedBy: '' };
+    const tree = storeGrammarTree({ store: 'grammars', revision: 3, files: {
+      'dev/g/main.lfg.glue': entry,
+      'dev/g/main.lfg': entry,
+      'dev/plain.lfg': entry,
+      'dev/g/liger/g.liger.yaml': entry,
+      'dev/g/tok.fst': { ...entry, kind: 'binary' },
+      'dev/gone.lfg': { revision: 2, updatedAt: '', updatedBy: '', deleted: true },
+    } });
+    const flat = (nodes: typeof tree): string[] => nodes.flatMap(n => n.isDirectory ? flat(n.children) : [n.path]);
+    expect(flat(tree)).toEqual(['dev/g/main.lfg.glue', 'dev/plain.lfg']);
+  });
+});

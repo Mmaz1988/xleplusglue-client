@@ -63,6 +63,7 @@ import { InferenceSettingsComponent } from "../utilities/inference-settings/infe
 import {SemvisDialogComponent} from "../utilities/semvis-dialog/semvis-dialog.component";
 import { APP_DEFAULTS, inferenceOutputStyleProblem } from '../app-defaults';
 import { sameFile } from '../liger-workspace/liger-paths';
+import { grammarFilePath } from '../liger-workspace/grammar-store-ref';
 import {
   anaphoraRankerSelection,
   compositeAnalysisId,
@@ -2756,7 +2757,7 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
         parseReport.grammar = data?.grammar ?? null;
         parseReport.sessionGrammar = this.session.grammarPath;
         if (parseReport.grammar && this.session.grammarPath
-            && !sameFile(parseReport.grammar, this.session.grammarPath)) {
+            && !sameFile(parseReport.grammar, grammarFilePath(this.session.grammarPath))) {
           console.warn('[Regression] LiGER parsed with another grammar than the session\'s',
             { parsedWith: parseReport.grammar, session: this.session.grammarPath });
         }

@@ -2,6 +2,7 @@
 <div #statusMessage class="status-message">
   {{currentStatusMessage}}
 </div>
+<div class="store-warning" *ngIf="storeWarning">{{ storeWarning }}</div>
 <app-toggle-display #toggleDisplayComponent type="fileTree"
                     [showText]="syntaxSource.isUd ? 'Select UD model' : 'Select grammar'"
                     [hideText]="syntaxSource.isUd ? 'Hide UD model selection' : 'Hide grammar selection'">
@@ -19,9 +20,22 @@
   </ng-template>
 </div>
 <div *ngIf="!syntaxSource.isUd">
-  <app-file-tree [fileTree]="grammarFileTree"
+  <div class="source-switch">
+    <label><input type="radio" [name]="'grammar-source-' + instanceId" [checked]="source === 'disk'"
+                  (change)="setSource('disk')"> Disk</label>
+    <label title="Grammars in the Redis grammar store, as edited in the Grammar explorer">
+      <input type="radio" [name]="'grammar-source-' + instanceId" [checked]="source === 'store'"
+             (change)="setSource('store')"> Store <span class="store-revision" *ngIf="source === 'store' && storeRevision !== null">({{ storeName }}, r{{ storeRevision }})</span></label>
+  </div>
+  <app-file-tree *ngIf="source === 'disk'" [fileTree]="grammarFileTree"
                  (nodeSelected)="onFileSelected($event)"
                  (nodeDoubleClicked)="updateGrammar()"></app-file-tree>
+  <ng-container *ngIf="source === 'store'">
+    <p class="store-error" *ngIf="storeError">{{ storeError }}</p>
+    <app-file-tree [fileTree]="storeTree"
+                   (nodeSelected)="onStoreFileSelected($event)"
+                   (nodeDoubleClicked)="updateGrammar()"></app-file-tree>
+  </ng-container>
 <button (click)="updateGrammar()">Update</button>
 </div>
 

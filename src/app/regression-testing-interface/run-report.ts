@@ -1,4 +1,5 @@
 import { sameFile } from '../liger-workspace/liger-paths';
+import { describeGrammar, grammarFilePath } from '../liger-workspace/grammar-store-ref';
 
 /**
  * The report on a regression run: what the parse and the inference step did, when each (and
@@ -298,9 +299,9 @@ export function reportTables(
       });
     });
     if (parse.grammar) {
-      outcomes.push(['Grammar', parse.grammar]);
-      if (parse.sessionGrammar && !sameFile(parse.grammar, parse.sessionGrammar)) {
-        outcomes.push(['Not the session\'s grammar', parse.sessionGrammar]);
+      outcomes.push(['Grammar', describeGrammar(parse.grammar)]);
+      if (parse.sessionGrammar && !sameFile(parse.grammar, grammarFilePath(parse.sessionGrammar))) {
+        outcomes.push(['Not the session\'s grammar', describeGrammar(parse.sessionGrammar)]);
       }
     }
     outcomes.push(['Sentences with a semantics', `${parse.sentences.successful} / ${parse.sentences.total}`]);

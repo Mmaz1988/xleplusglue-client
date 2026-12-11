@@ -80,6 +80,19 @@ describe('run report', () => {
     expect(reportTables(report()).outcomes.map(([label]) => label)).not.toContain('Grammar');
   });
 
+  it('matches a store grammar with the copy LiGER parsed, and flags another revision', () => {
+    const parsed = report();
+    parsed.parse!.sessionGrammar = 'store:grammars/dev/g.lfg.glue@r79';
+    parsed.parse!.grammar = '/srv/liger/./grammar_store_cache/grammars/r79/dev/g.lfg.glue';
+    const labels = () => reportTables(parsed).outcomes.map(([label]) => label);
+    expect(reportTables(parsed).outcomes).toContain(['Grammar', 'dev/g.lfg.glue (store grammars, r79)']);
+    expect(labels()).not.toContain('Not the session\'s grammar');
+
+    parsed.parse!.grammar = './grammar_store_cache/grammars/r85/dev/g.lfg.glue';
+    expect(reportTables(parsed).outcomes)
+      .toContain(['Not the session\'s grammar', 'dev/g.lfg.glue (store grammars, r79)']);
+  });
+
   it('keeps a session\'s analysis limit across saving and loading', () => {
     const session = { ...createRegressionTestingSession(), maxAnalyses: 7 };
     expect(regressionDocumentToSession(regressionSessionToDocument(session)).maxAnalyses).toBe(7);
