@@ -751,8 +751,15 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
     this.pruneParseSentenceSelection();
   }
 
+  /** Logs a request's shape, not its content: a full batch payload runs to megabytes and
+   *  DevTools keeps every logged object alive. */
   private logBackendPayload(stage: string, mode: 'write' | 'append', payload: unknown): void {
-    console.info(`[regression parse-all][${mode}] ${stage}`, payload);
+    const summary = Object.fromEntries(Object.entries(payload ?? {}).map(([key, value]) => [key,
+      Array.isArray(value) ? `${value.length} items`
+        : value && typeof value === 'object' ? `${Object.keys(value).length} keys`
+        : typeof value === 'string' && value.length > 80 ? `${value.length} chars`
+        : value]));
+    console.info(`[regression parse-all][${mode}] ${stage}`, summary);
   }
 
   private getPersistedActiveSessionKey(): string {
