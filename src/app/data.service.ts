@@ -74,6 +74,7 @@ import {
   LigerUdModelList
 , LigerFileNode } from './models/models';
 import { SyntaxSourceService } from './syntax-source/syntax-source.service';
+import { grammarCandidates, grammarMains } from './liger-workspace/grammar-store-ref';
 
 @Injectable({
   providedIn: 'root'
@@ -279,6 +280,18 @@ export class DataService {
     return jsonRequestBody({ paths }).pipe(switchMap(({ body, headers }) =>
       this.http.post<{ files: Record<string, GrammarStoreContent> }>(
         `${this.redispage}/grammar_store/${encodeURIComponent(store)}/read`, body, { headers })));
+  }
+
+  /** The store's grammars (main files with a CONFIG section), for the pickers: the manifest
+   *  names the candidates, their text says which are grammars. */
+  storeGrammars(store: string): Observable<{ revision: number; paths: string[] }> {
+    return this.grammarStoreManifest(store).pipe(switchMap(manifest => {
+      const candidates = grammarCandidates(manifest);
+      return candidates.length
+        ? this.readGrammarStore(store, candidates).pipe(
+            map(({ files }) => ({ revision: manifest.revision, paths: grammarMains(files ?? {}) })))
+        : of({ revision: manifest.revision, paths: [] });
+    }));
   }
 
   /** Conditional on `baseSha256` (null: the file must not exist yet); 409 otherwise. */

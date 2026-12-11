@@ -43,6 +43,29 @@ describe('RedisGrammarFileService', () => {
     expect(service.manifest?.revision).toBe(7);
   });
 
+  it('opens one grammar: its folder, subfolders included, and names its main file', async () => {
+    const opening = service.useWorkspace('store:grammars/g/main.lfg.glue');
+    http.expectOne(`${STORE}/manifest`).flush({
+      store: 'grammars', revision: 7, files: {
+        'g/main.lfg.glue': { sha256: 'm1', kind: 'text', revision: 3 },
+        'g/lexica/lex.lfg': { sha256: 'l1', kind: 'text', revision: 5 },
+        'other/x.lfg': { sha256: 'x1', kind: 'text', revision: 1 },
+        'top.lfg': { sha256: 't1', kind: 'text', revision: 1 },
+      },
+    });
+    const picked = await opening;
+    expect(await service.listFiles()).toEqual(['g/lexica/lex.lfg', 'g/main.lfg.glue']);
+    expect(picked.opened).toBe('g/main.lfg.glue');
+    expect(picked.root).toBe('store:grammars/g/main.lfg.glue');
+    expect(service.store).toBe('grammars');
+  });
+
+  it('refuses a grammar the store does not have', async () => {
+    const opening = service.useWorkspace('store:grammars/g/gone.lfg.glue');
+    http.expectOne(`${STORE}/manifest`).flush({ store: 'grammars', revision: 7, files: {} });
+    await expectAsync(opening).toBeRejectedWithError(/not in the grammar store/);
+  });
+
   it('reads the whole grammar at once and saves on the sha it read', async () => {
     await open();
     const reading = service.readFile('g/lex.lfg');

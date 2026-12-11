@@ -5,6 +5,7 @@ import { GrammarFileService, type PickedGrammar } from 'xle-grammar-explorer';
 
 import { DataService } from '../data.service';
 import { GrammarStoreManifest } from '../models/models';
+import { formatStoreRef, parseStoreRef } from '../liger-workspace/grammar-store-ref';
 
 /** The files the explorer indexes, as its own local service lists them. */
 const EXPLORER_FILE = /\.(lfg|lfg\.glue|lfg\.NOENCRYPT)$/;
@@ -13,7 +14,11 @@ const EXPLORER_FILE = /\.(lfg|lfg\.glue|lfg\.NOENCRYPT)$/;
  * The grammar explorer's files, kept in a Redis grammar store (xleplusglue
  * docs/plans/GRAMMAR_STORE_PLAN.md) instead of on a disk the browser cannot reach.
  *
- * The workspace is the store: the explorer's `directory` input names it. Every save names
+ * The explorer's `directory` input names either a whole store (`grammars`) or one grammar in
+ * it (`store:grammars/demo/x/main.lfg.glue`, grammar-store-ref.ts). For a grammar, the
+ * workspace is the folder holding its main file, subfolders included, and the explorer
+ * shows that grammar (PickedGrammar.opened). Paths stay the store's own, so the editor names
+ * every file as the store and disk do. Every save names
  * the sha256 of the text it replaces, so a file changed meanwhile (by tools/grammar_sync.py
  * pulling a disk edit up, or another tab) is refused rather than overwritten.
  */
@@ -52,19 +57,28 @@ export class RedisGrammarFileService extends GrammarFileService {
     throw new Error('Grammars here come from the grammar store; there is nothing to choose.');
   }
 
-  async useWorkspace(store: string): Promise<PickedGrammar> {
+  async useWorkspace(workspace: string): Promise<PickedGrammar> {
+    const grammar = parseStoreRef(workspace);
+    const store = grammar?.store ?? workspace;
+    const folder = grammar && grammar.path.includes('/') ? grammar.path.slice(0, grammar.path.lastIndexOf('/') + 1) : '';
     this.store = store;
     this.manifest = await firstValueFrom(this.data.grammarStoreManifest(store));
     this.files = Object.entries(this.manifest.files)
-      .filter(([path, entry]) => !entry.deleted && entry.kind === 'text' && EXPLORER_FILE.test(path))
+      .filter(([path, entry]) => !entry.deleted && entry.kind === 'text' && EXPLORER_FILE.test(path)
+        && path.startsWith(folder))
       .map(([path]) => path)
       .sort();
+    if (grammar && !this.files.includes(grammar.path)) {
+      throw new Error(`${grammar.path} is not in the grammar store '${store}'.`);
+    }
     this.cache.clear();
     this.shas.clear();
     this.prefetched = false;
     return {
-      name: store,
-      root: store,
+      name: grammar ? grammar.path.slice(folder.length) : store,
+      // Per grammar, so the explorer's remembered layout and open files are per grammar.
+      root: grammar ? formatStoreRef({ ...grammar, revision: null }) : store,
+      opened: grammar?.path,
       source: { listFiles: () => this.listFiles(), readFile: (path) => this.readFile(path) },
     };
   }

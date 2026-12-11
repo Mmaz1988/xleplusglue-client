@@ -8,6 +8,10 @@
   </label>
   <span class="store" *ngIf="stores.length === 1">Store <strong>{{ store }}</strong></span>
   <span class="revision" *ngIf="revision !== undefined" title="The store's revision when it was opened here">r{{ revision }}</span>
+  <span class="grammar" *ngIf="tree.length">
+    Grammar <strong [title]="grammar">{{ grammar || 'none' }}</strong>
+    <button type="button" (click)="togglePicker()" [class.on]="pickerOpen">{{ pickerOpen ? 'Hide grammars' : 'Choose grammar' }}</button>
+  </span>
   <button type="button" (click)="reload()" [disabled]="loading"
           title="Read the store again (after tools/grammar_sync.py pushed disk edits up)">Reload</button>
   <span class="hint">
@@ -23,6 +27,33 @@
   The store <strong>{{ store }}</strong> holds no files. Fill it with <code>{{ syncCommand }}</code>.
 </p>
 
+<p class="message" *ngIf="!error && stores.length && !tree.length && !loading">
+  The store <strong>{{ store }}</strong> holds no grammar (no <code>.lfg.glue</code>, and no <code>.lfg</code> without one).
+</p>
+
+<!-- The store's grammars by folder, as the grammar loader's Store source shows them. -->
+<div class="picker" *ngIf="pickerOpen">
+  <p class="picker-hint">Choose a grammar: the explorer opens its folder.</p>
+  <ng-container *ngTemplateOutlet="level; context: { $implicit: tree }"></ng-container>
+</div>
+<ng-template #level let-nodes>
+  <ul>
+    <li *ngFor="let node of nodes">
+      <ng-container *ngIf="node.isDirectory; else file">
+        <span class="folder" (click)="toggleFolder(node.path)">
+          <span class="twisty">{{ expanded.has(node.path) ? '▾' : '▸' }}</span>{{ node.name }}/
+        </span>
+        <ng-container *ngIf="expanded.has(node.path)">
+          <ng-container *ngTemplateOutlet="level; context: { $implicit: node.children }"></ng-container>
+        </ng-container>
+      </ng-container>
+      <ng-template #file>
+        <span class="file" [class.current]="node.path === grammar" (click)="chooseGrammar(node.path)">{{ node.name }}</span>
+      </ng-template>
+    </li>
+  </ul>
+</ng-template>
+
 <div class="explorer-host" *ngFor="let key of explorerKeys">
-  <app-grammar-explorer [directory]="store"></app-grammar-explorer>
+  <app-grammar-explorer [directory]="workspace"></app-grammar-explorer>
 </div>

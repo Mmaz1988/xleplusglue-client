@@ -10,6 +10,8 @@
  * docs/plans/GRAMMAR_STORE_PLAN.md.
  */
 
+import { FileTree, GrammarStoreContent, GrammarStoreManifest } from '../models/models';
+
 export interface StoreGrammarRef {
   store: string;
   path: string;
@@ -59,4 +61,47 @@ export function describeGrammar(value: string | null | undefined): string {
   const ref = parseStoreRef(value) ?? storeRefOfCopy(value);
   if (!ref) return value;
   return `${ref.path} (store ${ref.store}${ref.revision === null ? '' : `, r${ref.revision}`})`;
+}
+
+/** An XLE grammar's main file: it has a CONFIG section ("DEMO ENGLISH CONFIG (1.0)"). */
+const CONFIG_HEADER = /^[ \t]*\S+[ \t]+\S+[ \t]+CONFIG[ \t]*\(/m;
+
+/** The store files that may be a grammar's main file: .lfg.glue, and .lfg without a
+ *  .lfg.glue beside it (LiGER generates those). Which of them are is in their text. */
+export function grammarCandidates(manifest: GrammarStoreManifest): string[] {
+  const live = Object.entries(manifest.files)
+    .filter(([, entry]) => !entry.deleted && entry.kind === 'text')
+    .map(([path]) => path);
+  const present = new Set(live);
+  return live
+    .filter(path => path.endsWith('.lfg.glue') || (path.endsWith('.lfg') && !present.has(path + '.glue')))
+    .sort();
+}
+
+/** Of the candidates' texts, the grammars' main files. */
+export function grammarMains(texts: Record<string, GrammarStoreContent | { text: string } | null | undefined>): string[] {
+  return Object.entries(texts)
+    .filter(([, content]) => !!content && 'text' in content && CONFIG_HEADER.test(content.text))
+    .map(([path]) => path)
+    .sort();
+}
+
+/** Paths as a folder tree for the pickers (grammar loader, grammar explorer). */
+export function pathTree(paths: string[]): FileTree[] {
+  const root: FileTree[] = [];
+  for (const path of [...paths].sort()) {
+    const parts = path.split('/');
+    let level = root;
+    parts.forEach((name, i) => {
+      const nodePath = parts.slice(0, i + 1).join('/');
+      const isDirectory = i < parts.length - 1;
+      let node = level.find(n => n.name === name && n.isDirectory === isDirectory);
+      if (!node) {
+        node = { name, path: nodePath, isDirectory, children: [] };
+        level.push(node);
+      }
+      level = node.children;
+    });
+  }
+  return root;
 }

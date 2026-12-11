@@ -1,10 +1,10 @@
 import { Component, ElementRef, ViewChild, OnInit, AfterViewInit, ChangeDetectorRef, OnChanges, OnDestroy, SimpleChanges, Input } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { DataService } from "../../data.service";
-import { FileTree, GrammarStoreManifest, LigerStoredGrammar } from "../../models/models";
+import { FileTree, LigerStoredGrammar } from "../../models/models";
 import { HttpErrorResponse } from '@angular/common/http';
 import {
-  StoreGrammarRef, describeGrammar, formatStoreRef, isStoreRef, parseStoreRef,
+  StoreGrammarRef, describeGrammar, formatStoreRef, isStoreRef, parseStoreRef, pathTree,
 } from '../../liger-workspace/grammar-store-ref';
 import { tap } from 'rxjs/operators';
 import {ToggleDisplayComponent} from "../toggle-display/toggle-display.component";  // Import tap operator
@@ -198,10 +198,10 @@ export class GrammarLoaderComponent implements OnInit,AfterViewInit, OnChanges, 
 
   loadStoreTree(): void {
     this.storeError = '';
-    this.dataService.grammarStoreManifest(this.storeName).subscribe({
-      next: manifest => {
-        this.storeRevision = manifest.revision;
-        this.storeTree = storeGrammarTree(manifest);
+    this.dataService.storeGrammars(this.storeName).subscribe({
+      next: ({ revision, paths }) => {
+        this.storeRevision = revision;
+        this.storeTree = pathTree(paths);
         if (!this.storeTree.length) {
           this.storeError = `The store '${this.storeName}' holds no grammar. Fill it with python3 tools/grammar_sync.py sync.`;
         }
@@ -444,32 +444,4 @@ export class GrammarLoaderComponent implements OnInit,AfterViewInit, OnChanges, 
       error: error => console.error("Failed to list the grammar directory:", error),
     });
   }
-}
-
-/** The store's grammar files as a tree for the picker: .lfg.glue, and .lfg without a
- *  .lfg.glue beside it (LiGER generates those). Lexica, rules and configs stay out. */
-export function storeGrammarTree(manifest: GrammarStoreManifest): FileTree[] {
-  const live = Object.entries(manifest.files)
-    .filter(([, entry]) => !entry.deleted && entry.kind === 'text')
-    .map(([path]) => path);
-  const present = new Set(live);
-  const grammars = live
-    .filter(path => path.endsWith('.lfg.glue') || (path.endsWith('.lfg') && !present.has(path + '.glue')))
-    .sort();
-  const root: FileTree[] = [];
-  for (const path of grammars) {
-    const parts = path.split('/');
-    let level = root;
-    parts.forEach((name, i) => {
-      const nodePath = parts.slice(0, i + 1).join('/');
-      const isDirectory = i < parts.length - 1;
-      let node = level.find(n => n.name === name && n.isDirectory === isDirectory);
-      if (!node) {
-        node = { name, path: nodePath, isDirectory, children: [] };
-        level.push(node);
-      }
-      level = node.children;
-    });
-  }
-  return root;
 }

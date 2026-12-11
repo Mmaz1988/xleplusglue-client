@@ -5,15 +5,95 @@
   padding: 6px 14px 6px 60px; border-bottom: 1px solid #d8dee8; background: #fbfcfe;
   font-size: 12px; color: #243247;
 }
-.store-bar .title { font-weight: 600; font-size: 13px; }
+.store-bar .title { font-family: 'Open Sans', sans-serif; font-weight: bold; font-size: 14px; }
 .store-bar select { font: inherit; padding: 2px 4px; }
-.store-bar button { font: inherit; border: 1px solid #d8dee8; background: #fff; border-radius: 3px; padding: 3px 8px; cursor: pointer; }
+/* The app's button (src/styles.css): a blue pill. */
+.store-bar button { font: inherit; color: #fff; margin: 0; border: 1px solid var(--box-border-color); background: var(--box-border-color); border-radius: 25px; padding: 2px 12px; cursor: pointer; }
+.store-bar button:active { background: #007b8a; border-color: #007b8a; }
 .store-bar .revision { color: #7c8ba1; font-family: monospace; }
 .store-bar .hint { color: #7c8ba1; margin-left: auto; }
 .store-bar code, .message code { font-size: 11px; background: #eef1f5; padding: 1px 4px; border-radius: 3px; }
+
+.store-bar .grammar { display: inline-flex; align-items: center; gap: 6px; }
+.store-bar .grammar strong { font-family: monospace; font-weight: 600; }
+.store-bar button.on { background: #007b8a; border-color: #007b8a; }
+
+.picker {
+  flex: none; max-height: 45vh; overflow: auto; margin: 6px 14px; padding: 6px 10px;
+  border: var(--box-border-width) solid var(--box-border-color); border-radius: var(--text-box-radius);
+  font-family: 'Open Sans', sans-serif; font-size: 13px;
+}
+.picker-hint { margin: 0 0 4px; color: #7c8ba1; font-size: 12px; }
+.picker ul { list-style: none; margin: 0; padding-left: 16px; }
+.picker > ul { padding-left: 0; }
+.picker .folder, .picker .file { cursor: pointer; line-height: 22px; }
+.picker .twisty { display: inline-block; width: 14px; color: #7c8ba1; }
+.picker .file { padding-left: 14px; font-family: monospace; }
+.picker .file:hover, .picker .folder:hover { color: #007b8a; }
+.picker .file.current { font-weight: bold; color: #007b8a; }
 
 .message { margin: 10px 14px; font-size: 13px; }
 .message.error { color: #b3261e; }
 
 .explorer-host { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .explorer-host app-grammar-explorer { flex: 1; min-height: 0; }
+
+/*
+ * The client's global styles (src/styles.css) style every button (white text on a blue pill),
+ * p, ul, pre and blockquote. The explorer brings its own look and sets only what differs from
+ * the browser defaults, so without this its buttons are white on white (the Sentence toggle,
+ * the tree's chevrons). Inside the explorer those globals are reverted. Unencapsulated, and at
+ * the globals' own specificity (:where() adds none): loaded after styles.css it beats them,
+ * while every rule of the explorer's own, which all carry a class or an attribute, still wins.
+ */
+::ng-deep :where(app-grammar-explorer) button {
+  border-style: revert; border-radius: revert; border-color: revert;
+  background-color: revert; color: revert; margin: revert;
+}
+::ng-deep :where(app-grammar-explorer) button:active {
+  background-color: revert; border-color: revert;
+}
+::ng-deep :where(app-grammar-explorer) p, ::ng-deep :where(app-grammar-explorer) ul,
+::ng-deep :where(app-grammar-explorer) pre, ::ng-deep :where(app-grammar-explorer) blockquote {
+  font-family: revert; font-size: revert; font-style: revert; font-variant: revert;
+  font-weight: revert; line-height: revert;
+}
+
+/*
+ * The explorer in the app's look (user, 2026-12-11): Open Sans for its interface text (code
+ * stays monospace: the explorer sets that itself), its action buttons as the app's blue pills,
+ * and the editor framed as the app frames text boxes (--box-border-*, src/styles.css). These
+ * name the explorer's own classes, so they follow its markup: the library is a pinned tarball,
+ * so a change there shows up here only when it is repacked.
+ */
+.explorer-host { font-family: 'Open Sans', sans-serif; }
+/* Plain selector lists: Angular's style encapsulation mangles :is() lists. */
+:host .explorer-host ::ng-deep app-grammar-explorer .toolbar > button,
+:host .explorer-host ::ng-deep app-grammar-explorer .toolbar .open-button > button,
+:host .explorer-host ::ng-deep app-grammar-explorer .partial button,
+:host .explorer-host ::ng-deep app-grammar-explorer .pane-toolbar > button,
+:host .explorer-host ::ng-deep app-grammar-explorer .editor-header button:not(.close) {
+  border: 1px solid var(--box-border-color); background: var(--box-border-color); color: #fff;
+  border-radius: 25px; padding: 2px 12px;
+}
+:host .explorer-host ::ng-deep app-grammar-explorer .toolbar > button:disabled,
+:host .explorer-host ::ng-deep app-grammar-explorer .pane-toolbar > button:disabled,
+:host .explorer-host ::ng-deep app-grammar-explorer .editor-header button:not(.close):disabled {
+  opacity: 0.6; color: #fff; cursor: not-allowed;
+}
+:host .explorer-host ::ng-deep app-grammar-explorer .toolbar > button.on,
+:host .explorer-host ::ng-deep app-grammar-explorer .toolbar > button:active,
+:host .explorer-host ::ng-deep app-grammar-explorer .pane-toolbar > button:active,
+:host .explorer-host ::ng-deep app-grammar-explorer .editor-header button:not(.close):active {
+  background: #007b8a; border-color: #007b8a;
+}
+/* Save all keeps its amber: it says there is unsaved work in more than one pane. */
+:host .explorer-host ::ng-deep app-grammar-explorer .pane-toolbar > button.save-all { background: #d97706; border-color: #d97706; }
+:host .explorer-host ::ng-deep app-grammar-explorer .layout-toggle button { border-color: var(--box-border-color); color: #007b8a; }
+:host .explorer-host ::ng-deep app-grammar-explorer .layout-toggle button.on { background: var(--box-border-color); color: #fff; }
+:host .explorer-host ::ng-deep app-grammar-explorer .layout-toggle button:first-child { border-radius: 25px 0 0 25px; padding-left: 12px; }
+:host .explorer-host ::ng-deep app-grammar-explorer .layout-toggle button:last-child { border-radius: 0 25px 25px 0; padding-right: 12px; }
+:host .explorer-host ::ng-deep app-grammar-explorer .panes {
+  border: var(--box-border-width) solid var(--box-border-color); border-radius: var(--text-box-radius);
+  margin: 6px;
+}

@@ -2,7 +2,8 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 
-import { GrammarLoaderComponent, storeGrammarTree } from './grammar-loader.component';
+import { GrammarLoaderComponent } from './grammar-loader.component';
+import { grammarCandidates, grammarMains, pathTree } from '../../liger-workspace/grammar-store-ref';
 import { GrammarMemoryService } from './grammar-memory.service';
 import { LigerFileSource } from '../../liger-workspace/liger-file-source.service';
 import { LigerWorkspaceService } from '../../liger-workspace/liger-workspace.service';
@@ -103,17 +104,26 @@ describe('GrammarLoaderComponent, grammars from the grammar store', () => {
     expect(loader.storeWarning).toBe('');
   });
 
-  it('lists the store\'s grammar files, not their generated or auxiliary files', () => {
+  it('lists the store\'s grammars: main files with a CONFIG, not lexica or generated files', () => {
     const entry = { kind: 'text' as const, sha256: 's', revision: 1, updatedAt: '', updatedBy: '' };
-    const tree = storeGrammarTree({ store: 'grammars', revision: 3, files: {
+    const manifest = { store: 'grammars', revision: 3, files: {
       'dev/g/main.lfg.glue': entry,
       'dev/g/main.lfg': entry,
+      'dev/g/lexica/lex.lfg.glue': entry,
       'dev/plain.lfg': entry,
       'dev/g/liger/g.liger.yaml': entry,
-      'dev/g/tok.fst': { ...entry, kind: 'binary' },
+      'dev/g/tok.fst': { ...entry, kind: 'binary' as const },
       'dev/gone.lfg': { revision: 2, updatedAt: '', updatedBy: '', deleted: true },
-    } });
-    const flat = (nodes: typeof tree): string[] => nodes.flatMap(n => n.isDirectory ? flat(n.children) : [n.path]);
-    expect(flat(tree)).toEqual(['dev/g/main.lfg.glue', 'dev/plain.lfg']);
+    } };
+    expect(grammarCandidates(manifest)).toEqual(['dev/g/lexica/lex.lfg.glue', 'dev/g/main.lfg.glue', 'dev/plain.lfg']);
+    const mains = grammarMains({
+      'dev/g/main.lfg.glue': { text: '"comment"\nDEMO   ENGLISH   CONFIG (1.0)\n  ROOTCAT S.\n' },
+      'dev/g/lexica/lex.lfg.glue': { text: 'A ENGLISH LEXICON (1.0)\nowl N * @Y.\n' },
+      'dev/plain.lfg': { text: 'P ENGLISH CONFIG(1.0)\n' },
+    });
+    expect(mains).toEqual(['dev/g/main.lfg.glue', 'dev/plain.lfg']);
+    const flat = (nodes: ReturnType<typeof pathTree>): string[] => nodes.flatMap(n => n.isDirectory ? flat(n.children) : [n.path]);
+    expect(flat(pathTree(mains))).toEqual(mains);
+    expect(pathTree(mains)[0].name).toBe('dev');
   });
 });
