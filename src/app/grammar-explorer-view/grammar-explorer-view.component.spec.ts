@@ -21,7 +21,7 @@ class FakeExplorerComponent {
 
 const DEFAULT = 'dev/lfgxdrt_inference_grammar/main_lfgxdrt_inference_grammar.lfg.glue';
 const FRACAS = 'demo/fracas/main_fracas_grammar.lfg.glue';
-const LAST_GRAMMAR_KEY = 'xleplusglue.grammar-explorer.grammar';
+const LAST_GRAMMAR_KEY = 'xleplusglue.shared-grammar';
 
 describe('GrammarExplorerViewComponent', () => {
   let fixture: ComponentFixture<GrammarExplorerViewComponent>;
@@ -85,6 +85,7 @@ describe('GrammarExplorerViewComponent', () => {
 
     expect(view.pickerOpen).toBeFalse();
     expect(explorers()[0].componentInstance.directory).toBe(`store:grammars/${FRACAS}`);
+    expect(localStorage.getItem(LAST_GRAMMAR_KEY)).toBe(`store:grammars/${FRACAS}`);
     expect(FakeExplorerComponent.created).toBe(2);
     fixture.detectChanges();
     expect(FakeExplorerComponent.created).toBe(2);
@@ -101,8 +102,8 @@ describe('GrammarExplorerViewComponent', () => {
     expect(explorers()[0].injector.get(XleOracle)).toBeInstanceOf(LigerXleOracle);
   });
 
-  it('opens the grammar picked last in this store', async () => {
-    localStorage.setItem(LAST_GRAMMAR_KEY, JSON.stringify({ grammars: FRACAS }));
+  it('opens the grammar shared with analysis', async () => {
+    localStorage.setItem(LAST_GRAMMAR_KEY, `store:grammars/${FRACAS}`);
     await create(ONE_STORE);
     expect(explorers()[0].componentInstance.directory).toBe(`store:grammars/${FRACAS}`);
   });

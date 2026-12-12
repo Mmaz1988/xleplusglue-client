@@ -42,7 +42,8 @@ export class GrammarLoaderComponent implements OnInit,AfterViewInit, OnChanges, 
   /** The view whose hand-picked grammar this loader remembers (GrammarMemoryService): shown
    *  again, the view loads that grammar rather than the default. Unset: nothing remembered. */
   @Input() rememberAs = '';
-  defaultGrammar: string = APP_DEFAULTS.grammar.ligerPath;
+  /** The grammar loaded, its config included, when the view hands in none. */
+  @Input() defaultGrammar: string = APP_DEFAULTS.grammar.ligerPath;
   currentStatusMessage: string = ""
   /** The grammar picked: a store reference (a UD model's folder in UD mode). */
   selectedPath: string = "";

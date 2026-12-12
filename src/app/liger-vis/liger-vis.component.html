@@ -35,6 +35,7 @@
 <app-grammar-loader
   #grammarLoader
   [loadedPath]="loadedGrammarPath"
+  [defaultGrammar]="sharedGrammar"
   (grammarLoaded)="onGrammarLoaded($event)">
 </app-grammar-loader>
 <app-liger-config-loader></app-liger-config-loader>

@@ -9,6 +9,7 @@ import { DataService } from '../data.service';
 import { FileTree, GrammarStoreSummary, GrammarUploadResult } from '../models/models';
 import { APP_DEFAULTS } from '../app-defaults';
 import { formatStoreRef, parseStoreRef, pathTree } from '../liger-workspace/grammar-store-ref';
+import { GrammarMemoryService, SHARED_GRAMMAR } from '../utilities/grammar-loader/grammar-memory.service';
 import { LigerXleOracle } from './liger-xle-oracle';
 import { RedisGrammarFileService } from './redis-grammar-file.service';
 import {
@@ -26,9 +27,6 @@ export interface FolderUpload {
   error: string;
   done: GrammarUploadResult | null;
 }
-
-/** The grammar shown last, per store, so the view opens on it again. */
-const LAST_GRAMMAR_KEY = 'xleplusglue.grammar-explorer.grammar';
 
 /**
  * The grammar explorer (../xle-grammar-explorer) over a Redis grammar store.
@@ -74,12 +72,15 @@ export class GrammarExplorerViewComponent implements OnInit {
   upload: FolderUpload | null = null;
   readonly syncCommand = GrammarExplorerViewComponent.SYNC_COMMAND;
 
-  constructor(private data: DataService, readonly files: RedisGrammarFileService) {}
+  constructor(private data: DataService, readonly files: RedisGrammarFileService,
+              private memory: GrammarMemoryService) {}
 
   async ngOnInit(): Promise<void> {
     await this.refreshStores();
     if (!this.store) {
-      const preferred = this.stores.find(s => s.store === GrammarExplorerViewComponent.DEFAULT_STORE);
+      const shared = parseStoreRef(this.memory.get(SHARED_GRAMMAR))?.store;
+      const preferred = this.stores.find(s => s.store === shared)
+        ?? this.stores.find(s => s.store === GrammarExplorerViewComponent.DEFAULT_STORE);
       this.store = (preferred ?? this.stores[0])?.store ?? '';
     }
     await this.refreshTree();
@@ -288,10 +289,10 @@ export class GrammarExplorerViewComponent implements OnInit {
       : n.path.startsWith(folder + '/') ? [n.path] : []);
   }
 
-  /** The grammar shown last in this store, else the app's default grammar, if the store has it. */
+  /** The grammar shared with analysis, else the app's default grammar, if this store has it. */
   private initialGrammar(): string {
-    const remembered = this.lastGrammars()[this.store];
-    if (remembered && this.inTree(remembered)) return remembered;
+    const shared = parseStoreRef(this.memory.get(SHARED_GRAMMAR));
+    if (shared?.store === this.store && this.inTree(shared.path)) return shared.path;
     const fallback = parseStoreRef(APP_DEFAULTS.grammar.ligerPath)?.path ?? '';
     return this.inTree(fallback) ? fallback : '';
   }
@@ -300,19 +301,7 @@ export class GrammarExplorerViewComponent implements OnInit {
     return nodes.some(n => n.isDirectory ? this.inTree(path, n.children) : n.path === path);
   }
 
-  private lastGrammars(): Record<string, string> {
-    try {
-      return JSON.parse(localStorage.getItem(LAST_GRAMMAR_KEY) ?? '{}') ?? {};
-    } catch {
-      return {};
-    }
-  }
-
   private remember(path: string): void {
-    try {
-      localStorage.setItem(LAST_GRAMMAR_KEY, JSON.stringify({ ...this.lastGrammars(), [this.store]: path }));
-    } catch {
-      // Private browsing: the view opens on the default next time.
-    }
+    this.memory.set(SHARED_GRAMMAR, formatStoreRef({ store: this.store, path, revision: null }));
   }
 }

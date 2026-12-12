@@ -8,6 +8,14 @@ import { GswbProofInput, LigerSolutionAnnotation, LigerStructure, SequenceAnalys
 import { AnalysisWorkspaceStateService, LigerWorkspaceState } from '../analysis-workspace-state.service';
 import { LigerWorkspaceService } from '../liger-workspace/liger-workspace.service';
 import { APP_DEFAULTS } from "../app-defaults";
+import { GrammarMemoryService, SHARED_GRAMMAR } from '../utilities/grammar-loader/grammar-memory.service';
+import { formatStoreRef, parseStoreRef } from '../liger-workspace/grammar-store-ref';
+
+/** A store grammar without its revision; any other path as it is. */
+function latest(path: string): string {
+  const ref = parseStoreRef(path);
+  return ref ? formatStoreRef({ ...ref, revision: null }) : path;
+}
 
 @Component({
   selector: 'app-liger-vis',
@@ -19,12 +27,21 @@ export class LigerVisComponent implements AfterViewInit {
   @Input() semanticSolutionReady = false;
 
   constructor(private dataService: DataService, private workspaceState: AnalysisWorkspaceStateService,
-              private ligerWorkspace: LigerWorkspaceService) {
-    const savedGrammarPath = this.workspaceState.getState().liger?.grammarLoadedPath;
-    if (savedGrammarPath) {
-      this.loadedGrammarPath = savedGrammarPath;
+              private ligerWorkspace: LigerWorkspaceService, private grammarMemory: GrammarMemoryService) {
+    this.sharedGrammar = this.grammarMemory.get(SHARED_GRAMMAR) ?? APP_DEFAULTS.grammar.ligerPath;
+    const saved = this.workspaceState.getState().liger?.grammarLoadedPath;
+    if (saved && !parseStoreRef(saved)) {
+      this.loadedGrammarPath = saved;  // a UD model's folder
+    } else if (saved && latest(saved) === this.sharedGrammar) {
+      // The grammar the view had, at the store's latest revision; the rule set stays.
+      this.loadedGrammarPath = this.sharedGrammar;
     }
+    // Otherwise (first shown, or another grammar picked in the explorer) the loader loads
+    // the shared grammar with its config. Sentences already parsed stay as they are.
   }
+
+  /** The grammar shared with the explorer, without a revision: the latest is loaded. */
+  sharedGrammar: string;
 
   defaultValue: string = APP_DEFAULTS.liger.sentence;
   sequenceSentences: string[] = [];
@@ -332,6 +349,11 @@ export class LigerVisComponent implements AfterViewInit {
 
   onGrammarLoaded(path: string): void {
     this.loadedGrammarPath = path;
+    const loaded = latest(path);
+    if (parseStoreRef(loaded) && loaded !== this.sharedGrammar) {
+      this.sharedGrammar = loaded;
+      this.grammarMemory.set(SHARED_GRAMMAR, loaded);
+    }
   }
 
   /** Clears every piece of in-flight parse/sequence state a discourse accumulates, so
@@ -409,13 +431,7 @@ export class LigerVisComponent implements AfterViewInit {
       ? [...state.sequenceSentenceIds]
       : this.sequenceSentences.map((_, index) => `sentence-${index + 1}`);
     this.textarea.nativeElement.value = this.defaultValue;
-    this.loadedGrammarPath = state.grammarLoadedPath || state.grammarSelectedPath || this.loadedGrammarPath;
-    if (this.grammarLoader) {
-      this.grammarLoader.restoreState({
-        loadedPath: state.grammarLoadedPath ?? state.grammarSelectedPath ?? this.loadedGrammarPath,
-        selectedPath: state.grammarSelectedPath ?? state.grammarLoadedPath ?? this.loadedGrammarPath,
-      });
-    }
+    // Not the grammar: the constructor chose it, and the loader is loading it.
     this.structureJson = state.structureJson ?? null;
     this.graphElements = Array.isArray(state.graphElements) ? state.graphElements : [];
     this.solutions = Array.isArray(state.solutions) ? state.solutions : [];
