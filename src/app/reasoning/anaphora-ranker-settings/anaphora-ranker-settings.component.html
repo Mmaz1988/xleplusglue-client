@@ -1,7 +1,7 @@
 <fieldset class="anaphora-rankers">
   <legend>Anaphora rankers</legend>
   <ol class="ranker-list" cdkDropList (cdkDropListDropped)="drop($event)">
-    @for (row of rows; track row) {
+    @for (row of rows; track row.id) {
     <li cdkDrag class="ranker-row" [class.unselected]="!row.selected">
       <span class="drag-handle" cdkDragHandle title="Drag to change the priority">⠿</span>
       <label>

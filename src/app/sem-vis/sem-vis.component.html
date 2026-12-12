@@ -40,7 +40,7 @@
           <th>{{ column }}</th>
 }</tr></thead>
           <tbody>
-            @for (row of ranking.rows; track row) {
+            @for (row of ranking.rows; track $index) {
             <tr>@for (cell of row; track $index) {
             <td>{{ cell }}</td>
 }</tr>
@@ -90,7 +90,7 @@
         @if (tables.resolutions.length) {
         <table class="ranking-table">
           <thead><tr><th>p-box</th><th>resolution</th><th>site</th><th>depth</th><th>bindings</th></tr></thead>
-          <tbody>@for (row of tables.resolutions; track row) {
+          <tbody>@for (row of tables.resolutions; track $index) {
           <tr>@for (cell of row; track $index) {
           <td>{{ cell }}</td>
 }</tr>
@@ -102,7 +102,7 @@
           <div class="collapse-table-title">renamed</div>
           <table class="ranking-table">
             <thead><tr><th>from</th><th>to</th></tr></thead>
-            <tbody>@for (row of tables.renamed; track row) {
+            <tbody>@for (row of tables.renamed; track $index) {
             <tr>@for (cell of row; track $index) {
             <td>{{ cell }}</td>
 }</tr>
@@ -246,7 +246,7 @@
       <!-- Scope discriminants -->
       @if (scope_discriminants?.length) {
       <div class="disc-list">
-        @for (row of scope_rows; track row) {
+        @for (row of scope_rows; track trackDiscRow(row)) {
 
           @if (row.kind === 'separator') {
           <div class="disc-separator" aria-hidden="true"></div>
@@ -302,7 +302,7 @@
       <!-- MC discriminants -->
       @if (mc_discriminants?.length) {
       <div class="disc-list">
-        @for (row of mc_rows; track row) {
+        @for (row of mc_rows; track trackDiscRow(row)) {
 
           @if (row.kind === 'separator') {
           <div class="disc-separator" aria-hidden="true"></div>
@@ -367,10 +367,10 @@
         @if (block.points.length) {
         <div class="disc-points">
           <!-- One row per choice point: the anaphor, an arrow, then its alternatives. -->
-          @for (point of block.points; track point) {
+          @for (point of block.points; track point.point) {
           <div class="disc-point">
             <span class="disc-point-label">{{ point.label }} <span class="disc-point-arrow">⟶</span></span>
-            @for (chip of point.chips; track chip) {
+            @for (chip of point.chips; track chip.ids.join(' ')) {
             <div class="disc-item">
               <button
                 type="button"

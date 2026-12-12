@@ -3,7 +3,7 @@
   <div class="proof-files-nav">
     <button type="button" (click)="step(-1)" [disabled]="readingIndex === 0" aria-label="Previous reading">‹</button>
     <select [ngModel]="readingIndex" (ngModelChange)="selectReading($event)" aria-label="Reading">
-      @for (reading of readings; track reading; let i = $index) {
+      @for (reading of readings; track $index; let i = $index) {
       <option [ngValue]="i">{{ i + 1 }}. {{ reading.label }}</option>
       }
     </select>

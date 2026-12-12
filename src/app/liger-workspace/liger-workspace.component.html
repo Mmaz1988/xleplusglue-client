@@ -35,7 +35,7 @@
            semantics rules only, not a config with empty sections. -->
       @if (!browsing && state.ruleSet?.kind === 'rules') {
       <div class="tree">
-        @for (file of sections[0]?.files ?? []; track file) {
+        @for (file of sections[0]?.files ?? []; track file.path) {
 
           <button type="button" class="row file" [class.selected]="file.path === activePath"
                   [class.excluded]="!isIncluded(file.path)"
@@ -66,7 +66,7 @@
           </span>
         </div>
         <div class="children">
-          @for (section of sections; track section) {
+          @for (section of sections; track section.field) {
 
             <div class="branch">
               <button type="button" class="twisty" (click)="toggleSection(section.field)"
@@ -85,7 +85,7 @@
             </div>
             @if (!isCollapsed(section.field)) {
             <div class="children">
-              @for (file of section.files; track file) {
+              @for (file of section.files; track file.path) {
               <button type="button" class="row file leaf"
                       [class.selected]="file.path === activePath"
                       [class.excluded]="!isIncluded(file.path)"
@@ -185,7 +185,7 @@
   @if (runFilesOpen) {
   <div class="run-files-panel">
     <div class="run-sections">
-      @for (section of runSections; track section) {
+      @for (section of runSections; track section.field) {
       <div class="run-section">
         <label class="run-row field" [title]="runSectionTooltip(section)">
           <input type="checkbox" [checked]="sectionIncluded(section) === 'all'"
@@ -195,7 +195,7 @@
           <mat-icon class="kind">{{ fieldIcon(section.field) }}</mat-icon>
           <span class="label">{{ section.field }}</span>
         </label>
-        @for (file of section.files; track file) {
+        @for (file of section.files; track file.path) {
         <label class="run-row file"
                [class.excluded]="!isIncluded(file.path)" [title]="file.path">
           <input type="checkbox" [checked]="isIncluded(file.path)" (change)="setIncluded(file.path, $event)">
@@ -223,7 +223,7 @@
 }
 
 <ng-template #browseRows let-nodes>
-  @for (node of nodes; track node) {
+  @for (node of nodes; track node.path) {
 
     @if (node.isDirectory) {
     <div class="branch">

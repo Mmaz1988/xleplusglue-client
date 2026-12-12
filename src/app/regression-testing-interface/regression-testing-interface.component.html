@@ -78,7 +78,7 @@
       <label for="sessionSelect">Session:</label>
       <select id="sessionSelect" [(ngModel)]="selectedSessionKey" [disabled]="isSessionActionLocked">
         <option [value]="redisSessionKey">Current: {{ session.id }}</option>
-        @for (session of namedRecentSessions; track session) {
+        @for (session of namedRecentSessions; track session.sessionKey) {
 
           <option [value]="session.sessionKey">
             {{ session.displayLabel }} | parses: {{ session.parseCount }} | inference: {{ session.inferenceCount }}
@@ -373,7 +373,7 @@
         </tr>
       </thead>
       <tbody>
-        @for (row of report.timings; track row) {
+        @for (row of report.timings; track $index) {
         <tr [class.run-report-phase]="row.phase" [class.run-report-part]="row.part">
           <td>{{ row.label }}</td><td>{{ row.started }}</td><td>{{ row.duration }}</td>
           <td>{{ row.per }}</td><td>{{ row.count }}</td><td>{{ row.average }}</td>
@@ -392,7 +392,7 @@
     }
     @if (report.outcomes.length) {
     <table class="run-report-outcomes">
-      @for (outcome of report.outcomes; track outcome) {
+      @for (outcome of report.outcomes; track $index) {
       <tr>
         <th>{{ outcome[0] }}</th><td>{{ outcome[1] }}</td>
       </tr>
@@ -538,13 +538,13 @@
     </thead>
 
     <tbody>
-    @for (r of cmView; track r; let i = $index) {
+    @for (r of cmView; track $index; let i = $index) {
     <tr>
       <th>
         {{ labelName[r.gold] }}<br /><small>{{ r.gold }}</small>
       </th>
 
-      @for (c of r.rows; track c; let j = $index) {
+      @for (c of r.rows; track $index; let j = $index) {
       <td
        
         (click)="selectCell(i, j)"

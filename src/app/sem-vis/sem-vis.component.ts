@@ -462,6 +462,8 @@ export class SemVisComponent implements AfterViewInit {
   highlightCurrent = true; // default on (set false if you want off by default)
 
   scope_rows: DiscRow[] = [];
+  /** Rows are rebuilt with every selection; their discriminants stay the same ones. */
+  readonly trackDiscRow = (row: DiscRow) => row.kind === 'item' ? row.disc.id : row.key;
   mc_rows: DiscRow[] = [];
 
   // ---- collapsed view ----
