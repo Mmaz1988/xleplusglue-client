@@ -63,7 +63,9 @@ import { InferenceSettingsComponent } from "../utilities/inference-settings/infe
 import {SemvisDialogComponent} from "../utilities/semvis-dialog/semvis-dialog.component";
 import { APP_DEFAULTS, inferenceOutputStyleProblem } from '../app-defaults';
 import { sameFile } from '../liger-workspace/liger-paths';
-import { grammarFilePath } from '../liger-workspace/grammar-store-ref';
+import { grammarFilePath, parseStoreRef, rebaseOntoCopy, storeRefOfDiskPath } from '../liger-workspace/grammar-store-ref';
+import { StoreCopy, StoreCopyService } from '../liger-workspace/store-copy.service';
+import { udGrammarPath } from '../syntax-source/syntax-source.service';
 import {
   anaphoraRankerSelection,
   compositeAnalysisId,
@@ -198,6 +200,7 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
      *  `onWorkspaceChange`). Read by the template. */
     public ligerWorkspace: LigerWorkspaceService,
     private syntaxSource: SyntaxSourceService,
+    private storeCopy: StoreCopyService,
     /** The reports' tint switches in the sidebar. Read by the template. */
     public reportHighlights: ReportHighlightService,
   ) {
@@ -542,6 +545,9 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
    *  into the session until it has settled, or a file's disk text could be autosaved over
    *  the stored one. */
   private ruleSetRestorePath: string | null = null;
+  /** Set while a restored session's rule set waits for the session's grammar to load: it is
+   *  reopened in the store copy that grammar loaded as (`onGrammarSettled`). */
+  private ruleSetAwaitsGrammar = false;
   /** Set while a new session's rule set is being opened afresh from disk: runs wait, and its
    *  arrival is the blank session's starting point, not an unsaved change. */
   private blankRuleSetPending = false;
@@ -664,9 +670,14 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
     }
   }
 
-  /** Reopens the restored session's rule set with its stored per-file text. */
-  private restoreRuleSet(): void {
+  /** Reopens the restored session's rule set with its stored per-file text, in the store
+   *  copy of the session's grammar: once that grammar has loaded, unless LiGER has its
+   *  revision loaded already. So grammar and rule set come from one revision, also when
+   *  the session's revision is gone or it recorded a disk grammar (GRAMMAR_STORE_PLAN.md
+   *  Stage 6). */
+  private restoreRuleSet(boundGrammar = ''): void {
     this.blankRuleSetPending = false;  // a restored session's rule set replaces a blank one's
+    this.ruleSetAwaitsGrammar = false;
     const path = this.session.rulesFilename;
     this.ruleSetNotice = '';
     if (!path) {
@@ -679,16 +690,48 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
       return;
     }
     this.ruleSetRestorePath = path;
+    const grammar = this.session.grammarPath ?? '';
+    const ref = grammar.startsWith(udGrammarPath('')) ? null : parseStoreRef(grammar) ?? storeRefOfDiskPath(grammar);
+    if (!ref) {
+      this.reopenRuleSet(null);
+      return;
+    }
+    // The loader loads the grammar again unless it is handed the value it already has, or
+    // the very revision it loaded last; then the copy LiGER has is the session's.
+    const loaded = this.storeCopy.current;
+    const isLoaded = !!loaded && loaded.ref.store === ref.store && loaded.ref.path === ref.path;
+    if (isLoaded && (grammar === boundGrammar || loaded!.ref.revision === ref.revision)) {
+      this.reopenRuleSet(loaded);
+      return;
+    }
+    this.ruleSetAwaitsGrammar = true;
+  }
+
+  /** The grammar loader finished a load: a rule set waiting for it is reopened in its copy
+   *  (none, when the load failed: then where the session recorded it). */
+  onGrammarSettled(settled: { path: string; copy: StoreCopy | null }): void {
+    if (!this.ruleSetAwaitsGrammar) return;
+    this.ruleSetAwaitsGrammar = false;
+    this.reopenRuleSet(settled.copy);
+  }
+
+  private reopenRuleSet(copy: StoreCopy | null): void {
+    const rebase = (file: string) => (copy ? rebaseOntoCopy(file, copy.root) : null) ?? file;
+    const path = rebase(this.ruleSetRestorePath!);
+    const files = this.session.ruleSetFiles
+      ? Object.fromEntries(Object.entries(this.session.ruleSetFiles).map(([file, text]) => [rebase(file), text]))
+      : undefined;
+    this.ruleSetRestorePath = path;
     // A session from before origins were stored chose its rules file by hand.
-    this.ligerWorkspace.open(path, this.session.ruleSetFiles ?? undefined,
-      this.session.ruleSetOrigin ?? 'selected', this.session.ruleSetExcluded ?? []);
+    this.ligerWorkspace.open(path, files, this.session.ruleSetOrigin ?? 'selected',
+      (this.session.ruleSetExcluded ?? []).map(rebase));
   }
 
   /** Called on each workspace change while a restore is pending; acts once it settled. */
   private finishRuleSetRestore(): void {
     const path = this.ruleSetRestorePath!;
     const state = this.ligerWorkspace.state;
-    if (state.loading) return;
+    if (state.loading || this.ruleSetAwaitsGrammar) return;
     this.ruleSetRestorePath = null;
     const output = this.workspaceOutput();
     // From here on, only a change the user makes is copied into the session.
@@ -1363,6 +1406,7 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
     // A new session runs on the open rule set as it is on disk: a previous session's stored
     // file text and left-out files, and its failed reopen, are not this session's business.
     this.ruleSetRestorePath = null;
+    this.ruleSetAwaitsGrammar = false;
     this.ruleSetNotice = '';
     this.ligerWorkspace.clearError();
     this.ligerWorkspace.reset();
@@ -1390,6 +1434,8 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
 
   private hydrateSession(snapshot: RegressionTestingSession | RegressionSessionDocument): void {
     this.isHydratingSession = true;
+    // What the grammar loader is bound to now: the same value again is not handed in anew.
+    const boundGrammar = this.session.grammarPath ?? '';
     this.resetRuntimeStatus();
     this.pendingAutosave = false;
 
@@ -1463,7 +1509,7 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
     this.isHydratingSession = false;
     this.sessionPersistenceEnabled = true;
     // After hydration, so the reopened rule set's first change is seen as the restore's.
-    this.restoreRuleSet();
+    this.restoreRuleSet(boundGrammar);
     // The session's grammar reaches LiGER through the loader's [loadedPath] binding: a new
     // path there is loaded (GrammarLoaderComponent.ngOnChanges).
   }

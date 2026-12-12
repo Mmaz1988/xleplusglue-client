@@ -115,7 +115,8 @@
         <div>
           <h2>Grammar selection:</h2>
           <app-grammar-loader [loadedPath]="session.grammarPath" [loadOnInit]="!restoresSessionOnLoad"
-                              (grammarLoaded)="updateGrammar($event)"></app-grammar-loader>
+                              (grammarLoaded)="updateGrammar($event)"
+                              (grammarSettled)="onGrammarSettled($event)"></app-grammar-loader>
         </div>
         <div>
           <h2>LiGER config selection:</h2>

@@ -36,9 +36,9 @@ export function inferenceOutputStyleProblem(prefs: GswbPreferences | null | unde
 
 export const APP_DEFAULTS = {
   grammar: {
-    ligerPath: './grammars/dev/lfgxdrt_inference_grammar/main_lfgxdrt_inference_grammar.lfg.glue',
-    // A LiGER config: semantics rules, post-processing (pragmatics) rules and lexica.
-    ligerRulesPath: './grammars/dev/lfgxdrt_inference_grammar/liger/lfgxdrt.liger.yaml',
+    // A store reference (grammar-store-ref.ts): grammars are loaded from the grammar store,
+    // and a grammar's LiGER config opens with it from the same store copy.
+    ligerPath: 'store:grammars/dev/lfgxdrt_inference_grammar/main_lfgxdrt_inference_grammar.lfg.glue',
   },
   liger: {
     sentence: 'The PC-6082 is faster than the ITEL-XZ.',

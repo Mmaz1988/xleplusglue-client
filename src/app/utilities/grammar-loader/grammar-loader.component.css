@@ -16,9 +16,7 @@
   color: #555;
 }
 
-.source-switch {
-  display: flex;
-  gap: 12px;
+.store-source {
   margin: 4px 0;
 }
 

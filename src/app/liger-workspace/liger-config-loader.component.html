@@ -3,6 +3,7 @@
 <app-toggle-display #picker type="fileTree" [isHidden]="true"
                     showText="Select LiGER config" hideText="Hide LiGER config selection">
   <div>
+    <p class="hint" *ngIf="!roots.length">Load a grammar: its store copy's LiGER configs are listed here.</p>
     <app-file-tree [fileTree]="fileTree"
                    (nodeSelected)="onFileSelected($event)"
                    (nodeDoubleClicked)="load()"></app-file-tree>

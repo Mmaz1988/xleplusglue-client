@@ -37,6 +37,8 @@ import {
   GrammarStoreManifest,
   GrammarStoreSummary,
   GrammarStoreWriteResult,
+  GrammarUploadRequest,
+  GrammarUploadResult,
   LigerStoredGrammar,
   LigerStoredGrammarRequest,
   LigerMergeResponse,
@@ -311,6 +313,13 @@ export class DataService {
     return this.http.post<{ revision: number }>(
       `${this.redispage}/grammar_store/${encodeURIComponent(store)}/rename`,
       { source, target, baseSha256, updatedBy: 'explorer' });
+  }
+
+  /** Syncs a store folder to an uploaded local folder; with `dryRun` it only plans. */
+  uploadGrammarFolder(store: string, request: GrammarUploadRequest): Observable<GrammarUploadResult> {
+    return jsonRequestBody({ ...request, updatedBy: 'upload' }).pipe(switchMap(({ body, headers }) =>
+      this.http.post<GrammarUploadResult>(
+        `${this.redispage}/grammar_store/${encodeURIComponent(store)}/upload`, body, { headers })));
   }
 
   //calls to vampire

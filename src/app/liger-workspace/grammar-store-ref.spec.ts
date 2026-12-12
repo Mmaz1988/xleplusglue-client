@@ -1,6 +1,8 @@
 import {
-  describeGrammar, formatStoreRef, grammarFilePath, isStoreRef, parseStoreRef, storeRefOfCopy,
+  describeGrammar, formatStoreRef, grammarFilePath, isStoreRef, parseStoreRef, rebaseOntoCopy, storeCopyRootOf,
+  storeRefOfCopy, storeRefOfDiskPath,
 } from './grammar-store-ref';
+import { StoreCopyService } from './store-copy.service';
 
 describe('grammar store references', () => {
   it('round-trips with and without a revision', () => {
@@ -29,5 +31,37 @@ describe('grammar store references', () => {
     expect(describeGrammar('store:grammars/dev/x.lfg.glue@r7')).toBe('dev/x.lfg.glue (store grammars, r7)');
     expect(describeGrammar('store:grammars/dev/x.lfg.glue')).toBe('dev/x.lfg.glue (store grammars)');
     expect(describeGrammar('./grammars/dev/x.lfg')).toBe('./grammars/dev/x.lfg');
+  });
+
+  it('reads a disk grammar path as the same path in the store, a copy as its revision', () => {
+    expect(storeRefOfDiskPath('./grammars/dev/x.lfg')).toEqual({ store: 'grammars', path: 'dev/x.lfg', revision: null });
+    expect(storeRefOfDiskPath('/Users/me/liger/./grammars/dev/./x.lfg'))
+      .toEqual({ store: 'grammars', path: 'dev/x.lfg', revision: null });
+    expect(storeRefOfDiskPath('./grammar_store_cache/grammars/r4/dev/x.lfg'))
+      .toEqual({ store: 'grammars', path: 'dev/x.lfg', revision: 4 });
+    expect(storeRefOfDiskPath('./liger_resources/rules/r.txt')).toBeNull();
+    expect(storeRefOfDiskPath('./grammars/../etc/x')).toBeNull();
+    expect(storeRefOfDiskPath('store:grammars/dev/x.lfg')).toBeNull();
+  });
+
+  it('moves a session\'s LiGER files into the copy of the revision that loaded', () => {
+    const root = './grammar_store_cache/grammars/r9';
+    expect(rebaseOntoCopy('/srv/liger/./grammar_store_cache/grammars/r5/dev/g/liger/g.liger.yaml', root))
+      .toBe('./grammar_store_cache/grammars/r9/dev/g/liger/g.liger.yaml');
+    expect(rebaseOntoCopy('./grammars/dev/g/liger/g.liger.yaml', root + '/'))
+      .toBe('./grammar_store_cache/grammars/r9/dev/g/liger/g.liger.yaml');
+    expect(rebaseOntoCopy('./liger_resources/rules/r.txt', root)).toBeNull();
+    expect(storeCopyRootOf('/srv/liger/grammar_store_cache/grammars/r9/dev/g/liger'))
+      .toBe('/srv/liger/grammar_store_cache/grammars/r9');
+    expect(storeCopyRootOf('./grammars/dev/g/liger')).toBeNull();
+  });
+
+  it('records the copy LiGER loaded, and its root', () => {
+    const copies = new StoreCopyService();
+    expect(copies.current).toBeNull();
+    const copy = copies.loaded({ store: 'grammars', path: 'dev/g/main.lfg.glue', revision: 9 },
+      '/srv/liger/./grammar_store_cache/grammars/r9/dev/g/main.lfg.glue');
+    expect(copy.root).toBe('/srv/liger/./grammar_store_cache/grammars/r9');
+    expect(copies.current).toBe(copy);
   });
 });

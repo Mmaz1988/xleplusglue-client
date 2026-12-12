@@ -39,6 +39,8 @@ describe('LigerWorkspaceComponent', () => {
     fixture = TestBed.createComponent(LigerWorkspaceComponent);
     component = fixture.componentInstance;
     workspace = TestBed.inject(LigerWorkspaceService);
+    // What a grammar load does in the app: the grammar's config opens with it.
+    workspace.open(RULE_SET.source, undefined, 'grammar');
     root = fixture.nativeElement;
     fixture.detectChanges();
     click(root.querySelector<HTMLButtonElement>('.tree-toggle')!);  // the tree starts hidden
@@ -103,8 +105,10 @@ describe('LigerWorkspaceComponent', () => {
     expect(workspace.pragmatics).toContain('P EDITED');
   });
 
-  it('opens the default rule set and shows the first file', () => {
-    expect(files.loadRuleSet).toHaveBeenCalledWith(component.defaultPath);
+  it('opens no rule set of its own and shows the first file of the open one', () => {
+    // No disk default: a store grammar's config opens with the grammar (GRAMMAR_STORE_PLAN.md
+    // Stage 6), so the workspace never pairs it with a rule set from disk.
+    expect(files.loadRuleSet.calls.allArgs()).toEqual([[RULE_SET.source]]);
     expect(editorText()).toBe(FILES['/res/rules/a.liger']);
   });
 

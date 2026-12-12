@@ -182,6 +182,38 @@ export interface GrammarStoreSummary {
  *  null for a path the store does not hold. */
 export type GrammarStoreContent = ({ text: string } | { base64: string }) & { sha256: string } | null;
 
+/** One store path of a folder upload (Redis API /grammar_store/{store}/upload). */
+export interface GrammarUploadAction {
+  path: string;
+  action: 'create' | 'update' | 'delete' | 'unchanged' | 'conflict';
+  /** A conflict: what the upload would do when told to overwrite. */
+  wouldBe?: 'create' | 'update' | 'delete';
+  /** Written over a store change because the path was in `overwrite`. */
+  overwrites?: boolean;
+  reason?: string;
+}
+
+export interface GrammarUploadRequest {
+  folder: string;
+  /** Paths relative to the uploaded folder -> base64 content. */
+  files: Record<string, string>;
+  /** The folder's {store path: sha256} as of this browser's last upload; null: never. */
+  base: Record<string, string> | null;
+  overwrite: string[];
+  dryRun: boolean;
+}
+
+export interface GrammarUploadResult {
+  store: string;
+  folder: string;
+  revision: number;
+  applied: boolean;
+  /** Uploaded files the store does not keep (generated, editor or dot files). */
+  ignored: string[];
+  actions: GrammarUploadAction[];
+  base: Record<string, string>;
+}
+
 export interface GrammarStoreWriteResult {
   path: string;
   sha256: string;

@@ -21,8 +21,7 @@ describe('GrammarLoaderComponent, grammars from the grammar store', () => {
   const COPY = '/srv/liger/./grammar_store_cache/grammars/r9/dev/g/main.lfg.glue';
   let files: jasmine.SpyObj<LigerFileSource>;
   let loader: GrammarLoaderComponent;
-  let data: { getFileTree: jasmine.Spy; changeGrammar: jasmine.Spy; useStoredGrammar: jasmine.Spy;
-              grammarStoreManifest: jasmine.Spy };
+  let data: { storeGrammars: jasmine.Spy; useStoredGrammar: jasmine.Spy; grammarStoreManifest: jasmine.Spy };
   let emitted: string[];
   let memory: GrammarMemoryService;
 
@@ -34,8 +33,7 @@ describe('GrammarLoaderComponent, grammars from the grammar store', () => {
     files.listConfigsForGrammar.and.returnValue(of([]));
     TestBed.configureTestingModule({ providers: [{ provide: LigerFileSource, useValue: files }] });
     data = {
-      getFileTree: jasmine.createSpy('getFileTree').and.returnValue(of({ children: [] })),
-      changeGrammar: jasmine.createSpy('changeGrammar').and.returnValue(of({ grammar: 'success' })),
+      storeGrammars: jasmine.createSpy('storeGrammars').and.returnValue(of({ revision: 9, paths: ['dev/g/main.lfg.glue'] })),
       useStoredGrammar: jasmine.createSpy('useStoredGrammar'),
       grammarStoreManifest: jasmine.createSpy('grammarStoreManifest'),
     };
@@ -53,7 +51,6 @@ describe('GrammarLoaderComponent, grammars from the grammar store', () => {
     loader.updateGrammar();
 
     expect(data.useStoredGrammar).toHaveBeenCalledWith({ store: 'grammars', path: 'dev/g/main.lfg.glue', revision: null });
-    expect(data.changeGrammar).not.toHaveBeenCalled();
     expect(emitted).toEqual(['store:grammars/dev/g/main.lfg.glue@r9']);
     expect(memory.get('chat')).toBe('store:grammars/dev/g/main.lfg.glue');  // the latest, next time
     // The grammar's config is looked for beside the copy LiGER loaded.
@@ -93,15 +90,23 @@ describe('GrammarLoaderComponent, grammars from the grammar store', () => {
     expect(loader.currentStatusMessage).toContain('Failed to load grammar');
   });
 
-  it('a disk grammar after a store one clears the store notes', () => {
-    data.useStoredGrammar.and.returnValue(throwError(() => new HttpErrorResponse({ status: 410 })));
+  it('a pick after a restore that warned clears the warning', () => {
     data.useStoredGrammar.and.callFake((r: { revision: number | null }) => r.revision === 5
       ? throwError(() => new HttpErrorResponse({ status: 410 })) : of(answer(9)));
     loader.restoreSessionGrammar('store:grammars/dev/g/main.lfg.glue@r5');
     expect(loader.storeWarning).not.toBe('');
-    loader.restoreSessionGrammar('./grammars/dev/g/g.lfg');
-    expect(data.changeGrammar).toHaveBeenCalledWith({ grammar: './grammars/dev/g/g.lfg' });
+    loader.onStoreFileSelected('dev/g/main.lfg.glue');
+    loader.updateGrammar();
     expect(loader.storeWarning).toBe('');
+  });
+
+  it('lists the store\'s grammars when it is created, with no disk listing', () => {
+    data.useStoredGrammar.and.returnValue(of(answer(9)));
+    loader.ngOnInit();
+    expect(data.storeGrammars).toHaveBeenCalledWith('grammars');
+    expect(loader.storeTree.map(n => n.name)).toEqual(['dev']);
+    expect(files.browse).not.toHaveBeenCalled();
+    loader.ngOnDestroy();
   });
 
   it('lists the store\'s grammars: main files with a CONFIG, not lexica or generated files', () => {

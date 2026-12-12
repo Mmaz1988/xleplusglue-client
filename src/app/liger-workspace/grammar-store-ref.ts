@@ -55,6 +55,41 @@ export function storeRefOfCopy(path: string | null | undefined): StoreGrammarRef
   return match ? { store: match[1], revision: Number(match[2]), path: match[3] } : null;
 }
 
+/** The store the interface reads grammars from unless told otherwise. */
+export const DEFAULT_GRAMMAR_STORE = 'grammars';
+
+/** Where in a path the checkout's grammars/ folder starts: "./grammars/x", "/abs/liger/./grammars/x". */
+const DISK_GRAMMARS = /(?:^|\/)grammars\/(.+)$/;
+
+/** The store reference standing in for a disk grammar path (the interface loads grammars
+ *  from the store only, GRAMMAR_STORE_PLAN.md Stage 6): the same path in the store's
+ *  current revision. A LiGER store copy keeps its revision. Null for a path outside
+ *  grammars/. */
+export function storeRefOfDiskPath(path: string | null | undefined, store = DEFAULT_GRAMMAR_STORE): StoreGrammarRef | null {
+  if (!path || isStoreRef(path)) return null;
+  const copy = storeRefOfCopy(path);
+  if (copy) return copy;
+  const match = DISK_GRAMMARS.exec(path.replace(/\\/g, '/'));
+  if (!match) return null;
+  const parts = match[1].split('/').filter(part => part !== '' && part !== '.');
+  return parts.length && !parts.includes('..') ? { store, path: parts.join('/'), revision: null } : null;
+}
+
+/** The root of the store copy a path lies in ("…/grammar_store_cache/grammars/r12"), or null. */
+export function storeCopyRootOf(path: string | null | undefined): string | null {
+  const match = path ? /^(.*?(?:^|\/)grammar_store_cache\/[A-Za-z0-9_-]+\/r\d+)(?:\/|$)/.exec(path.replace(/\\/g, '/')) : null;
+  return match ? match[1] : null;
+}
+
+/** A LiGER file of a session (its rule set, a rule file) moved into the store copy `root`:
+ *  a file of another revision's copy, or of the checkout's grammars/, becomes the same file
+ *  of this copy. Null for a file that is neither (left where it is). */
+export function rebaseOntoCopy(path: string | null | undefined, root: string): string | null {
+  if (!path) return null;
+  const ref = storeRefOfCopy(path) ?? storeRefOfDiskPath(path);
+  return ref ? `${root.replace(/\/+$/, '')}/${ref.path}` : null;
+}
+
 /** For status lines and reports: "dev/x.lfg.glue (store grammars, r79)" or the path. */
 export function describeGrammar(value: string | null | undefined): string {
   if (!value) return '';

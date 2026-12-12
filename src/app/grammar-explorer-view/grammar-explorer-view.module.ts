@@ -18,7 +18,11 @@ import { GrammarExplorerViewComponent } from './grammar-explorer-view.component'
     FormsModule,
     GrammarModule,
     FileTreeModule,
-    RouterModule.forChild([{ path: '', component: GrammarExplorerViewComponent }]),
+    RouterModule.forChild([{
+      path: '', component: GrammarExplorerViewComponent,
+      // Leaving the view would throw unsaved explorer edits away: ask first.
+      canDeactivate: [(view: GrammarExplorerViewComponent) => view.confirmDiscard()],
+    }]),
   ],
 })
 export class GrammarExplorerViewModule {}

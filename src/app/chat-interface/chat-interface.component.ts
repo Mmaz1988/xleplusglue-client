@@ -61,10 +61,9 @@ export class ChatInterfaceComponent implements OnInit, AfterViewInit, OnDestroy 
   /** Switching between XLE and UD starts a new conversation: a document has one parser. */
   private parserSwitch?: Subscription;
 
-  /** Opens the startup config unless one is open already (e.g. from the analysis page), so
-   *  chat has rules before its Config tab is ever shown. */
+  /** Chat's rule set is the shared workspace's: its grammar loader opens the grammar's
+   *  config with the grammar, from the same store copy (no disk default of its own). */
   ngOnInit(): void {
-    this.workspace.ensureOpen(APP_DEFAULTS.grammar.ligerRulesPath);
     this.parserSwitch = this.syntaxSource.switched$.subscribe(() => this.startNewConversation());
   }
 

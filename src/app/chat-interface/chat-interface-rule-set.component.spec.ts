@@ -1,5 +1,4 @@
 import { ChatInterfaceComponent } from './chat-interface.component';
-import { APP_DEFAULTS } from '../app-defaults';
 import { SyntaxSourceService } from '../syntax-source/syntax-source.service';
 
 /**
@@ -16,14 +15,14 @@ describe('ChatInterfaceComponent, its rule set', () => {
     return { host, workspace };
   }
 
-  it('opens the startup config unless the workspace has one open already', () => {
+  it('opens no rule set of its own: the grammar\'s config opens with the grammar', () => {
     const { host, workspace } = build();
 
     host.ngOnInit();
 
-    // ensureOpen is a no-op while a rule set is open or opening, so a config opened on the
-    // analysis page, with its edits, is what chat runs on.
-    expect(workspace.ensureOpen).toHaveBeenCalledWith(APP_DEFAULTS.grammar.ligerRulesPath);
+    // A disk default here could pair the store grammar with disk rules (GRAMMAR_STORE_PLAN.md
+    // Stage 6); chat's grammar loader opens the grammar's config from its store copy.
+    expect(workspace.ensureOpen).not.toHaveBeenCalled();
   });
 
 });

@@ -6,7 +6,8 @@ import { Observable, of, throwError } from 'rxjs';
 
 import { GrammarExplorerViewComponent } from './grammar-explorer-view.component';
 import { DataService } from '../data.service';
-import { GrammarStoreSummary } from '../models/models';
+import { GrammarStoreSummary, GrammarUploadResult } from '../models/models';
+import { guessDestination, normalizeFolder } from './grammar-upload';
 
 /** Stands in for the library's explorer: these specs are about the view around it. */
 @Component({ selector: 'app-grammar-explorer', template: '' })
@@ -25,12 +26,14 @@ describe('GrammarExplorerViewComponent', () => {
   let view: GrammarExplorerViewComponent;
   let data: jasmine.SpyObj<DataService>;
 
-  beforeEach(() => localStorage.removeItem(LAST_GRAMMAR_KEY));
-  afterEach(() => localStorage.removeItem(LAST_GRAMMAR_KEY));
+  const UPLOAD_KEY = 'xleplusglue.grammar-upload';
+  beforeEach(() => { localStorage.removeItem(LAST_GRAMMAR_KEY); localStorage.removeItem(UPLOAD_KEY); });
+  afterEach(() => { localStorage.removeItem(LAST_GRAMMAR_KEY); localStorage.removeItem(UPLOAD_KEY); });
 
   async function create(stores: Observable<{ stores: GrammarStoreSummary[] }>,
                         grammars: string[] = [DEFAULT, FRACAS]): Promise<HTMLElement> {
-    data = jasmine.createSpyObj<DataService>('DataService', ['grammarStores', 'storeGrammars']);
+    data = jasmine.createSpyObj<DataService>('DataService',
+      ['grammarStores', 'storeGrammars', 'grammarStoreManifest', 'uploadGrammarFolder']);
     data.grammarStores.and.returnValue(stores);
     data.storeGrammars.and.returnValue(of({ revision: 9, paths: grammars }));
     await TestBed.configureTestingModule({
@@ -122,5 +125,132 @@ describe('GrammarExplorerViewComponent', () => {
   it('says when the Redis API is down', async () => {
     const element = await create(throwError(() => new Error('down')), []);
     expect(element.querySelector('.message.error')?.textContent).toContain('localhost:8083');
+  });
+
+  describe('with unsaved explorer edits', () => {
+    beforeEach(async () => {
+      await create(ONE_STORE);
+      view.explorer = { dirtyPanes: [{}, {}] } as any;
+    });
+
+    it('asks before another grammar, a reload or leaving the view throws them away', async () => {
+      const confirm = spyOn(window, 'confirm').and.returnValue(false);
+
+      view.chooseGrammar(FRACAS);
+      await view.reload();
+      expect(view.grammar).toBe(DEFAULT);
+      expect(view.confirmDiscard()).toBeFalse();
+      expect(confirm.calls.mostRecent().args[0]).toContain('unsaved changes in 2 files');
+      expect(FakeExplorerComponent.created).toBe(1);
+
+      confirm.and.returnValue(true);
+      view.chooseGrammar(FRACAS);
+      fixture.detectChanges();
+      expect(view.grammar).toBe(FRACAS);
+      expect(FakeExplorerComponent.created).toBe(2);
+    });
+
+    it('does not ask when nothing is unsaved', () => {
+      const confirm = spyOn(window, 'confirm');
+      view.explorer = { dirtyPanes: [] } as any;
+      expect(view.confirmDiscard()).toBeTrue();
+      expect(confirm).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('uploading a folder', () => {
+    const file = (path: string, text: string) => {
+      const f = new File([text], path.split('/').pop()!);
+      Object.defineProperty(f, 'webkitRelativePath', { value: path });
+      return f;
+    };
+    const input = (...files: File[]) => ({ files, value: 'x' }) as unknown as HTMLInputElement;
+    const result = (over: Partial<GrammarUploadResult>): GrammarUploadResult => ({
+      store: 'grammars', folder: 'dev/lfgxdrt_inference_grammar', revision: 9, applied: false, ignored: [],
+      actions: [], base: {}, ...over,
+    });
+
+    beforeEach(async () => {
+      await create(ONE_STORE);
+      data.grammarStoreManifest.and.returnValue(of({ store: 'grammars', revision: 9, files: {
+        [DEFAULT]: { kind: 'text', sha256: 'a', revision: 1, updatedAt: '', updatedBy: '' },
+      } } as any));
+    });
+
+    it('puts the folder where the store has it, previews, then uploads and shows it again', async () => {
+      data.uploadGrammarFolder.and.callFake((_store, request) => of(request.dryRun
+        ? result({ actions: [
+            { path: `dev/lfgxdrt_inference_grammar/lex.lfg`, action: 'update' },
+            { path: `dev/lfgxdrt_inference_grammar/main_lfgxdrt_inference_grammar.lfg.glue`, action: 'conflict',
+              wouldBe: 'update', reason: 'changed in the store since the last upload' },
+          ] })
+        : result({ applied: true, revision: 10, base: { 'dev/lfgxdrt_inference_grammar/lex.lfg': 's' },
+            actions: [{ path: 'dev/lfgxdrt_inference_grammar/lex.lfg', action: 'update' }] })));
+
+      await view.pickFolder(input(
+        file('lfgxdrt_inference_grammar/lex.lfg', 'L'),
+        file('lfgxdrt_inference_grammar/main_lfgxdrt_inference_grammar.lfg.glue', 'M'),
+        file('lfgxdrt_inference_grammar/.DS_Store', 'x'),
+        file('lfgxdrt_inference_grammar/main.lfg.fileindexdir/i', 'x'),
+      ));
+      fixture.detectChanges();
+
+      const [store, preview] = data.uploadGrammarFolder.calls.mostRecent().args;
+      expect(store).toBe('grammars');
+      expect(preview.folder).toBe('dev/lfgxdrt_inference_grammar');
+      expect(preview.dryRun).toBeTrue();
+      expect(preview.base).toBeNull();
+      expect(Object.keys(preview.files).sort()).toEqual(['lex.lfg', 'main_lfgxdrt_inference_grammar.lfg.glue']);
+      expect(atob(preview.files['lex.lfg'])).toBe('L');
+      const element: HTMLElement = fixture.nativeElement;
+      expect(element.querySelector('.upload .summary')!.textContent).toContain('1 conflicts');
+      expect(view.uploadChanges).toBe(1);
+
+      await view.applyUpload();
+      fixture.detectChanges();
+      const applied = data.uploadGrammarFolder.calls.mostRecent().args[1];
+      expect(applied.dryRun).toBeFalse();
+      expect(applied.overwrite).toEqual([]);  // the conflict was not ticked
+      expect(JSON.parse(localStorage.getItem(UPLOAD_KEY)!)['grammars/dev/lfgxdrt_inference_grammar'])
+        .toEqual({ 'dev/lfgxdrt_inference_grammar/lex.lfg': 's' });
+      // The grammar shown is in the uploaded folder: it is read again.
+      expect(FakeExplorerComponent.created).toBe(2);
+      expect(element.querySelector('.upload .summary')!.textContent).toContain('r10');
+    });
+
+    it('writes a ticked conflict over the store, and sends the last upload\'s base', async () => {
+      localStorage.setItem(UPLOAD_KEY, JSON.stringify({ 'grammars/dev/lfgxdrt_inference_grammar': { p: 's0' } }));
+      data.uploadGrammarFolder.and.returnValue(of(result({ actions: [
+        { path: 'dev/lfgxdrt_inference_grammar/a.lfg', action: 'conflict', wouldBe: 'delete', reason: 'r' }] })));
+      await view.pickFolder(input(file('lfgxdrt_inference_grammar/b.lfg', 'B')));
+      expect(data.uploadGrammarFolder.calls.mostRecent().args[1].base).toEqual({ p: 's0' });
+      expect(view.uploadChanges).toBe(0);
+
+      view.toggleOverwrite('dev/lfgxdrt_inference_grammar/a.lfg');
+      expect(view.uploadChanges).toBe(1);
+      await view.applyUpload();
+      expect(data.uploadGrammarFolder.calls.mostRecent().args[1].overwrite)
+        .toEqual(['dev/lfgxdrt_inference_grammar/a.lfg']);
+    });
+
+    it('says why an upload was refused, and refuses a folder outside the store', async () => {
+      data.uploadGrammarFolder.and.returnValue(throwError(() => ({ error: { detail: 'bad path' } })));
+      await view.pickFolder(input(file('g/a.lfg', 'A')));
+      expect(view.upload!.error).toContain('refused');
+
+      data.uploadGrammarFolder.calls.reset();
+      await view.setDestination('../up');
+      expect(data.uploadGrammarFolder).not.toHaveBeenCalled();
+      expect(view.upload!.error).toContain('store folder');
+    });
+
+    it('places a folder by the store folder of its name, else at the top', () => {
+      expect(guessDestination('g', ['dev/g/a.lfg', 'dev/g/b/c.lfg'])).toBe('dev/g');
+      expect(guessDestination('g', ['dev/g/a.lfg', 'demo/g/a.lfg'])).toBe('g');
+      expect(guessDestination('g', [])).toBe('g');
+      expect(normalizeFolder(' dev//g/./ ')).toBe('dev/g');
+      expect(normalizeFolder('/abs')).toBe('');
+      expect(normalizeFolder('a/../b')).toBe('');
+    });
   });
 });

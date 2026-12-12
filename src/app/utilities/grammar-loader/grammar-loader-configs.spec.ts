@@ -8,6 +8,14 @@ import { LigerWorkspaceService } from '../../liger-workspace/liger-workspace.ser
 import { FILES, RULE_SET, TREE, fileSourceSpy } from '../../liger-workspace/liger-workspace.testing';
 import { SyntaxSourceService } from '../../syntax-source/syntax-source.service';
 import { XLE_SOURCE } from '../../models/models';
+import { StoreCopyService } from '../../liger-workspace/store-copy.service';
+import { throwError } from 'rxjs';
+
+/** The /use_stored_grammar request standing in for a disk path under grammars/. */
+const req = (disk: string, revision: number | null = null) =>
+  ({ store: 'grammars', path: disk.replace(/^\.\/grammars\//, ''), revision });
+const copyOf = (path: string, revision = 3) => `./grammar_store_cache/grammars/r${revision}/${path}`;
+const resolved = (disk: string, revision = 3) => `store:grammars/${req(disk).path}@r${revision}`;
 
 /**
  * Loading a grammar opens its LiGER config, unless one was picked by hand or a session's is
@@ -21,7 +29,8 @@ describe('GrammarLoaderComponent, the grammar\'s LiGER config', () => {
   let workspace: LigerWorkspaceService;
   let loader: GrammarLoaderComponent;
   let syntaxSource: SyntaxSourceService;
-  let dataService: { getFileTree: jasmine.Spy; changeGrammar: jasmine.Spy };
+  let dataService: { storeGrammars: jasmine.Spy; useStoredGrammar: jasmine.Spy };
+  let storeCopy: StoreCopyService;
 
   beforeEach(() => {
     files = fileSourceSpy();
@@ -31,14 +40,17 @@ describe('GrammarLoaderComponent, the grammar\'s LiGER config', () => {
     spyOn(workspace, 'open').and.callThrough();
     syntaxSource = TestBed.inject(SyntaxSourceService);
     dataService = {
-      getFileTree: jasmine.createSpy('getFileTree').and.returnValue(of({ children: [] })),
-      changeGrammar: jasmine.createSpy('changeGrammar').and.returnValue(of({ grammar: 'success' })),
+      storeGrammars: jasmine.createSpy('storeGrammars').and.returnValue(of({ revision: 3, paths: [] })),
+      useStoredGrammar: jasmine.createSpy('useStoredGrammar').and.callFake(
+        ({ store, path, revision }: any) => of({ grammar: copyOf(path, revision ?? 3), store, revision: revision ?? 3,
+          currentRevision: 3 })),
     };
+    storeCopy = new StoreCopyService();
     loader = new GrammarLoaderComponent(dataService as any, { detectChanges: () => {} } as any, files, workspace,
-      syntaxSource);
+      syntaxSource, new GrammarMemoryService(), storeCopy);
     // Loaded and confirmed, as before a grammar's config is opened in the app.
     loader.restoreSessionGrammar('./grammars/dev/g/g.lfg');
-    dataService.changeGrammar.calls.reset();
+    dataService.useStoredGrammar.calls.reset();
   });
 
   it('reads LiGER\'s prefixed paths back as the relative ones sessions store', () => {
@@ -143,7 +155,7 @@ describe('GrammarLoaderComponent, the grammar\'s LiGER config', () => {
       loader.grammarLoaded.subscribe(path => loaded.push(path));
       loader.ngOnInit();
       // The XLE grammar the loader shows was loaded at init; the switch is what is under test.
-      dataService.changeGrammar.calls.reset();
+      dataService.useStoredGrammar.calls.reset();
     });
 
     afterEach(() => loader.ngOnDestroy());
@@ -154,7 +166,7 @@ describe('GrammarLoaderComponent, the grammar\'s LiGER config', () => {
       expect(loaded).toEqual(['./grammars/ud/en']);
       expect(workspace.open).toHaveBeenCalledWith('./grammars/ud/en/liger/ud-lfgxdrt.liger.yaml', undefined, 'grammar');
       expect(loader.currentStatusMessage).toContain('Stanza model en');
-      expect(dataService.changeGrammar).not.toHaveBeenCalled();
+      expect(dataService.useStoredGrammar).not.toHaveBeenCalled();
     });
 
     it('picking a model from the list makes the session UD', () => {
@@ -165,12 +177,12 @@ describe('GrammarLoaderComponent, the grammar\'s LiGER config', () => {
       expect(loaded).toEqual(['./grammars/ud/en']);
     });
 
-    it('switching back to XLE loads the XLE grammar it had before', () => {
+    it('switching back to XLE loads the XLE grammar it had before, at the store\'s latest revision', () => {
       syntaxSource.select({ kind: 'ud', model: 'en' });
       syntaxSource.select(XLE_SOURCE);
 
-      expect(dataService.changeGrammar).toHaveBeenCalledWith({ grammar: './grammars/dev/g/g.lfg' });
-      expect(loaded).toEqual(['./grammars/ud/en', './grammars/dev/g/g.lfg']);
+      expect(dataService.useStoredGrammar).toHaveBeenCalledWith(req('./grammars/dev/g/g.lfg'));
+      expect(loaded).toEqual(['./grammars/ud/en', resolved('./grammars/dev/g/g.lfg')]);
       expect((workspace.open as jasmine.Spy).calls.mostRecent().args[0]).toBe(RELATIVE);
     });
 
@@ -200,7 +212,7 @@ describe('GrammarLoaderComponent, the grammar\'s LiGER config', () => {
   describe('mounted after a switch made on another page', () => {
     function mount(): GrammarLoaderComponent {
       const fresh = new GrammarLoaderComponent(dataService as any, { detectChanges: () => {} } as any, files, workspace,
-        syntaxSource);
+        syntaxSource, new GrammarMemoryService(), storeCopy);
       fresh.ngOnInit();
       return fresh;
     }
@@ -243,8 +255,8 @@ describe('GrammarLoaderComponent, the grammar\'s LiGER config', () => {
       loader.loadedPath = SESSION;
       loader.ngOnInit();
 
-      expect(dataService.changeGrammar).toHaveBeenCalledWith({ grammar: SESSION });
-      expect(dataService.changeGrammar).toHaveBeenCalledTimes(1);
+      expect(dataService.useStoredGrammar).toHaveBeenCalledWith(req(SESSION));
+      expect(dataService.useStoredGrammar).toHaveBeenCalledTimes(1);
       expect(files.listConfigsForGrammar).not.toHaveBeenCalled();
       loader.ngOnDestroy();
     });
@@ -253,23 +265,24 @@ describe('GrammarLoaderComponent, the grammar\'s LiGER config', () => {
       const memory = new GrammarMemoryService();
       const chat = () => {
         const view = new GrammarLoaderComponent(dataService as any, { detectChanges: () => {} } as any, files,
-          workspace, syntaxSource, memory);
+          workspace, syntaxSource, memory, storeCopy);
         view.rememberAs = 'chat';
         return view;
       };
       const first = chat();
       first.ngOnInit();
-      expect(dataService.changeGrammar.calls.mostRecent().args[0]).toEqual({ grammar: first.defaultGrammar });
+      expect(dataService.useStoredGrammar.calls.mostRecent().args[0])
+        .toEqual(req('./grammars/dev/lfgxdrt_inference_grammar/main_lfgxdrt_inference_grammar.lfg.glue'));
 
-      first.selectedPath = SESSION;
+      first.selectedPath = SESSION;  // a disk path: the same grammar in the store
       first.updateGrammar();
       first.ngOnDestroy();
-      dataService.changeGrammar.calls.reset();
+      dataService.useStoredGrammar.calls.reset();
 
       const again = chat();
       again.ngOnInit();
-      expect(dataService.changeGrammar.calls.allArgs()).toEqual([[{ grammar: SESSION }]]);
-      expect(again.loadedPath).toBe(SESSION);
+      expect(dataService.useStoredGrammar.calls.allArgs()).toEqual([[req(SESSION)]]);
+      expect(again.loadedPath).toBe(resolved(SESSION));
       again.ngOnDestroy();
     });
 
@@ -277,19 +290,20 @@ describe('GrammarLoaderComponent, the grammar\'s LiGER config', () => {
       loader.loadOnInit = false;
       loader.ngOnInit();
 
-      expect(dataService.changeGrammar).not.toHaveBeenCalled();
+      expect(dataService.useStoredGrammar).not.toHaveBeenCalled();
       loader.ngOnDestroy();
     });
 
-    it('the default grammar of chat and analysis is the LFGxDRT inference grammar', () => {
+    it('the default grammar of chat and analysis is the LFGxDRT inference grammar in the store', () => {
       expect(loader.defaultGrammar)
-        .toBe('./grammars/dev/lfgxdrt_inference_grammar/main_lfgxdrt_inference_grammar.lfg.glue');
+        .toBe('store:grammars/dev/lfgxdrt_inference_grammar/main_lfgxdrt_inference_grammar.lfg.glue');
     });
 
     it('loads the default when no session is restored, as before', () => {
       loader.ngOnInit();
 
-      expect(dataService.changeGrammar).toHaveBeenCalledWith({ grammar: loader.defaultGrammar });
+      expect(dataService.useStoredGrammar).toHaveBeenCalledWith(
+        req('./grammars/dev/lfgxdrt_inference_grammar/main_lfgxdrt_inference_grammar.lfg.glue'));
       loader.ngOnDestroy();
     });
 
@@ -299,16 +313,46 @@ describe('GrammarLoaderComponent, the grammar\'s LiGER config', () => {
 
       loader.restoreSessionGrammar(SESSION);
 
-      expect(dataService.changeGrammar).toHaveBeenCalledWith({ grammar: SESSION });
-      expect(loader.loadedPath).toBe(SESSION);
-      expect(loader.currentStatusMessage).toContain(SESSION);
+      expect(dataService.useStoredGrammar).toHaveBeenCalledWith(req(SESSION));
+      expect(loader.loadedPath).toBe(resolved(SESSION));
+      expect(loader.currentStatusMessage).toContain('demo/fracas/main_fracas_grammar.lfg.glue (store grammars, r3)');
       expect(files.listConfigsForGrammar).not.toHaveBeenCalled();
       expect(emitted).toEqual([]);
     });
 
+    it('says a session that recorded a disk grammar now parses with the store\'s copy of it', () => {
+      const settled: any[] = [];
+      loader.grammarSettled.subscribe(event => settled.push(event));
+
+      loader.restoreSessionGrammar(SESSION);
+
+      expect(loader.storeWarning).toContain(`This session used the disk grammar ${SESSION}`);
+      expect(loader.storeWarning).toContain('r3, which may differ');
+      expect(settled.length).toBe(1);
+      expect(settled[0].path).toBe(resolved(SESSION));
+      expect(settled[0].copy.root).toBe('./grammar_store_cache/grammars/r3');
+      expect(storeCopy.current?.ref).toEqual({ store: 'grammars', path: 'demo/fracas/main_fracas_grammar.lfg.glue', revision: 3 });
+    });
+
+    it('a pick from the store is not warned about; a path outside grammars/ fails and says why', () => {
+      loader.selectedPath = 'store:grammars/dev/g/g.lfg';
+      loader.updateGrammar();
+      expect(loader.storeWarning).toBe('');
+
+      const settled: any[] = [];
+      loader.grammarSettled.subscribe(event => settled.push(event));
+      loader.selectedPath = '/elsewhere/x.lfg';
+      dataService.useStoredGrammar.calls.reset();
+      loader.updateGrammar();
+      expect(dataService.useStoredGrammar).not.toHaveBeenCalled();
+      expect(loader.storeWarning).toContain('is not a grammar of the store');
+      expect(loader.currentStatusMessage).toBe('Failed to load grammar: /elsewhere/x.lfg');
+      expect(settled).toEqual([{ path: '/elsewhere/x.lfg', copy: null }]);
+    });
+
     it('loads a grammar a view hands in later, and calls it loaded only once LiGER confirms', () => {
       const answer = new Subject<any>();
-      dataService.changeGrammar.and.returnValue(answer);
+      dataService.useStoredGrammar.and.returnValue(answer);
       loader.loadOnInit = false;
       loader.ngOnInit();
 
@@ -316,21 +360,24 @@ describe('GrammarLoaderComponent, the grammar\'s LiGER config', () => {
       loader.ngOnChanges({ loadedPath: { currentValue: SESSION, previousValue: '', firstChange: false,
         isFirstChange: () => false } });
 
-      expect(dataService.changeGrammar).toHaveBeenCalledWith({ grammar: SESSION });
+      expect(dataService.useStoredGrammar).toHaveBeenCalledWith(req(SESSION));
       expect(loader.currentStatusMessage).toContain('Loading grammar');
-      answer.next({ grammar: 'success' });
-      expect(loader.currentStatusMessage).toBe(`Currently loaded grammar: ${SESSION}`);
+      answer.next({ grammar: copyOf(req(SESSION).path), store: 'grammars', revision: 3, currentRevision: 3 });
+      expect(loader.currentStatusMessage)
+        .toBe('Currently loaded grammar: demo/fracas/main_fracas_grammar.lfg.glue (store grammars, r3)');
 
-      // The same grammar handed in again is not loaded again.
-      dataService.changeGrammar.calls.reset();
+      // The same grammar handed in again is not loaded again, nor its resolved reference.
+      dataService.useStoredGrammar.calls.reset();
       loader.ngOnChanges({ loadedPath: { currentValue: SESSION, previousValue: SESSION, firstChange: false,
         isFirstChange: () => false } });
-      expect(dataService.changeGrammar).not.toHaveBeenCalled();
+      loader.ngOnChanges({ loadedPath: { currentValue: resolved(SESSION), previousValue: SESSION, firstChange: false,
+        isFirstChange: () => false } });
+      expect(dataService.useStoredGrammar).not.toHaveBeenCalled();
       loader.ngOnDestroy();
     });
 
     it('keeps saying a handed-in grammar failed to load', () => {
-      dataService.changeGrammar.and.returnValue(of({ grammar: 'failure' }));
+      dataService.useStoredGrammar.and.returnValue(throwError(() => new Error('LiGER refused it')));
       loader.loadOnInit = false;
       loader.ngOnInit();
 
@@ -348,7 +395,7 @@ describe('GrammarLoaderComponent, the grammar\'s LiGER config', () => {
       loader.restoreSessionGrammar('');
       loader.restoreSessionGrammar('./grammars/ud/en');
 
-      expect(dataService.changeGrammar).not.toHaveBeenCalled();
+      expect(dataService.useStoredGrammar).not.toHaveBeenCalled();
       expect(loader.loadedPath).toBe('./grammars/ud/en');
     });
   });

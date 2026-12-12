@@ -1,7 +1,8 @@
 import { AfterViewInit, Component, ElementRef, Input, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { EditorComponent } from '../editor/editor.component';
-import { APP_DEFAULTS } from '../app-defaults';
+import { storeCopyRootOf } from './grammar-store-ref';
+import { StoreCopyService } from './store-copy.service';
 import { FileTree, LigerConfigField, LigerConfigTreeFile, LigerConfigTreeSection } from '../models/models';
 import { LigerFileSource } from './liger-file-source.service';
 import { LigerWorkspaceService, SelectableField, WorkspaceDocument, WorkspaceState, isEdited } from './liger-workspace.service';
@@ -42,9 +43,9 @@ export class LigerWorkspaceComponent implements OnInit, AfterViewInit, OnDestroy
   @ViewChild('editor') editor?: EditorComponent;
   @ViewChild('rightPane') rightPane?: ElementRef<HTMLElement>;
 
-  /** Opened when no rule set is open yet. */
-  @Input() defaultPath = APP_DEFAULTS.grammar.ligerRulesPath;
-  /** Where "Open…" browses while no rule set is open; afterwards, the open config's scope. */
+  /** Where "Open…" browses while no rule set is open and LiGER has no store grammar loaded;
+   *  otherwise the open config's scope, or the store copy. (No rule set opens by default: a
+   *  grammar's config opens with the grammar, from its store copy.) */
   @Input() browseDirectory = './grammars';
   /** The section this view opens on (its first file): the parse view shows semantics,
    *  post-processing pragmatics. Which file is open is per view; the rule set and its edits
@@ -85,7 +86,7 @@ export class LigerWorkspaceComponent implements OnInit, AfterViewInit, OnDestroy
   private resizes?: ResizeObserver;
 
   constructor(readonly workspace: LigerWorkspaceService, private files: LigerFileSource,
-              private host: ElementRef<HTMLElement>) {}
+              private host: ElementRef<HTMLElement>, private storeCopy: StoreCopyService) {}
 
   ngOnInit(): void {
     this.subscription = this.workspace.state$.subscribe(state => {
@@ -100,7 +101,6 @@ export class LigerWorkspaceComponent implements OnInit, AfterViewInit, OnDestroy
       }
       this.syncEditor();
     });
-    this.workspace.ensureOpen(this.defaultPath);
   }
 
   ngAfterViewInit(): void {
@@ -211,9 +211,15 @@ export class LigerWorkspaceComponent implements OnInit, AfterViewInit, OnDestroy
     return project && !isWithin(scope, project) ? project : scope;
   }
 
-  /** The project's grammars folder, as LiGER reports it; null if it has none. */
+  /** The project's grammars folder: for a config in a store copy, that copy (LiGER reports
+   *  the checkout's grammars/, which a store grammar must not be paired with); else as
+   *  LiGER reports it; null if it has none. */
   get projectRoot(): string | null {
-    return this.state?.tree?.projectRoot ?? null;
+    const scope = this.state?.tree?.scope;
+    if (scope) {
+      return storeCopyRootOf(scope) ?? this.state?.tree?.projectRoot ?? null;
+    }
+    return this.storeCopy.current?.root ?? null;
   }
 
   /** ".." stops at the project's grammars folder, so browsing cannot leave the project. */

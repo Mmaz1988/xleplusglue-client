@@ -93,3 +93,52 @@
   border: var(--box-border-width) solid var(--box-border-color); border-radius: var(--text-box-radius);
   margin: 6px;
 }
+
+/* Folder upload (GRAMMAR_STORE_PLAN.md Stage 6). */
+.folder-input {
+  display: none;
+}
+
+.upload {
+  margin: 8px 0;
+  padding: 8px 12px;
+  border: var(--box-border-width, 2px) solid var(--box-border-color, #00a9e0);
+  border-radius: 6px;
+}
+
+.upload-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.upload .destination {
+  min-width: 24em;
+  font-family: monospace;
+}
+
+.upload .actions {
+  list-style: none;
+  padding-left: 0;
+  max-height: 16em;
+  overflow: auto;
+  font-family: monospace;
+  font-size: 0.9em;
+}
+
+.upload .kind {
+  display: inline-block;
+  min-width: 6em;
+  font-weight: bold;
+}
+
+.upload .create .kind { color: #2e7d32; }
+.upload .update .kind { color: #1565c0; }
+.upload .delete .kind { color: #b71c1c; }
+.upload .conflict .kind { color: #8a5300; }
+
+.upload .reason,
+.upload .ignored {
+  color: #555;
+}

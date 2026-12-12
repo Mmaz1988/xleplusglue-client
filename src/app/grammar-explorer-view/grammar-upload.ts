@@ -1,0 +1,88 @@
+/**
+ * Uploading a local grammar folder into a grammar store (GRAMMAR_STORE_PLAN.md Stage 6).
+ *
+ * The folder is picked with `<input type="file" webkitdirectory>`, which every current
+ * browser supports; it can only be read, so this direction is the browser's and writing
+ * store edits back to a folder stays with tools/grammar_sync.py. The Redis API decides per
+ * file what the upload does (which files are stored, text or binary, three-way against the
+ * last upload); this side reads the folder, remembers that last upload, and guesses where
+ * in the store the folder belongs.
+ */
+
+/** A picked folder: its name and its files, by path relative to it, as base64. */
+export interface PickedFolder {
+  name: string;
+  files: Record<string, string>;
+}
+
+/** Folders a store never keeps, skipped before sending (the API ignores them anyway). */
+function skipped(relative: string): boolean {
+  return relative.split('/').some(part => part.startsWith('.') || part.endsWith('.fileindexdir'));
+}
+
+function base64Of(buffer: ArrayBuffer): string {
+  const bytes = new Uint8Array(buffer);
+  let binary = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return btoa(binary);
+}
+
+/** Reads a webkitdirectory pick: every file under the one folder picked. */
+export async function readPickedFolder(files: ArrayLike<File>): Promise<PickedFolder> {
+  const list = Array.from(files);
+  const name = (list[0] as File & { webkitRelativePath?: string })?.webkitRelativePath?.split('/')[0] ?? '';
+  const out: Record<string, string> = {};
+  for (const file of list) {
+    const relative = ((file as File & { webkitRelativePath?: string }).webkitRelativePath || file.name)
+      .split('/').slice(1).join('/');
+    if (!relative || skipped(relative)) continue;
+    out[relative] = base64Of(await file.arrayBuffer());
+  }
+  return { name, files: out };
+}
+
+/** Where a folder named `name` goes: the store folder of that name if there is exactly
+ *  one ("lfgxdrt_inference_grammar" -> "dev/lfgxdrt_inference_grammar"), else a new
+ *  top-level folder of that name. */
+export function guessDestination(name: string, storePaths: string[]): string {
+  const folders = new Set<string>();
+  for (const path of storePaths) {
+    const parts = path.split('/');
+    for (let i = 1; i < parts.length; i++) {
+      if (parts[i - 1] === name) folders.add(parts.slice(0, i).join('/'));
+    }
+  }
+  return folders.size === 1 ? [...folders][0] : name;
+}
+
+/** A store folder as the API accepts it: relative, `/`-separated, no `.`/`..`; '' if not. */
+export function normalizeFolder(folder: string): string {
+  const spelled = folder.trim().replace(/\\/g, '/');
+  const parts = spelled.split('/').filter(part => part !== '' && part !== '.');
+  return parts.includes('..') || spelled.startsWith('/') ? '' : parts.join('/');
+}
+
+const BASE_KEY = 'xleplusglue.grammar-upload';
+
+/** The folder's {path: sha256} as this browser last uploaded it, for the three-way check. */
+export function uploadBase(store: string, folder: string): Record<string, string> | null {
+  try {
+    const all = JSON.parse(localStorage.getItem(BASE_KEY) ?? '{}') ?? {};
+    return all[`${store}/${folder}`] ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export function rememberUploadBase(store: string, folder: string, base: Record<string, string>): void {
+  try {
+    const all = JSON.parse(localStorage.getItem(BASE_KEY) ?? '{}') ?? {};
+    all[`${store}/${folder}`] = base;
+    localStorage.setItem(BASE_KEY, JSON.stringify(all));
+  } catch {
+    // Private browsing: the next upload of this folder treats every difference as a conflict.
+  }
+}

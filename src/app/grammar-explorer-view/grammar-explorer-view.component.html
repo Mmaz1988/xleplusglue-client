@@ -2,7 +2,7 @@
   <span class="title">Grammar explorer</span>
   <label *ngIf="stores.length > 1">
     Store
-    <select [ngModel]="store" (ngModelChange)="chooseStore($event)">
+    <select #storeSelect [value]="store" (change)="chooseStore(storeSelect.value, storeSelect)">
       <option *ngFor="let s of stores" [value]="s.store">{{ s.store }}</option>
     </select>
   </label>
@@ -14,6 +14,10 @@
   </span>
   <button type="button" (click)="reload()" [disabled]="loading"
           title="Read the store again (after tools/grammar_sync.py pushed disk edits up)">Reload</button>
+  <button type="button" (click)="folderInput.click()" [disabled]="loading || !store || upload?.busy"
+          title="Upload a local grammar folder: the store folder is synced to it, store edits since your last upload are kept as conflicts">Upload folder…</button>
+  <input #folderInput type="file" class="folder-input" webkitdirectory multiple
+         (change)="pickFolder(folderInput)">
   <span class="hint">
     Saves go to the Redis store. <code>{{ syncCommand }}</code> brings them to <code>grammars/</code> and disk edits up.
   </span>
@@ -30,6 +34,47 @@
 <p class="message" *ngIf="!error && stores.length && !tree.length && !loading">
   The store <strong>{{ store }}</strong> holds no grammar (no <code>.lfg.glue</code>, and no <code>.lfg</code> without one).
 </p>
+
+<!-- A folder upload: where it goes, what it would do (a dry run), then Upload. -->
+<div class="upload" *ngIf="upload">
+  <div class="upload-head">
+    <span>Upload <strong>{{ upload.folder.name }}/</strong> ({{ (upload.folder.files | keyvalue).length }} files) to the store folder</span>
+    <input type="text" class="destination" [value]="upload.destination" #destination
+           (change)="setDestination(destination.value)" [disabled]="upload.busy" aria-label="Store folder">
+    <button type="button" class="close" (click)="closeUpload()" [disabled]="upload.busy">Close</button>
+  </div>
+  <p class="message error" *ngIf="upload.error">{{ upload.error }}</p>
+  <ng-container *ngIf="upload.preview as preview">
+    <p class="summary" *ngIf="uploadCounts(preview) as c">
+      {{ c['create'] || 0 }} new · {{ c['update'] || 0 }} changed · {{ c['delete'] || 0 }} deleted ·
+      {{ c['unchanged'] || 0 }} unchanged<span *ngIf="c['conflict']"> · <strong>{{ c['conflict'] }} conflicts</strong></span>
+      <span class="ignored" *ngIf="preview.ignored.length" [title]="preview.ignored.join('\n')"> · {{ preview.ignored.length }} not stored (generated or editor files)</span>
+    </p>
+    <p class="hint" *ngIf="uploadCounts(preview)['conflict']">
+      A conflict is a file the store changed since your last upload of this folder (or one no
+      earlier upload from this browser can tell about). It is left as the store has it unless ticked.
+    </p>
+    <ul class="actions">
+      <ng-container *ngFor="let a of preview.actions">
+        <li *ngIf="a.action !== 'unchanged'" [class]="a.action">
+          <label *ngIf="a.action === 'conflict'; else plain">
+            <input type="checkbox" [checked]="upload.overwrite.has(a.path)" (change)="toggleOverwrite(a.path)">
+            <span class="kind">conflict</span> {{ a.path }} <span class="reason">— {{ a.reason }}; tick to {{ a.wouldBe }} it from the upload</span>
+          </label>
+          <ng-template #plain><span class="kind">{{ a.action }}</span> {{ a.path }}</ng-template>
+        </li>
+      </ng-container>
+    </ul>
+    <button type="button" class="apply" (click)="applyUpload()" [disabled]="upload.busy || !uploadChanges">
+      {{ uploadChanges ? 'Upload ' + uploadChanges + ' change' + (uploadChanges === 1 ? '' : 's') : 'Nothing to upload' }}
+    </button>
+  </ng-container>
+  <p class="summary" *ngIf="upload.done as done">
+    Uploaded to <strong>{{ done.folder }}</strong>: store at r{{ done.revision }}.
+    <span *ngIf="uploadCounts(done)['conflict']">{{ uploadCounts(done)['conflict'] }} conflicts were left as the store has them.</span>
+    <span *ngIf="!done.applied">Nothing needed changing.</span>
+  </p>
+</div>
 
 <!-- The store's grammars by folder, in the app's file tree, as the grammar loader's Store
      source shows them: click selects, double-click or Open opens. -->

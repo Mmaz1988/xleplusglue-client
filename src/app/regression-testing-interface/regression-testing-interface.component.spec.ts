@@ -16,6 +16,7 @@ import {
 } from '../models/models';
 import { discourseBranchesForDisplay, readingsForReasoning, reasoningAssignmentId } from '../analysis-model';
 import { LigerFileSource } from '../liger-workspace/liger-file-source.service';
+import { StoreCopyService } from '../liger-workspace/store-copy.service';
 import { LigerWorkspaceService } from '../liger-workspace/liger-workspace.service';
 import { FILES, RULE_SET, TREE, fileSourceSpy } from '../liger-workspace/liger-workspace.testing';
 import { ALL_READINGS } from '../reading-order';
@@ -903,6 +904,69 @@ describe('RegressionTestingInterfaceComponent', () => {
       expect(component.isRestoringRuleSet).toBeFalse();
       expect(component.runLocked).toBeFalse();
       expect(component.ruleSetNotice).toBe('');
+    });
+
+    describe('of a session whose grammar is loaded from the store', () => {
+      const R5 = './grammar_store_cache/grammars/r5/dev/g';
+      const R9 = './grammar_store_cache/grammars/r9/dev/g';
+      const copy9 = { ref: { store: 'grammars', path: 'dev/g/main.lfg.glue', revision: 9 },
+        grammar: `${R9}/main.lfg.glue`, root: './grammar_store_cache/grammars/r9' };
+
+      function storeSession(grammarPath: string, dir: string) {
+        const { files, texts } = savedRuleSet();
+        const snapshot = storedSession(texts, files);
+        snapshot.grammarPath = grammarPath;
+        snapshot.rulesFilename = `${dir}/liger/g.liger.yaml`;
+        snapshot.ruleSetFiles = { [`${dir}/liger/p.liger`]: 'P SAVED' };
+        snapshot.ruleSetExcluded = [`${dir}/liger/x.p`];
+        return snapshot;
+      }
+
+      it('waits for the grammar, then reopens the rule set in the copy of the revision that loaded', () => {
+        const snapshot = storeSession('store:grammars/dev/g/main.lfg.glue@r5', R5);
+        const open = spyOn(workspace, 'open');
+        (component as any).hydrateSession(snapshot);
+
+        expect(open).not.toHaveBeenCalled();
+        expect(component.isRestoringRuleSet).toBeTrue();
+
+        // r5 left the history: the loader loaded r9, and the rule set comes from r9 as well.
+        component.onGrammarSettled({ path: 'store:grammars/dev/g/main.lfg.glue@r9', copy: copy9 });
+        expect(open).toHaveBeenCalledOnceWith(`${R9}/liger/g.liger.yaml`, { [`${R9}/liger/p.liger`]: 'P SAVED' },
+          jasmine.anything(), [`${R9}/liger/x.p`]);
+      });
+
+      it('moves a disk-path session\'s rule set into the store copy its grammar loaded as', () => {
+        const snapshot = storeSession('./grammars/dev/g/main.lfg.glue', './grammars/dev/g');
+        const open = spyOn(workspace, 'open');
+        (component as any).hydrateSession(snapshot);
+        component.onGrammarSettled({ path: 'store:grammars/dev/g/main.lfg.glue@r9', copy: copy9 });
+
+        expect(open.calls.mostRecent().args[0]).toBe(`${R9}/liger/g.liger.yaml`);
+      });
+
+      it('reopens at once when LiGER has that very revision loaded already', () => {
+        const snapshot = storeSession('store:grammars/dev/g/main.lfg.glue@r5', R5);
+        TestBed.inject(StoreCopyService).loaded({ store: 'grammars', path: 'dev/g/main.lfg.glue', revision: 5 },
+          `${R5}/main.lfg.glue`);
+        const open = spyOn(workspace, 'open');
+        (component as any).hydrateSession(snapshot);
+
+        expect(open.calls.mostRecent().args[0]).toBe(`${R5}/liger/g.liger.yaml`);
+      });
+
+      it('reopens where the session recorded it when the grammar failed to load', () => {
+        const snapshot = storeSession('store:grammars/dev/g/main.lfg.glue@r5', R5);
+        const open = spyOn(workspace, 'open');
+        (component as any).hydrateSession(snapshot);
+        component.onGrammarSettled({ path: 'store:grammars/dev/g/main.lfg.glue@r5', copy: null });
+
+        expect(open.calls.mostRecent().args[0]).toBe(`${R5}/liger/g.liger.yaml`);
+        // A load the restore did not wait for changes nothing.
+        open.calls.reset();
+        component.onGrammarSettled({ path: 'store:grammars/dev/g/main.lfg.glue@r9', copy: copy9 });
+        expect(open).not.toHaveBeenCalled();
+      });
     });
 
     it('keeps stored text it cannot rebuild file by file, and says so', () => {

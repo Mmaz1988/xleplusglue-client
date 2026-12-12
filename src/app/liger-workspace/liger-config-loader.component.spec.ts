@@ -6,25 +6,31 @@ import { LigerConfigLoaderComponent } from './liger-config-loader.component';
 import { LigerFileSource } from './liger-file-source.service';
 import { LigerWorkspaceService } from './liger-workspace.service';
 import { RULE_SET, fileSourceSpy } from './liger-workspace.testing';
+import { StoreCopyService } from './store-copy.service';
+import { SyntaxSourceService } from '../syntax-source/syntax-source.service';
 
 describe('LigerConfigLoaderComponent', () => {
   let fixture: ComponentFixture<LigerConfigLoaderComponent>;
   let loader: LigerConfigLoaderComponent;
   let files: jasmine.SpyObj<LigerFileSource>;
   let workspace: LigerWorkspaceService;
+  let storeCopy: StoreCopyService;
+  const COPY = './grammar_store_cache/grammars/r7';
 
   const file = (path: string) => ({ name: path.substring(path.lastIndexOf('/') + 1), path, isDirectory: false, children: [] });
   const dir = (path: string, children: any[]) => ({ name: path.substring(path.lastIndexOf('/') + 1), path, isDirectory: true, children });
 
   beforeEach(() => {
     files = fileSourceSpy();
-    files.browse.and.callFake((directory: string) => of(directory === './grammars'
-      ? [dir('./grammars/dev', [
-          dir('./grammars/dev/g', [file('./grammars/dev/g/g.lfg'), dir('./grammars/dev/g/liger', [
-            file('./grammars/dev/g/liger/g.liger.yaml'), file('./grammars/dev/g/liger/semantics.liger')])]),
-          dir('./grammars/dev/plain', [file('./grammars/dev/plain/p.lfg')]),
+    files.browse.and.callFake((directory: string) => of(directory === COPY
+      ? [dir(`${COPY}/dev`, [
+          dir(`${COPY}/dev/g`, [file(`${COPY}/dev/g/g.lfg`), dir(`${COPY}/dev/g/liger`, [
+            file(`${COPY}/dev/g/liger/g.liger.yaml`), file(`${COPY}/dev/g/liger/semantics.liger`)])]),
+          dir(`${COPY}/dev/plain`, [file(`${COPY}/dev/plain/p.lfg`)]),
         ])]
-      : [file('./liger_resources/rules/degree_rules.txt')]));
+      : directory === './grammars/ud'
+        ? [dir('./grammars/ud/en', [dir('./grammars/ud/en/liger', [file('./grammars/ud/en/liger/ud.liger.yaml')])])]
+        : [file(`${directory}/somewhere.liger.yaml`)]));
     TestBed.configureTestingModule({
       declarations: [LigerConfigLoaderComponent],
       providers: [{ provide: LigerFileSource, useValue: files }],
@@ -32,6 +38,8 @@ describe('LigerConfigLoaderComponent', () => {
     });
     workspace = TestBed.inject(LigerWorkspaceService);
     spyOn(workspace, 'open').and.callThrough();
+    storeCopy = TestBed.inject(StoreCopyService);
+    storeCopy.loaded({ store: 'grammars', path: 'dev/g/g.lfg', revision: 7 }, `${COPY}/dev/g/g.lfg`);
     fixture = TestBed.createComponent(LigerConfigLoaderComponent);
     loader = fixture.componentInstance;
     fixture.detectChanges();
@@ -39,26 +47,44 @@ describe('LigerConfigLoaderComponent', () => {
 
   const paths = (nodes: any[]): string[] => nodes.flatMap(node => [node.path, ...paths(node.children ?? [])]);
 
-  it('lists the configs under grammars/ and the rule files in liger_resources/rules, nothing else', () => {
+  it('lists the configs in the loaded grammar\'s store copy, nothing from disk', () => {
     const listed = paths(loader.fileTree);
 
-    expect(listed).toContain('./grammars/dev/g/liger/g.liger.yaml');
-    expect(listed).toContain('./liger_resources/rules/degree_rules.txt');
-    expect(listed).not.toContain('./grammars/dev/g/g.lfg');
-    expect(listed).not.toContain('./grammars/dev/g/liger/semantics.liger');
+    expect(files.browse.calls.allArgs()).toEqual([[COPY]]);
+    expect(loader.fileTree.map(node => node.name)).toEqual(['store grammars, r7']);
+    expect(listed).toContain(`${COPY}/dev/g/liger/g.liger.yaml`);
+    expect(listed).not.toContain(`${COPY}/dev/g/g.lfg`);
+    expect(listed).not.toContain(`${COPY}/dev/g/liger/semantics.liger`);
     // A folder without a config is not offered.
-    expect(listed).not.toContain('./grammars/dev/plain');
+    expect(listed).not.toContain(`${COPY}/dev/plain`);
+  });
+
+  it('follows the copy LiGER loads next, and lists nothing before any', () => {
+    storeCopy.loaded({ store: 'grammars', path: 'dev/g/g.lfg', revision: 8 }, './grammar_store_cache/grammars/r8/dev/g/g.lfg');
+    expect(paths(loader.fileTree)).toEqual(['./grammar_store_cache/grammars/r8',
+      './grammar_store_cache/grammars/r8/somewhere.liger.yaml']);
+
+    const fresh = new LigerConfigLoaderComponent(files, workspace, new StoreCopyService(), new SyntaxSourceService());
+    fresh.ngOnInit();
+    expect(fresh.roots).toEqual([]);
+    expect(fresh.fileTree).toEqual([]);
+    fresh.ngOnDestroy();
+  });
+
+  it('lists the UD models\' configs in UD mode', () => {
+    TestBed.inject(SyntaxSourceService).restore({ kind: 'ud', model: 'en' });
+    expect(paths(loader.fileTree)).toContain('./grammars/ud/en/liger/ud.liger.yaml');
   });
 
   it('opens the picked config in the shared rule set, whatever grammar is loaded', () => {
-    loader.onFileSelected('./grammars/dev/g/liger/g.liger.yaml');
+    loader.onFileSelected(`${COPY}/dev/g/liger/g.liger.yaml`);
     loader.load();
 
-    expect(workspace.open).toHaveBeenCalledWith('./grammars/dev/g/liger/g.liger.yaml');
+    expect(workspace.open).toHaveBeenCalledWith(`${COPY}/dev/g/liger/g.liger.yaml`);
   });
 
   it('does not try to open a folder', () => {
-    loader.onFileSelected('./grammars/dev/g/liger');
+    loader.onFileSelected(`${COPY}/dev/g/liger`);
 
     expect(loader.canLoad).toBeFalse();
     loader.load();

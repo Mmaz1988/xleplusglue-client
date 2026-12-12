@@ -1,14 +1,31 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ViewChild } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import {
-  GrammarFileService, WORKSPACE_STORAGE_PREFIX, WorkspaceStore, XLE_ORACLE_DISABLED, XleOracleService,
+  GrammarExplorerComponent, GrammarFileService, WORKSPACE_STORAGE_PREFIX, WorkspaceStore, XLE_ORACLE_DISABLED,
+  XleOracleService,
 } from 'xle-grammar-explorer';
 
 import { DataService } from '../data.service';
-import { FileTree, GrammarStoreSummary } from '../models/models';
+import { FileTree, GrammarStoreSummary, GrammarUploadResult } from '../models/models';
 import { APP_DEFAULTS } from '../app-defaults';
-import { formatStoreRef, pathTree } from '../liger-workspace/grammar-store-ref';
+import { formatStoreRef, parseStoreRef, pathTree } from '../liger-workspace/grammar-store-ref';
 import { RedisGrammarFileService } from './redis-grammar-file.service';
+import {
+  PickedFolder, guessDestination, normalizeFolder, readPickedFolder, rememberUploadBase, uploadBase,
+} from './grammar-upload';
+
+/** A folder upload under way: picked, previewed (a dry run), then applied. */
+export interface FolderUpload {
+  folder: PickedFolder;
+  destination: string;
+  preview: GrammarUploadResult | null;
+  /** Conflicts ticked to be written over anyway. */
+  overwrite: Set<string>;
+  busy: boolean;
+  error: string;
+  done: GrammarUploadResult | null;
+}
 
 /** The grammar shown last, per store, so the view opens on it again. */
 const LAST_GRAMMAR_KEY = 'xleplusglue.grammar-explorer.grammar';
@@ -18,8 +35,7 @@ const LAST_GRAMMAR_KEY = 'xleplusglue.grammar-explorer.grammar';
  *
  * Edits are saved to the store, not to disk; tools/grammar_sync.py moves them between the
  * store and the checkout's grammars/ folder (xleplusglue docs/plans/GRAMMAR_STORE_PLAN.md).
- * A grammar is picked from the store's folder tree (as in the grammar loader's Store
- * source); the explorer then opens that grammar's folder and shows that grammar. It is
+ * A grammar is picked from the store's folder tree (as in the grammar loader); the explorer then opens that grammar's folder and shows that grammar. It is
  * rebuilt when another grammar or store is chosen or the store is reloaded, so it never
  * shows one grammar's files under another's name.
  */
@@ -38,11 +54,13 @@ const LAST_GRAMMAR_KEY = 'xleplusglue.grammar-explorer.grammar';
     {
       provide: XLE_ORACLE_DISABLED,
       useValue: 'XLE cannot check against the grammar store from this view yet. To parse with this ' +
-        'grammar, load it from the store (grammar loader, Store) in an analysis view.',
+        'grammar, load it with the grammar loader of an analysis view.',
     },
   ],
 })
 export class GrammarExplorerViewComponent implements OnInit {
+  @ViewChild(GrammarExplorerComponent) explorer?: GrammarExplorerComponent;
+
   static readonly DEFAULT_STORE = 'grammars';
   static readonly SYNC_COMMAND = 'python3 tools/grammar_sync.py sync';
 
@@ -58,6 +76,7 @@ export class GrammarExplorerViewComponent implements OnInit {
   generation = 0;
   loading = true;
   error = '';
+  upload: FolderUpload | null = null;
   readonly syncCommand = GrammarExplorerViewComponent.SYNC_COMMAND;
 
   constructor(private data: DataService, readonly files: RedisGrammarFileService) {}
@@ -116,7 +135,22 @@ export class GrammarExplorerViewComponent implements OnInit {
     }
   }
 
-  async chooseStore(store: string): Promise<void> {
+  /** Whether the explorer may be thrown away: no unsaved edits, or the user says so. Asked
+   *  before anything rebuilds it and before the route is left (app-routing.module.ts);
+   *  closing the tab is the explorer's own `beforeunload`. */
+  confirmDiscard(): boolean {
+    const dirty = this.explorer?.dirtyPanes.length ?? 0;
+    if (!dirty || typeof window === 'undefined') return true;
+    return window.confirm(`The grammar explorer has unsaved changes in ${dirty} file${dirty === 1 ? '' : 's'}. `
+      + 'Discard them?');
+  }
+
+  async chooseStore(store: string, select?: HTMLSelectElement): Promise<void> {
+    if (store === this.store) return;
+    if (!this.confirmDiscard()) {
+      if (select) select.value = this.store;  // it shows the refused choice already
+      return;
+    }
     this.store = store;
     await this.refreshTree();
     this.grammar = this.initialGrammar();
@@ -126,7 +160,7 @@ export class GrammarExplorerViewComponent implements OnInit {
   }
 
   chooseGrammar(path: string): void {
-    if (!path) return;
+    if (!path || !this.confirmDiscard()) return;
     this.grammar = path;
     this.selected = '';
     this.pickerOpen = false;
@@ -139,6 +173,7 @@ export class GrammarExplorerViewComponent implements OnInit {
   }
 
   async reload(): Promise<void> {
+    if (!this.confirmDiscard()) return;
     await this.refreshStores();
     await this.refreshTree();
     if (this.grammar && !this.inTree(this.grammar)) {
@@ -148,11 +183,121 @@ export class GrammarExplorerViewComponent implements OnInit {
     this.generation++;
   }
 
+  // --- Folder upload ---------------------------------------------------------------------
+
+  /** A local folder picked (`<input webkitdirectory>`): read, placed, and previewed. */
+  async pickFolder(input: HTMLInputElement): Promise<void> {
+    const picked = input.files;
+    if (!picked?.length || !this.store) return;
+    const folder = await readPickedFolder(picked);
+    input.value = '';  // the same folder can be picked again
+    let paths: string[] = [];
+    try {
+      paths = Object.keys((await firstValueFrom(this.data.grammarStoreManifest(this.store))).files);
+    } catch {
+      // A new store: the folder goes to the top.
+    }
+    this.upload = {
+      folder, destination: guessDestination(folder.name, paths), preview: null,
+      overwrite: new Set(), busy: false, error: '', done: null,
+    };
+    await this.previewUpload();
+  }
+
+  /** The dry run: what uploading the folder to its destination would do. */
+  async previewUpload(): Promise<void> {
+    const upload = this.upload;
+    if (!upload) return;
+    upload.done = null;
+    upload.preview = await this.sendUpload(upload, true);
+  }
+
+  async setDestination(folder: string): Promise<void> {
+    if (!this.upload) return;
+    this.upload.destination = folder;
+    this.upload.overwrite.clear();
+    await this.previewUpload();
+  }
+
+  toggleOverwrite(path: string): void {
+    const overwrite = this.upload?.overwrite;
+    if (!overwrite) return;
+    overwrite.has(path) ? overwrite.delete(path) : overwrite.add(path);
+  }
+
+  /** Counts of the preview's actions, for its summary line. */
+  uploadCounts(result: GrammarUploadResult | null): Record<string, number> {
+    const counts: Record<string, number> = {};
+    for (const action of result?.actions ?? []) counts[action.action] = (counts[action.action] ?? 0) + 1;
+    return counts;
+  }
+
+  get uploadChanges(): number {
+    const counts = this.uploadCounts(this.upload?.preview ?? null);
+    return (counts['create'] ?? 0) + (counts['update'] ?? 0) + (counts['delete'] ?? 0)
+      + (this.upload?.overwrite.size ?? 0);
+  }
+
+  /** Applies the upload as previewed, then shows the folder's grammar from the store. */
+  async applyUpload(): Promise<void> {
+    const upload = this.upload;
+    if (!upload?.preview || !this.confirmDiscard()) return;
+    const result = await this.sendUpload(upload, false);
+    if (!result) return;
+    rememberUploadBase(this.store, result.folder, result.base);
+    upload.done = result;
+    upload.preview = null;
+    upload.overwrite.clear();
+    await this.refreshStores();
+    await this.refreshTree();
+    const mains = this.grammarsUnder(result.folder);
+    if (this.grammar && this.grammar.startsWith(result.folder + '/')) {
+      this.generation++;  // the shown grammar changed: read it again
+    } else if (mains.length === 1) {
+      this.grammar = mains[0];
+      this.remember(mains[0]);
+      this.generation++;
+    } else if (mains.length > 1) {
+      this.pickerOpen = true;
+    }
+  }
+
+  closeUpload(): void {
+    this.upload = null;
+  }
+
+  private async sendUpload(upload: FolderUpload, dryRun: boolean): Promise<GrammarUploadResult | null> {
+    const folder = normalizeFolder(upload.destination);
+    upload.error = '';
+    if (!folder) {
+      upload.error = 'Give the store folder to upload to, e.g. dev/my_grammar.';
+      return null;
+    }
+    upload.busy = true;
+    try {
+      return await firstValueFrom(this.data.uploadGrammarFolder(this.store, {
+        folder, files: upload.folder.files, base: uploadBase(this.store, folder),
+        overwrite: [...upload.overwrite], dryRun,
+      }));
+    } catch (error) {
+      const detail = error instanceof HttpErrorResponse ? error.error?.detail ?? error.message : String(error);
+      upload.error = `The upload was refused: ${typeof detail === 'string' ? detail : JSON.stringify(detail)}`;
+      return null;
+    } finally {
+      upload.busy = false;
+    }
+  }
+
+  private grammarsUnder(folder: string, nodes: FileTree[] = this.tree): string[] {
+    return nodes.flatMap(n => n.isDirectory ? this.grammarsUnder(folder, n.children)
+      : n.path.startsWith(folder + '/') ? [n.path] : []);
+  }
+
   /** The grammar shown last in this store, else the app's default grammar, if the store has it. */
   private initialGrammar(): string {
     const remembered = this.lastGrammars()[this.store];
     if (remembered && this.inTree(remembered)) return remembered;
-    const fallback = APP_DEFAULTS.grammar.ligerPath.replace(/^(\.\/)?grammars\//, '');
+    const fallback = parseStoreRef(APP_DEFAULTS.grammar.ligerPath)?.path ?? '';
     return this.inTree(fallback) ? fallback : '';
   }
 
