@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { of, Subject } from 'rxjs';
 import { GrammarLoaderComponent } from './grammar-loader.component';
@@ -29,7 +30,7 @@ describe('GrammarLoaderComponent, the grammar\'s LiGER config', () => {
   let workspace: LigerWorkspaceService;
   let loader: GrammarLoaderComponent;
   let syntaxSource: SyntaxSourceService;
-  let dataService: { storeGrammars: jasmine.Spy; useStoredGrammar: jasmine.Spy };
+  let dataService: { storeGrammars: jasmine.Spy; useStoredGrammar: jasmine.Spy; copyStoredFiles: jasmine.Spy };
   let storeCopy: StoreCopyService;
 
   beforeEach(() => {
@@ -42,6 +43,9 @@ describe('GrammarLoaderComponent, the grammar\'s LiGER config', () => {
     dataService = {
       storeGrammars: jasmine.createSpy('storeGrammars').and.returnValue(of({ revision: 3, paths: [] })),
       useStoredGrammar: jasmine.createSpy('useStoredGrammar').and.callFake(
+        ({ store, path, revision }: any) => of({ grammar: copyOf(path, revision ?? 3), store, revision: revision ?? 3,
+          currentRevision: 3 })),
+      copyStoredFiles: jasmine.createSpy('copyStoredFiles').and.callFake(
         ({ store, path, revision }: any) => of({ grammar: copyOf(path, revision ?? 3), store, revision: revision ?? 3,
           currentRevision: 3 })),
     };
@@ -144,12 +148,12 @@ describe('GrammarLoaderComponent, the grammar\'s LiGER config', () => {
   });
 
   describe('in a UD session', () => {
-    const UD_CONFIG = '/Users/me/liger/./grammars/ud/en/liger/ud-lfgxdrt.liger.yaml';
+    const UD_CONFIG = '/Users/me/liger/./grammar_store_cache/grammars/r3/ud/en/liger/ud-lfgxdrt.liger.yaml';
     let loaded: string[];
 
     beforeEach(() => {
       files.listConfigsForGrammar.and.callFake((path: string) =>
-        of(path === './grammars/ud/en' ? [UD_CONFIG] : [PREFIXED]));
+        of(path === copyOf('ud/en') ? [UD_CONFIG] : [PREFIXED]));
       syntaxSource.setUdModels([{ id: 'en', language: 'English', package: 'combined' }]);
       loaded = [];
       loader.grammarLoaded.subscribe(path => loaded.push(path));
@@ -163,9 +167,12 @@ describe('GrammarLoaderComponent, the grammar\'s LiGER config', () => {
     it('switching to UD opens the model\'s config and reports its folder as the grammar', () => {
       syntaxSource.select({ kind: 'ud', model: 'en' });
 
-      expect(loaded).toEqual(['./grammars/ud/en']);
-      expect(workspace.open).toHaveBeenCalledWith('./grammars/ud/en/liger/ud-lfgxdrt.liger.yaml', undefined, 'grammar');
+      expect(loaded).toEqual(['store:grammars/ud/en@r3']);
+      expect(workspace.open).toHaveBeenCalledWith('./grammar_store_cache/grammars/r3/ud/en/liger/ud-lfgxdrt.liger.yaml', undefined, 'grammar');
       expect(loader.currentStatusMessage).toContain('Stanza model en');
+      expect(loader.currentStatusMessage).toContain('store grammars, r3');
+      expect(dataService.copyStoredFiles).toHaveBeenCalledOnceWith({ store: 'grammars', path: 'ud/en', revision: null });
+      expect(storeCopy.files?.root).toBe('./grammar_store_cache/grammars/r3');
       expect(dataService.useStoredGrammar).not.toHaveBeenCalled();
     });
 
@@ -174,7 +181,7 @@ describe('GrammarLoaderComponent, the grammar\'s LiGER config', () => {
 
       expect(syntaxSource.source).toEqual({ kind: 'ud', model: 'en' });
       expect(loader.isLoadedUdModel('en')).toBeTrue();
-      expect(loaded).toEqual(['./grammars/ud/en']);
+      expect(loaded).toEqual(['store:grammars/ud/en@r3']);
     });
 
     it('switching back to XLE loads the XLE grammar it had before, at the store\'s latest revision', () => {
@@ -182,7 +189,7 @@ describe('GrammarLoaderComponent, the grammar\'s LiGER config', () => {
       syntaxSource.select(XLE_SOURCE);
 
       expect(dataService.useStoredGrammar).toHaveBeenCalledWith(req('./grammars/dev/g/g.lfg'));
-      expect(loaded).toEqual(['./grammars/ud/en', resolved('./grammars/dev/g/g.lfg')]);
+      expect(loaded).toEqual(['store:grammars/ud/en@r3', resolved('./grammars/dev/g/g.lfg')]);
       expect((workspace.open as jasmine.Spy).calls.mostRecent().args[0]).toBe(RELATIVE);
     });
 
@@ -192,13 +199,33 @@ describe('GrammarLoaderComponent, the grammar\'s LiGER config', () => {
 
       syntaxSource.select({ kind: 'ud', model: 'en' });
       expect((workspace.open as jasmine.Spy).calls.mostRecent().args)
-        .toEqual(['./grammars/ud/en/liger/ud-lfgxdrt.liger.yaml', undefined, 'grammar']);
+        .toEqual(['./grammar_store_cache/grammars/r3/ud/en/liger/ud-lfgxdrt.liger.yaml', undefined, 'grammar']);
 
       // A restored session marks its config as picked by hand, too.
-      workspace.open('./grammars/ud/en/liger/ud-lfgxdrt.liger.yaml', undefined, 'selected');
+      workspace.open('./grammar_store_cache/grammars/r3/ud/en/liger/ud-lfgxdrt.liger.yaml', undefined, 'selected');
       (workspace.open as jasmine.Spy).calls.reset();
       syntaxSource.select(XLE_SOURCE);
       expect((workspace.open as jasmine.Spy).calls.mostRecent().args).toEqual([RELATIVE, undefined, 'grammar']);
+    });
+
+    it('a model the store has no files for still becomes the session\'s, and the loader says so', () => {
+      dataService.copyStoredFiles.and.returnValue(throwError(() => new HttpErrorResponse({ status: 404 })));
+      syntaxSource.select({ kind: 'ud', model: 'de' });
+
+      expect(loaded).toEqual(['store:grammars/ud/de']);  // not the XLE grammar it had
+      expect(loader.storeWarning).toContain('ud/de');
+      expect(loader.currentStatusMessage).toContain('Failed');
+    });
+
+    it('drops a UD answer that comes after the switch back to XLE', () => {
+      const late = new Subject<any>();
+      dataService.copyStoredFiles.and.returnValue(late);
+      syntaxSource.select({ kind: 'ud', model: 'en' });
+      syntaxSource.select(XLE_SOURCE);
+      late.next({ grammar: copyOf('ud/en'), store: 'grammars', revision: 3, currentRevision: 3 });
+
+      expect(loader.loadedPath).toBe(resolved('./grammars/dev/g/g.lfg'));
+      expect(loaded).toEqual([resolved('./grammars/dev/g/g.lfg')]);
     });
 
     it('a restored UD session changes nothing on the grammar side', () => {
@@ -219,7 +246,7 @@ describe('GrammarLoaderComponent, the grammar\'s LiGER config', () => {
 
     it('opens the parser\'s config when the open one is the other parser\'s, picked by hand or not', () => {
       files.listConfigsForGrammar.and.callFake((path: string) =>
-        of(path === './grammars/ud/en' ? ['/x/./grammars/ud/en/liger/ud-lfgxdrt.liger.yaml'] : [PREFIXED]));
+        of(path === copyOf('ud/en') ? ['/x/./grammar_store_cache/grammars/r3/ud/en/liger/ud-lfgxdrt.liger.yaml'] : [PREFIXED]));
       workspace.open('./grammars/dev/g/liger/g.liger.yaml', undefined, 'selected');
       syntaxSource.restore({ kind: 'ud', model: 'en' });
       (workspace.open as jasmine.Spy).calls.reset();
@@ -227,7 +254,7 @@ describe('GrammarLoaderComponent, the grammar\'s LiGER config', () => {
       const fresh = mount();
 
       expect((workspace.open as jasmine.Spy).calls.mostRecent().args)
-        .toEqual(['./grammars/ud/en/liger/ud-lfgxdrt.liger.yaml', undefined, 'grammar']);
+        .toEqual(['./grammar_store_cache/grammars/r3/ud/en/liger/ud-lfgxdrt.liger.yaml', undefined, 'grammar']);
       fresh.ngOnDestroy();
     });
 
@@ -393,12 +420,23 @@ describe('GrammarLoaderComponent, the grammar\'s LiGER config', () => {
       loader.ngOnDestroy();
     });
 
-    it('asks LiGER nothing for a UD session or a session without a grammar', () => {
+    it('asks LiGER nothing for a session without a grammar', () => {
       loader.restoreSessionGrammar('');
+      expect(dataService.useStoredGrammar).not.toHaveBeenCalled();
+    });
+
+    it('copies a UD session\'s files at its revision, an older session\'s at the current one', () => {
+      const settled: any[] = [];
+      loader.grammarSettled.subscribe(s => settled.push(s));
+      loader.restoreSessionGrammar('store:grammars/ud/en@r2');
+      expect(dataService.copyStoredFiles.calls.mostRecent().args[0].revision).toBe(2);
       loader.restoreSessionGrammar('./grammars/ud/en');
+      expect(dataService.copyStoredFiles.calls.mostRecent().args[0]).toEqual({ store: 'grammars', path: 'ud/en', revision: null });
 
       expect(dataService.useStoredGrammar).not.toHaveBeenCalled();
-      expect(loader.loadedPath).toBe('./grammars/ud/en');
+      expect(loader.loadedPath).toBe('store:grammars/ud/en@r3');
+      expect(settled.map(s => s.copy.root)).toEqual(['./grammar_store_cache/grammars/r2', './grammar_store_cache/grammars/r3']);
+      expect(files.listConfigsForGrammar).not.toHaveBeenCalled();
     });
   });
 });

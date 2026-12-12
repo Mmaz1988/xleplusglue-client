@@ -137,6 +137,8 @@ span.twisty { cursor: default; }
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0;
 }
 .dirty-hint { font-size: 11px; color: #d97706; flex: none; }
+.save-note { font-size: 11px; color: #2e7d32; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.save-note.failed { color: #b3261e; }
 .notice {
   margin: 0; padding: 6px 10px; flex: none; font-size: 12px;
   background: #fff8e1; color: #7a5b00; border-bottom: 1px solid #ffe0a3;

@@ -75,6 +75,43 @@ export function storeRefOfDiskPath(path: string | null | undefined, store = DEFA
   return parts.length && !parts.includes('..') ? { store, path: parts.join('/'), revision: null } : null;
 }
 
+/** The store file behind a path in a store copy, ".." resolved (a config lists "../dicts/x"
+ *  as ".../liger/../dicts/x"). Null outside a store copy. */
+export function storeFileOf(path: string | null | undefined): (StoreGrammarRef & { revision: number }) | null {
+  const ref = storeRefOfCopy(path);
+  if (!ref || ref.revision === null) return null;
+  const parts: string[] = [];
+  for (const part of ref.path.split('/')) {
+    if (part === '..') {
+      if (!parts.length) return null;
+      parts.pop();
+    } else if (part && part !== '.') {
+      parts.push(part);
+    }
+  }
+  return { store: ref.store, path: parts.join('/'), revision: ref.revision };
+}
+
+/** Whether two paths are the same store file, in whichever copies; outside the store, the
+ *  same path. */
+export function sameStoreFile(a: string | null | undefined, b: string | null | undefined): boolean {
+  const [left, right] = [storeFileOf(a), storeFileOf(b)];
+  return left && right ? left.store === right.store && left.path === right.path : !!a && a === b;
+}
+
+/** A UD model's LiGER files: its folder in the store, ud/<model>. LiGER copies it, but there
+ *  is no XLE grammar in it to load. */
+export function udGrammarPath(model: string): string {
+  return formatStoreRef({ store: DEFAULT_GRAMMAR_STORE, path: `ud/${model}`, revision: null });
+}
+
+/** Whether a grammar path, or a LiGER file's, is a UD model's: as a store reference, in a
+ *  store copy, or as the disk path older sessions stored. */
+export function isUdPath(value: string | null | undefined): boolean {
+  const ref = parseStoreRef(value) ?? storeRefOfDiskPath(value);
+  return !!ref && ref.path.startsWith('ud/');
+}
+
 /** The root of the store copy a path lies in ("…/grammar_store_cache/grammars/r12"), or null. */
 export function storeCopyRootOf(path: string | null | undefined): string | null {
   const match = path ? /^(.*?(?:^|\/)grammar_store_cache\/[A-Za-z0-9_-]+\/r\d+)(?:\/|$)/.exec(path.replace(/\\/g, '/')) : null;

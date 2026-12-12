@@ -12,6 +12,14 @@ export interface StoreCopy {
   root: string;
 }
 
+/** The store copy LiGER files are picked from: the loaded grammar's, or a newer one written
+ *  since (a rule file was saved to the store, or the rule set read from it again). */
+export interface StoreFiles {
+  store: string;
+  revision: number;
+  root: string;
+}
+
 /**
  * The store copy LiGER loaded last, for everything that reads LiGER files beside a grammar:
  * the LiGER config picker lists its configs, the workspace browses it, and a restored
@@ -22,6 +30,18 @@ export interface StoreCopy {
 export class StoreCopyService {
   private readonly subject = new BehaviorSubject<StoreCopy | null>(null);
   readonly copy$: Observable<StoreCopy | null> = this.subject.asObservable();
+
+  private readonly filesSubject = new BehaviorSubject<StoreFiles | null>(null);
+  readonly files$: Observable<StoreFiles | null> = this.filesSubject.asObservable();
+
+  get files(): StoreFiles | null {
+    return this.filesSubject.value;
+  }
+
+  /** LiGER files come from this copy now; the loaded grammar stays what it was. */
+  filesFrom(files: StoreFiles): void {
+    this.filesSubject.next(files);
+  }
 
   get current(): StoreCopy | null {
     return this.subject.value;
@@ -35,6 +55,7 @@ export class StoreCopyService {
       : normalized.replace(/\/[^/]*$/, '');
     const copy = { ref, grammar, root };
     this.subject.next(copy);
+    this.filesFrom({ store: ref.store, revision: ref.revision, root });
     return copy;
   }
 }

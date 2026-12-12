@@ -1,8 +1,11 @@
 import { Injectable } from '@angular/core';
-import { BehaviorSubject, Observable, Subscription, from } from 'rxjs';
+import { HttpErrorResponse } from '@angular/common/http';
+import { BehaviorSubject, Observable, Subscription, firstValueFrom, from } from 'rxjs';
 import { concatMap, distinctUntilChanged, map, toArray } from 'rxjs/operators';
 import { LigerConfigField, LigerConfigTree, LigerRuleSet } from '../models/models';
 import { LigerFileSource } from './liger-file-source.service';
+import { sameStoreFile, storeFileOf } from './grammar-store-ref';
+import { StoreCopyService } from './store-copy.service';
 import { assembleFiles, absolutizeLexiconDirectives } from './liger-assembly';
 
 /** One file of the active config. Keyed by its path: a file listed under two fields is one
@@ -18,6 +21,16 @@ export interface WorkspaceDocument {
   currentText: string | null;
   /** Lexica: LiGER reads them from disk, so an in-memory edit could not take effect. */
   readOnly: boolean;
+  /** The store revision an edit was made on, when that is older than the copy the file is
+   *  shown from (another file was saved meanwhile): what saving it must not overwrite. */
+  baseRevision?: number;
+}
+
+/** The last save to the store, for the file it was of. */
+export interface WorkspaceSave {
+  path: string;
+  status: 'saving' | 'saved' | 'failed';
+  message: string;
 }
 
 /** How the open rule set came to be open: the startup default, the loaded grammar's own
@@ -45,6 +58,7 @@ export interface WorkspaceState {
   /** Rule and axiom files left out of runs, by path: a run sends its section without them.
    *  For trying a rule set without some of its files; nothing on disk changes. */
   excluded: string[];
+  save: WorkspaceSave | null;
 }
 
 /** The fields whose files a run can leave out: lexica are LiGER's own, read from disk. */
@@ -52,7 +66,7 @@ export type SelectableField = Exclude<LigerConfigField, 'lexica'>;
 
 const EMPTY: WorkspaceState = {
   ruleSet: null, tree: null, documents: {}, loading: null, error: null, openFailed: null,
-  origin: null, loadingOrigin: null, restoring: false, excluded: [],
+  origin: null, loadingOrigin: null, restoring: false, excluded: [], save: null,
 };
 
 export function isEdited(doc: WorkspaceDocument | undefined): boolean {
@@ -62,9 +76,9 @@ export function isEdited(doc: WorkspaceDocument | undefined): boolean {
 /** The active LiGER rule set as files, and the rule text each view sends: the one source of
  *  truth that replaces the per-view rules/axioms text fields (EDITOR_WORKSPACE_PLAN.md).
  *
- *  Edits are in memory only (saving to disk is deferred). An edited rule or axiom file
- *  still applies to the next run, because rule and axiom text travels to LiGER and Vampire
- *  as request text: see {@link assembled}. */
+ *  Edits are in memory until saved to the grammar store ({@link save}). An edited rule or
+ *  axiom file applies to the next run either way, because rule and axiom text travels to
+ *  LiGER and Vampire as request text: see {@link assembled}. */
 @Injectable({ providedIn: 'root' })
 export class LigerWorkspaceService {
 
@@ -77,7 +91,7 @@ export class LigerWorkspaceService {
 
   private opening?: Subscription;
 
-  constructor(private files: LigerFileSource) {}
+  constructor(private files: LigerFileSource, private storeCopy: StoreCopyService = new StoreCopyService()) {}
 
   get state(): WorkspaceState {
     return this.stateSubject.value;
@@ -131,8 +145,30 @@ export class LigerWorkspaceService {
    *  opened rule set otherwise runs with all its files. */
   open(path: string, saved?: Record<string, string>, origin: RuleSetOrigin = 'selected',
        excluded: string[] = []): void {
+    this.openWith(path, origin, !!saved, null, () => excluded, documents => {
+      const unapplied: string[] = [];
+      for (const [filePath, text] of Object.entries(saved ?? {})) {
+        // LiGER spells a listed file absolutely, a session's is rebased onto the copy's root.
+        const doc = counterpart(documents, filePath);
+        if (!doc || doc.readOnly || doc.loadedText === null) {
+          unapplied.push(filePath);
+        } else {
+          documents[doc.path] = { ...doc, currentText: text,
+            baseRevision: this.state.documents[doc.path]?.baseRevision };
+        }
+      }
+      return unapplied;
+    });
+  }
+
+  /** `applyEdits` puts in-memory text onto the files as read, and names what it could not
+   *  place. It and `excluded` are asked once everything is read, so edits made while the
+   *  files were being read count. */
+  private openWith(path: string, origin: RuleSetOrigin, restoring: boolean, save: WorkspaceSave | null,
+                   excluded: () => string[],
+                   applyEdits: (documents: Record<string, WorkspaceDocument>) => string[]): void {
     this.opening?.unsubscribe();
-    this.patch({ loading: path, loadingOrigin: origin, restoring: !!saved, error: null });
+    this.patch({ loading: path, loadingOrigin: origin, restoring, error: null, save });
 
     this.opening = this.files.loadRuleSet(path).pipe(
       concatMap(ruleSet => this.files.listConfig(path).pipe(map(tree => ({ ruleSet, tree })))),
@@ -151,16 +187,9 @@ export class LigerWorkspaceService {
             for (const { path: filePath, text } of texts) {
               documents[filePath] = { ...documents[filePath], loadedText: text, currentText: text };
             }
-            const unapplied: string[] = [];
-            for (const [filePath, text] of Object.entries(saved ?? {})) {
-              const doc = documents[filePath];
-              if (!doc || doc.readOnly || doc.loadedText === null) {
-                unapplied.push(filePath);
-              } else {
-                documents[filePath] = { ...doc, currentText: text };
-              }
-            }
-            const kept = excluded.filter(filePath => documents[filePath] && !documents[filePath].readOnly);
+            const unapplied = applyEdits(documents);
+            const kept = excluded().map(filePath => counterpart(documents, filePath))
+              .filter(doc => doc && !doc.readOnly).map(doc => doc!.path);
             return { ruleSet, tree, documents, unapplied, kept };
           }));
       }),
@@ -170,7 +199,7 @@ export class LigerWorkspaceService {
           ? `Saved text not applied, the rule set no longer lists: ${unapplied.join(', ')}`
           : null;
         this.stateSubject.next({ ruleSet, tree, documents, loading: null, error, openFailed: null,
-          origin, loadingOrigin: null, restoring: false, excluded: kept });
+          origin, loadingOrigin: null, restoring: false, excluded: kept, save });
       },
       error: err => this.patch({ loading: null, loadingOrigin: null, restoring: false,
         error: `Failed to open ${path}: ${reason(err)}`, openFailed: path }),
@@ -237,12 +266,113 @@ export class LigerWorkspaceService {
     return true;
   }
 
-  /** Opens the current rule set again, picking up files changed on disk. Drops edits; keeps
-   *  the files left out of runs. */
+  /** Opens the current rule set again, picking up changed files: from the store's current
+   *  revision when it is a store's. Drops edits; keeps the files left out of runs. */
   reload(): void {
-    if (this.state.ruleSet) {
-      this.open(this.state.ruleSet.source, undefined, this.state.origin ?? 'selected', this.state.excluded);
+    const source = this.state.ruleSet?.source;
+    if (!source) {
+      return;
     }
+    if (storeFileOf(source)) {
+      this.reopenFromStore(source, null, () => []).catch(err =>
+        this.patch({ error: `Failed to read the rule set from the store: ${reason(err)}` }));
+    } else {
+      this.open(source, undefined, this.state.origin ?? 'selected', this.state.excluded);
+    }
+  }
+
+  /** Whether `path` is a rule or axiom file of the store. */
+  isStored(path: string): boolean {
+    return !this.state.documents[path]?.readOnly && !!storeFileOf(path);
+  }
+
+  /**
+   * Saves a file's in-memory text to the grammar store, then shows the rule set from the
+   * revision that made: LiGER copies it, so a new session or a config picked again has the
+   * saved text too. Other files' edits stay, unsaved. LiGER's loaded grammar is untouched.
+   *
+   * `overwrite` is asked when the store's version is not the one the edit was made on; false
+   * leaves both as they are. Resolves to whether the text is in the store.
+   */
+  async save(path: string, overwrite: (question: string) => boolean): Promise<boolean> {
+    const doc = this.state.documents[path];
+    const file = storeFileOf(path);
+    const source = this.state.ruleSet?.source;
+    if (!doc || !file || !source || !this.isStored(path) || !isEdited(doc)
+        || this.state.loading || this.state.save?.status === 'saving') {
+      return false;
+    }
+    const text = withLineEndsOf(doc.loadedText!, doc.currentText!);
+    const base = doc.baseRevision ?? file.revision;
+    this.patch({ save: { path, status: 'saving', message: 'Saving…' } });
+    let revision: number | null = null;
+    try {
+      const now = await firstValueFrom(this.files.readStored(file.store, file.path));
+      if (now?.text !== text) {
+        const unchanged = (now?.sha256 ?? null) === await this.shaAt(file.store, file.path, base);
+        if (!unchanged && !overwrite(`${doc.name} was ${now ? 'changed' : 'deleted'} in the grammar store since `
+            + `you opened it (r${base}). Replace the store's version with yours?`)) {
+          this.patch({ save: { path, status: 'failed', message: 'Not saved: the store has another version' } });
+          return false;
+        }
+        revision = (await firstValueFrom(
+          this.files.writeStored(file.store, file.path, text, now?.sha256 ?? null))).revision;
+      }
+    } catch (err) {
+      this.patch({ save: { path, status: 'failed', message: `Not saved: ${reason(err)}` } });
+      return false;
+    }
+    const message = revision === null ? 'The store has this text already' : `Saved to the store (r${revision})`;
+    try {
+      this.patch({ save: { path, status: 'saved', message } });
+      await this.reopenFromStore(source, this.state.save, documents => this.carryEdits(documents, path));
+    } catch (err) {
+      this.patch({ save: { path, status: 'failed',
+        message: `${message}, but LiGER could not read it back: ${reason(err)}` } });
+    }
+    return true;
+  }
+
+  /** The sha of a store file at a revision: null when that has no such file, undefined when
+   *  the revision has left the store's history. */
+  private async shaAt(store: string, path: string, revision: number): Promise<string | null | undefined> {
+    try {
+      return (await firstValueFrom(this.files.readStored(store, path, revision)))?.sha256 ?? null;
+    } catch (err) {
+      if (err instanceof HttpErrorResponse && err.status === 410) return undefined;
+      throw err;
+    }
+  }
+
+  /** Shows the open rule set, `source`, from a copy of the store's current revision. Nothing
+   *  happens when another one was opened meanwhile. */
+  private async reopenFromStore(source: string, save: WorkspaceSave | null,
+                                applyEdits: (documents: Record<string, WorkspaceDocument>) => string[]): Promise<void> {
+    const file = storeFileOf(source)!;
+    const copy = await firstValueFrom(this.files.copyFromStore(file.store, file.path));
+    if (this.state.ruleSet?.source !== source || this.state.loading) {
+      return;
+    }
+    const root = copy.grammar.slice(0, -(file.path.length + 1));
+    this.storeCopy.filesFrom({ store: file.store, revision: copy.revision, root });
+    this.openWith(copy.grammar, this.state.origin ?? 'selected', true, save, () => this.state.excluded, applyEdits);
+  }
+
+  /** Puts the current edits onto the same files of a newer copy. An edit of any file but the
+   *  one just saved was made on the older one, which its own save has to know. */
+  private carryEdits(documents: Record<string, WorkspaceDocument>, saved: string): string[] {
+    const unapplied: string[] = [];
+    for (const old of Object.values(this.state.documents)) {
+      if (!isEdited(old)) continue;
+      const doc = counterpart(documents, old.path);
+      if (!doc || doc.readOnly || doc.loadedText === null) {
+        unapplied.push(old.path);
+      } else if (withLineEndsOf(doc.loadedText, old.currentText!) !== doc.loadedText) {
+        documents[doc.path] = { ...doc, currentText: old.currentText,
+          baseRevision: old.path === saved ? undefined : old.baseRevision ?? storeFileOf(old.path)?.revision };
+      }
+    }
+    return unapplied;
   }
 
   /** Reads a document not read yet (a lexicon, when a view first shows it). Which file a view
@@ -271,7 +401,7 @@ export class LigerWorkspaceService {
   revert(path: string): void {
     const doc = this.state.documents[path];
     if (doc && doc.loadedText !== null) {
-      this.patchDocument(path, { currentText: doc.loadedText });
+      this.patchDocument(path, { currentText: doc.loadedText, baseRevision: undefined });
     }
   }
 
@@ -339,7 +469,23 @@ function documentsOf(tree: LigerConfigTree): Record<string, WorkspaceDocument> {
   return documents;
 }
 
+/** The document of the same store file in another copy, or of the same path. */
+export function counterpart(documents: Record<string, WorkspaceDocument>, path: string): WorkspaceDocument | null {
+  return documents[path] ?? Object.values(documents).find(doc => sameStoreFile(doc.path, path)) ?? null;
+}
+
+/** The editor turns CRLF into LF: an edited file keeps the line ends it had. */
+function withLineEndsOf(original: string, text: string): string {
+  return original.includes('\r\n') ? text.replace(/\r?\n/g, '\r\n') : text;
+}
+
 /** LiGER names the file and field at fault for a broken config in `error`. */
 function reason(err: any): string {
-  return err?.error?.error ?? err?.error?.message ?? err?.message ?? String(err);
+  if (err?.status === 0) return 'the service is not reachable';
+  return err?.error?.error ?? detailText(err?.error?.detail) ?? err?.error?.message ?? err?.message ?? String(err);
+}
+
+/** The Redis API's refusal: a text, or an object with a message (409). */
+function detailText(detail: any): string | undefined {
+  return typeof detail === 'string' ? detail : detail?.message;
 }

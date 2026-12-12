@@ -1,5 +1,6 @@
 import { SyntaxSource, XLE_SOURCE } from '../models/models';
-import { SyntaxSourceService, sameSource, udGrammarPath } from './syntax-source.service';
+import { SyntaxSourceService, sameSource } from './syntax-source.service';
+import { udGrammarPath } from '../liger-workspace/grammar-store-ref';
 
 describe('SyntaxSourceService', () => {
   let service: SyntaxSourceService;
@@ -88,6 +89,6 @@ describe('SyntaxSourceService', () => {
   it('compares sources and finds a model\'s config folder', () => {
     expect(sameSource(undefined, XLE_SOURCE)).toBeTrue();
     expect(sameSource({ kind: 'ud', model: 'en' }, { kind: 'ud', model: 'de' })).toBeFalse();
-    expect(udGrammarPath('en')).toBe('./grammars/ud/en');
+    expect(udGrammarPath('en')).toBe('store:grammars/ud/en');
   });
 });

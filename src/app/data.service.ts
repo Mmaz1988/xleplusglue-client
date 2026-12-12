@@ -269,6 +269,12 @@ export class DataService {
     return this.http.post<LigerStoredGrammar>(`${this.ligerpage}/use_stored_grammar`, request);
   }
 
+  /** LiGER's copy of a store file or folder, without loading a grammar: a UD model's LiGER
+   *  files, or a rule set after a save. Pins the revision as `useStoredGrammar` does. */
+  copyStoredFiles(request: LigerStoredGrammarRequest): Observable<LigerStoredGrammar> {
+    return this.http.post<LigerStoredGrammar>(`${this.ligerpage}/copy_stored_files`, request);
+  }
+
   /** Whether LiGER is up and has an XLE to run. */
   ligerHealth(): Observable<LigerHealth> {
     return this.http.get<LigerHealth>(`${this.ligerpage}/health`);
@@ -291,8 +297,9 @@ export class DataService {
       `${this.redispage}/grammar_store/${encodeURIComponent(store)}/manifest`);
   }
 
-  readGrammarStore(store: string, paths: string[]): Observable<{ files: Record<string, GrammarStoreContent> }> {
-    return jsonRequestBody({ paths }).pipe(switchMap(({ body, headers }) =>
+  /** `revision`: one of the store's history (410 when it left it); none: the store now. */
+  readGrammarStore(store: string, paths: string[], revision: number | null = null): Observable<{ files: Record<string, GrammarStoreContent> }> {
+    return jsonRequestBody(revision === null ? { paths } : { paths, revision }).pipe(switchMap(({ body, headers }) =>
       this.http.post<{ files: Record<string, GrammarStoreContent> }>(
         `${this.redispage}/grammar_store/${encodeURIComponent(store)}/read`, body, { headers })));
   }
@@ -310,8 +317,9 @@ export class DataService {
   }
 
   /** Conditional on `baseSha256` (null: the file must not exist yet); 409 otherwise. */
-  writeGrammarStoreFile(store: string, path: string, text: string, baseSha256: string | null): Observable<GrammarStoreWriteResult> {
-    return jsonRequestBody({ path, text, baseSha256, updatedBy: 'explorer' }).pipe(switchMap(({ body, headers }) =>
+  writeGrammarStoreFile(store: string, path: string, text: string, baseSha256: string | null,
+                        updatedBy = 'explorer'): Observable<GrammarStoreWriteResult> {
+    return jsonRequestBody({ path, text, baseSha256, updatedBy }).pipe(switchMap(({ body, headers }) =>
       this.http.put<GrammarStoreWriteResult>(
         `${this.redispage}/grammar_store/${encodeURIComponent(store)}/file`, body, { headers })));
   }

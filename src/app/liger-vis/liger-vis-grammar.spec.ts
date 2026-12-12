@@ -76,12 +76,12 @@ describe('LigerVisComponent, the grammar shared with the explorer', () => {
     fixture.componentInstance.onGrammarLoaded(`${B}@r7`);
     expect(memory.get(SHARED_GRAMMAR)).toBe(B);
     expect(new GrammarMemoryService().get(SHARED_GRAMMAR)).toBe(B);  // after a reload
-    fixture.componentInstance.onGrammarLoaded('./grammars/ud/en');
+    fixture.componentInstance.onGrammarLoaded('store:grammars/ud/en@r7');
     expect(memory.get(SHARED_GRAMMAR)).toBe(B);
   });
 
   it('goes back to its UD model', () => {
-    expect(show(A, { grammarLoadedPath: './grammars/ud/en' }).loadedPath).toBe('./grammars/ud/en');
+    expect(show(A, { grammarLoadedPath: 'store:grammars/ud/en@r7' }).loadedPath).toBe('store:grammars/ud/en');
   });
 
   it('leaves chat\'s remembered grammar out of it', () => {

@@ -1,11 +1,11 @@
 import { AfterViewInit, Component, ElementRef, Input, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { EditorComponent } from '../editor/editor.component';
-import { storeCopyRootOf } from './grammar-store-ref';
+import { sameStoreFile, storeCopyRootOf } from './grammar-store-ref';
 import { StoreCopyService } from './store-copy.service';
 import { FileTree, LigerConfigField, LigerConfigTreeFile, LigerConfigTreeSection } from '../models/models';
 import { LigerFileSource } from './liger-file-source.service';
-import { LigerWorkspaceService, SelectableField, WorkspaceDocument, WorkspaceState, isEdited } from './liger-workspace.service';
+import { LigerWorkspaceService, SelectableField, WorkspaceDocument, WorkspaceState, counterpart, isEdited } from './liger-workspace.service';
 
 const FIELD_ICONS: Record<LigerConfigField, string> = {
   semantics: 'account_tree',
@@ -93,7 +93,9 @@ export class LigerWorkspaceComponent implements OnInit, AfterViewInit, OnDestroy
       this.state = state;
       this.sections = state.tree?.sections ?? [];
       if (!this.activePath || !state.documents[this.activePath]) {
-        this.activePath = this.firstFile(state);
+        // The same file of a newer store copy after a save, else the first one.
+        this.activePath = (this.activePath && counterpart(state.documents, this.activePath)?.path)
+          || this.firstFile(state);
       }
       this.active = this.activePath ? state.documents[this.activePath] ?? null : null;
       if (this.active && this.active.loadedText === null) {
@@ -219,7 +221,7 @@ export class LigerWorkspaceComponent implements OnInit, AfterViewInit, OnDestroy
     if (scope) {
       return storeCopyRootOf(scope) ?? this.state?.tree?.projectRoot ?? null;
     }
-    return this.storeCopy.current?.root ?? null;
+    return this.storeCopy.files?.root ?? null;
   }
 
   /** ".." stops at the project's grammars folder, so browsing cannot leave the project. */
@@ -314,6 +316,33 @@ export class LigerWorkspaceComponent implements OnInit, AfterViewInit, OnDestroy
     }
   }
 
+  get canSave(): boolean {
+    return !!this.active && this.isEdited(this.active.path) && this.workspace.isStored(this.active.path)
+      && !this.state.loading && this.state.save?.status !== 'saving';
+  }
+
+  get saveTooltip(): string {
+    return !this.active || this.workspace.isStored(this.active.path)
+      ? 'Save this file to the grammar store'
+      : 'Not a rule or axiom file of the grammar store: download it to keep an edit';
+  }
+
+  /** What became of the last save, while this view shows its file and it is still so. */
+  get saveNote(): { text: string; failed: boolean } | null {
+    const save = this.state.save;
+    if (!save || !sameStoreFile(save.path, this.active?.path)
+        || (save.status === 'saved' && !this.state.loading && this.isEdited(this.active!.path))) {
+      return null;
+    }
+    return { text: save.message, failed: save.status === 'failed' };
+  }
+
+  save(): void {
+    if (this.canSave) {
+      void this.workspace.save(this.active!.path, question => window.confirm(question));
+    }
+  }
+
   download(): void {
     if (this.active) {
       this.editor?.downloadFile(this.active.name);
@@ -321,7 +350,7 @@ export class LigerWorkspaceComponent implements OnInit, AfterViewInit, OnDestroy
   }
 
   reload(): void {
-    if (this.confirmDroppingEdits('Reload the rule set from disk?')) {
+    if (this.confirmDroppingEdits('Read the rule set again?')) {
       this.workspace.reload();
     }
   }

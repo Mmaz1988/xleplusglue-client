@@ -5,7 +5,7 @@ import { FileTree } from '../models/models';
 import { LigerFileSource } from './liger-file-source.service';
 import { LigerWorkspaceService, RuleSetOrigin } from './liger-workspace.service';
 import { serverRelative } from './liger-paths';
-import { StoreCopy, StoreCopyService } from './store-copy.service';
+import { StoreCopyService, StoreFiles } from './store-copy.service';
 import { SyntaxSourceService } from '../syntax-source/syntax-source.service';
 import { ToggleDisplayComponent } from '../utilities/toggle-display/toggle-display.component';
 
@@ -26,12 +26,13 @@ const ORIGIN_LABELS: Record<RuleSetOrigin, string> = {
 
 /** Where LiGER configs are picked from (GRAMMAR_STORE_PLAN.md Stage 6): the configs in the
  *  store copy of the grammar LiGER has loaded, so a store grammar is never paired with LiGER
- *  files from disk. In UD mode, the UD models' folders (a UD model is not a store grammar). */
-export function configRoots(copy: StoreCopy | null, ud: boolean): ConfigRoot[] {
-  if (ud) {
-    return [{ dir: './grammars/ud', label: 'grammars/ud', keep: isConfig }];
-  }
-  return copy ? [{ dir: copy.root, label: `store ${copy.ref.store}, r${copy.ref.revision}`, keep: isConfig }] : [];
+ *  files from disk. In UD mode, the UD models' folders of that copy. */
+export function configRoots(files: StoreFiles | null, ud: boolean): ConfigRoot[] {
+  return files ? [{
+    dir: ud ? `${files.root}/ud` : files.root,
+    label: `store ${files.store}${ud ? '/ud' : ''}, r${files.revision}`,
+    keep: isConfig,
+  }] : [];
 }
 
 /** Picks the LiGER config independently of the grammar, like the grammar and testsuite
@@ -56,8 +57,8 @@ export class LigerConfigLoaderComponent implements OnInit, OnDestroy {
               private storeCopy: StoreCopyService, private syntaxSource: SyntaxSourceService) {}
 
   ngOnInit(): void {
-    this.listing = combineLatest([this.storeCopy.copy$, this.syntaxSource.kind$]).pipe(
-      map(([copy, kind]) => configRoots(copy, kind === 'ud')),
+    this.listing = combineLatest([this.storeCopy.files$, this.syntaxSource.kind$]).pipe(
+      map(([files, kind]) => configRoots(files, kind === 'ud')),
       distinctUntilChanged((a, b) => a.map(r => r.dir).join('|') === b.map(r => r.dir).join('|')),
       // One folder at a time: concurrent HttpClient calls joined together have dropped a
       // response in this app before. A new copy replaces a listing still under way.

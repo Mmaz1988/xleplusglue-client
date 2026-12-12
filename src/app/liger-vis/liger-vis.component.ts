@@ -9,7 +9,7 @@ import { AnalysisWorkspaceStateService, LigerWorkspaceState } from '../analysis-
 import { LigerWorkspaceService } from '../liger-workspace/liger-workspace.service';
 import { APP_DEFAULTS } from "../app-defaults";
 import { GrammarMemoryService, SHARED_GRAMMAR } from '../utilities/grammar-loader/grammar-memory.service';
-import { formatStoreRef, parseStoreRef } from '../liger-workspace/grammar-store-ref';
+import { formatStoreRef, isUdPath, parseStoreRef } from '../liger-workspace/grammar-store-ref';
 
 /** A store grammar without its revision; any other path as it is. */
 function latest(path: string): string {
@@ -30,8 +30,8 @@ export class LigerVisComponent implements AfterViewInit {
               private ligerWorkspace: LigerWorkspaceService, private grammarMemory: GrammarMemoryService) {
     this.sharedGrammar = this.grammarMemory.get(SHARED_GRAMMAR) ?? APP_DEFAULTS.grammar.ligerPath;
     const saved = this.workspaceState.getState().liger?.grammarLoadedPath;
-    if (saved && !parseStoreRef(saved)) {
-      this.loadedGrammarPath = saved;  // a UD model's folder
+    if (saved && isUdPath(saved)) {
+      this.loadedGrammarPath = latest(saved);
     } else if (saved && latest(saved) === this.sharedGrammar) {
       // The grammar the view had, at the store's latest revision; the rule set stays.
       this.loadedGrammarPath = this.sharedGrammar;
@@ -350,7 +350,7 @@ export class LigerVisComponent implements AfterViewInit {
   onGrammarLoaded(path: string): void {
     this.loadedGrammarPath = path;
     const loaded = latest(path);
-    if (parseStoreRef(loaded) && loaded !== this.sharedGrammar) {
+    if (parseStoreRef(loaded) && !isUdPath(loaded) && loaded !== this.sharedGrammar) {
       this.sharedGrammar = loaded;
       this.grammarMemory.set(SHARED_GRAMMAR, loaded);
     }

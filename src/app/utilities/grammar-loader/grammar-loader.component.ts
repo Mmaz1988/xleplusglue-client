@@ -4,8 +4,8 @@ import { DataService } from "../../data.service";
 import { FileTree, LigerStoredGrammar } from "../../models/models";
 import { HttpErrorResponse } from '@angular/common/http';
 import {
-  DEFAULT_GRAMMAR_STORE, StoreGrammarRef, describeGrammar, formatStoreRef, isStoreRef, parseStoreRef, pathTree,
-  storeRefOfDiskPath,
+  DEFAULT_GRAMMAR_STORE, StoreGrammarRef, describeGrammar, formatStoreRef, isStoreRef, isUdPath, parseStoreRef,
+  pathTree, storeRefOfDiskPath, udGrammarPath,
 } from '../../liger-workspace/grammar-store-ref';
 import { StoreCopy, StoreCopyService } from '../../liger-workspace/store-copy.service';
 import { tap } from 'rxjs/operators';
@@ -15,7 +15,7 @@ import { APP_DEFAULTS } from '../../app-defaults';
 import { LigerFileSource } from '../../liger-workspace/liger-file-source.service';
 import { LigerWorkspaceService } from '../../liger-workspace/liger-workspace.service';
 import { sameFile, serverRelative } from '../../liger-workspace/liger-paths';
-import { SyntaxSourceService, udGrammarPath } from '../../syntax-source/syntax-source.service';
+import { SyntaxSourceService } from '../../syntax-source/syntax-source.service';
 import { GrammarMemoryService } from './grammar-memory.service';
 
 @Component({
@@ -31,7 +31,7 @@ export class GrammarLoaderComponent implements OnInit,AfterViewInit, OnChanges, 
 
   @Output() grammarLoaded = new EventEmitter<string>();
   /** Every finished load, a restore's included (which `grammarLoaded` leaves out): the
-   *  store copy LiGER loaded, or null when the load failed or was a UD model. A view
+   *  store copy LiGER loaded (for a UD model, wrote), or null when that failed. A view
    *  restoring a session reopens its rule set in that copy. */
   @Output() grammarSettled = new EventEmitter<{ path: string; copy: StoreCopy | null }>();
   @Input() loadedPath = '';
@@ -75,6 +75,8 @@ export class GrammarLoaderComponent implements OnInit,AfterViewInit, OnChanges, 
   storeNote = '';
   storeWarning = '';
   private switchSubscription?: Subscription;
+  /** Loads asked for: only the latest one's answer counts. */
+  private loads = 0;
 
   constructor(private dataService: DataService, private cd: ChangeDetectorRef,
               private ligerFiles: LigerFileSource, readonly workspace: LigerWorkspaceService,
@@ -84,7 +86,7 @@ export class GrammarLoaderComponent implements OnInit,AfterViewInit, OnChanges, 
 
   ngOnInit() {
     this.loadStoreTree();
-    if (!this.loadedPath && this.rememberAs) {
+    if (!this.loadedPath && this.rememberAs && !this.syntaxSource.isUd) {
       this.loadedPath = this.memory.get(this.rememberAs) ?? '';
     }
     this.selectedPath = this.loadedPath || this.defaultGrammar;
@@ -130,24 +132,18 @@ export class GrammarLoaderComponent implements OnInit,AfterViewInit, OnChanges, 
     return source.kind === 'ud' && source.model === model;
   }
 
-  /** In UD mode the "grammar" is the model's folder, grammars/ud/<model>: LiGER's UD rules
-   *  and their config live there. XLE keeps its grammar loaded; UD parses do not use it. */
+  /** In UD mode the "grammar" is the model's folder in the store, ud/<model>: LiGER's UD
+   *  rules and their config live there, and LiGER copies it as it does a grammar. XLE keeps
+   *  its grammar loaded; UD parses do not use it. */
   private loadUdModel(model: string, forceConfig = false): void {
-    if (this.loadedPath && !this.loadedPath.startsWith(udGrammarPath(''))) {
+    if (this.loadedPath && !isUdPath(this.loadedPath)) {
       // Back from UD, the grammar is loaded at the store's latest revision.
       const ref = parseStoreRef(this.loadedPath);
       this.lastXlePath = ref ? formatStoreRef({ ...ref, revision: null }) : this.loadedPath;
     }
-    const path = udGrammarPath(model);
-    this.selectedPath = path;
-    this.loadedPath = path;
-    this.confirmedPath = path;
-    if (this.toggleDisplayComponent) {
-      this.toggleDisplayComponent.isHidden = true;
-    }
-    this.grammarLoaded.emit(path);
-    this.refreshStatusMessage();
-    this.openGrammarConfig(path, forceConfig);
+    this.selectedPath = udGrammarPath(model);
+    this.currentStatusMessage = `Loading the UD model's LiGER files: ${describeGrammar(this.selectedPath)} ...`;
+    this.updateGrammar(forceConfig);
   }
 
   private reloadXleGrammar(): void {
@@ -156,10 +152,10 @@ export class GrammarLoaderComponent implements OnInit,AfterViewInit, OnChanges, 
   }
 
   /** Whether the open (or opening) rule set is one for the session's parser: UD configs live
-   *  under grammars/ud/. Nothing open fits, since the grammar's config opens anyway. */
+   *  under ud/ in the store. Nothing open fits, since the grammar's config opens anyway. */
   private openConfigFitsParser(): boolean {
     const source = this.workspace.state.loading ?? this.workspace.state.ruleSet?.source;
-    return !source || /(^|\/)grammars\/ud\//.test(serverRelative(source)) === this.syntaxSource.isUd;
+    return !source || isUdPath(source) === this.syntaxSource.isUd;
   }
 
   ngAfterViewInit() {
@@ -217,19 +213,12 @@ export class GrammarLoaderComponent implements OnInit,AfterViewInit, OnChanges, 
   /** A restored session's grammar: loaded on LiGER as it was when the session was saved.
    *  Its rule set is restored with the session, so the grammar's config is not opened, and
    *  nothing is emitted: restoring is not a change to the session. A UD session's "grammar"
-   *  is its model folder, which LiGER does not load. */
+   *  is its model's folder, which LiGER copies at the session's revision. */
   restoreSessionGrammar(path: string): void {
     if (!path) {
       return;
     }
     this.selectedPath = path;
-    if (path.startsWith(udGrammarPath(''))) {
-      this.loadedPath = path;
-      this.confirmedPath = path;
-      this.refreshStatusMessage();
-      this.grammarSettled.emit({ path, copy: null });
-      return;
-    }
     this.currentStatusMessage = `Loading grammar: ${describeGrammar(path)} ...`;
     this.updateGrammar(false, true);
   }
@@ -252,8 +241,15 @@ export class GrammarLoaderComponent implements OnInit,AfterViewInit, OnChanges, 
     this.loadStoreGrammar(storeRef, forceConfig, restoring, false, fromDisk);
   }
 
-  private fail(): void {
+  private fail(chosenUd = false): void {
     this.failedPath = this.selectedPath;
+    if (chosenUd) {
+      // The session parses with the model all the same, without its LiGER files: it must not
+      // go on recording the XLE grammar it had.
+      this.loadedPath = this.selectedPath;
+      this.confirmedPath = this.selectedPath;
+      this.grammarLoaded.emit(this.selectedPath);
+    }
     this.currentStatusMessage = `Failed to load grammar: ${describeGrammar(this.selectedPath)}`;
     this.grammarSettled.emit({ path: this.selectedPath, copy: null });
   }
@@ -271,8 +267,12 @@ export class GrammarLoaderComponent implements OnInit,AfterViewInit, OnChanges, 
   private loadStoreGrammar(ref: StoreGrammarRef, forceConfig: boolean, restoring: boolean, gone = false,
                            fromDisk = ''): void {
     const asked = gone ? null : ref.revision;
-    this.dataService.useStoredGrammar({ store: ref.store, path: ref.path, revision: asked }).subscribe({
+    const ud = isUdPath(formatStoreRef(ref));
+    const mine = ++this.loads;
+    const request = { store: ref.store, path: ref.path, revision: asked };
+    (ud ? this.dataService.copyStoredFiles(request) : this.dataService.useStoredGrammar(request)).subscribe({
       next: (loaded: LigerStoredGrammar) => {
+        if (mine !== this.loads) return;
         const resolved = formatStoreRef({ store: ref.store, path: ref.path, revision: loaded.revision });
         this.storeRevision = loaded.currentRevision;
         this.storeWarning = gone
@@ -296,7 +296,7 @@ export class GrammarLoaderComponent implements OnInit,AfterViewInit, OnChanges, 
           this.refreshStatusMessage();
           return;
         }
-        if (this.rememberAs) {
+        if (this.rememberAs && !ud) {
           // Remembered is the grammar, not the revision: shown again, the view loads the
           // store's latest edits. (A session keeps its revision: `resolved` is emitted.)
           this.memory.set(this.rememberAs, formatStoreRef({ ...ref, revision: null }));
@@ -307,12 +307,16 @@ export class GrammarLoaderComponent implements OnInit,AfterViewInit, OnChanges, 
         this.openGrammarConfig(loaded.grammar, forceConfig);
       },
       error: (error: unknown) => {
+        if (mine !== this.loads) return;
         if (!gone && asked !== null && error instanceof HttpErrorResponse && error.status === 410) {
           this.loadStoreGrammar(ref, forceConfig, restoring, true, fromDisk);
           return;
         }
         console.error('[GrammarLoader] store grammar request failed', error);
-        this.fail();
+        this.storeNote = '';
+        this.storeWarning = ud && error instanceof HttpErrorResponse && error.status === 404
+          ? `The store has no LiGER files for this UD model (${ref.path}): pick a LiGER config by hand.` : '';
+        this.fail(ud && !restoring);
       },
     });
   }
@@ -372,7 +376,7 @@ export class GrammarLoaderComponent implements OnInit,AfterViewInit, OnChanges, 
       this.currentStatusMessage = `Failed to load grammar: ${describeGrammar(this.loadedPath)}`;
       return;
     }
-    if (this.syntaxSource.source.kind !== 'ud' && !sameFile(this.loadedPath, this.confirmedPath)) {
+    if (!sameFile(this.loadedPath, this.confirmedPath)) {
       // Handed in, not (yet) confirmed by LiGER: never claim it is loaded.
       this.currentStatusMessage = `Loading grammar: ${describeGrammar(this.loadedPath)} ...`;
       return;
@@ -387,7 +391,7 @@ export class GrammarLoaderComponent implements OnInit,AfterViewInit, OnChanges, 
     const note = notes.length ? ` · ${notes.join(' · ')}` : '';
     const source = this.syntaxSource.source;
     this.currentStatusMessage = source.kind === 'ud'
-      ? `Parsing with UD: Stanza model ${source.model} (${this.loadedPath})${note}`
+      ? `Parsing with UD: Stanza model ${source.model} (${describeGrammar(this.loadedPath)})${note}`
       : `Currently loaded grammar: ${describeGrammar(this.loadedPath)}${modified ? ' (modified)' : ''}${note}`;
   }
 

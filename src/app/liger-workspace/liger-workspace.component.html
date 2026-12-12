@@ -4,7 +4,7 @@
   <div class="pane left" *ngIf="treeOpen" [style.flex-basis.%]="splitFraction * 100" aria-label="LiGER rule set">
     <div class="toolbar">
       <button type="button" class="primary" (click)="toggleBrowse()">{{ browsing ? 'Cancel' : 'Open…' }}</button>
-      <button type="button" (click)="reload()" [disabled]="!state.ruleSet" title="Read the rule set from disk again">Reload</button>
+      <button type="button" (click)="reload()" [disabled]="!state.ruleSet" title="Read the rule set again, at the store's latest revision">Reload</button>
     </div>
 
     <div class="tree-scroll">
@@ -105,10 +105,12 @@
       <span *ngIf="active && isEdited(active.path)" class="dirty-hint">edited, not saved</span>
       <span *ngIf="active && !isIncluded(active.path)" class="excluded-hint"
             title="Unchecked under 'Files for this run'">left out of runs</span>
+      <span *ngIf="saveNote as note" class="save-note" [class.failed]="note.failed" [title]="note.text">{{ note.text }}</span>
       <span class="spacer"></span>
+      <button type="button" class="save" (click)="save()" [disabled]="!canSave" [title]="saveTooltip">Save to store</button>
       <button type="button" (click)="revert()" [disabled]="!active || !isEdited(active.path)">Revert</button>
       <button type="button" (click)="download()" [disabled]="!active"
-              title="Edits are kept in memory only; download to keep them">Download</button>
+              title="Download this file as shown, edits included">Download</button>
     </div>
     <p *ngIf="active?.readOnly" class="notice">
       Lexica are read from disk by LiGER, so an edit here could not take effect: this file is read-only.

@@ -127,8 +127,3 @@ export function sameSource(a: SyntaxSource | null | undefined, b: SyntaxSource |
   const right = b ?? XLE_SOURCE;
   return left.kind === right.kind && (left.kind !== 'ud' || (right.kind === 'ud' && left.model === right.model));
 }
-
-/** The folder of a UD model's LiGER configs (grammars/ud/<model>/liger). */
-export function udGrammarPath(model: string): string {
-  return `./grammars/ud/${model}`;
-}

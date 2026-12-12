@@ -46,6 +46,44 @@ describe('LigerWorkspaceComponent', () => {
     click(root.querySelector<HTMLButtonElement>('.tree-toggle')!);  // the tree starts hidden
   });
 
+  it('saves the shown file to the store and goes on showing it, from the new copy', async () => {
+    const copy = (revision: number) => `./grammar_store_cache/grammars/r${revision}/g`;
+    const inCopy = (revision: number) => JSON.parse(JSON.stringify(TREE).split('/res/').join(`${copy(revision)}/`));
+    const texts: Record<string, string> = {};
+    files.listConfig.and.callFake((path: string) => of(inCopy(path.includes('/r3/') ? 3 : 4)));
+    files.loadRuleSet.and.callFake((path: string) => of({ ...RULE_SET, source: path }));
+    files.read.and.callFake((path: string) => of(texts[path]
+      ?? FILES[path.replace(/^.*\/r\d+\/g\//, '/res/')]));
+    files.readStored.and.returnValue(of({ text: FILES['/res/rules/b.liger'], sha256: 'old' }));
+    files.writeStored.and.callFake((_s: string, _p: string, text: string) => {
+      texts[`${copy(4)}/rules/b.liger`] = text;
+      return of({ path: 'g/rules/b.liger', sha256: 'new', revision: 4 } as any);
+    });
+    files.copyFromStore.and.returnValue(of({ grammar: `${copy(4)}/c.liger.yaml`, store: 'grammars', revision: 4, currentRevision: 4 }));
+    workspace.open(`${copy(3)}/c.liger.yaml`);
+    fixture.detectChanges();
+    click(fileButton('b.liger'));
+    expect(button('Save to store').disabled).toBeTrue();
+
+    type('B SAVED\n');
+    click(button('Save to store'));
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(files.writeStored.calls.mostRecent().args).toEqual(['grammars', 'g/rules/b.liger', 'B SAVED\n', 'old']);
+    expect(component.activePath).toBe(`${copy(4)}/rules/b.liger`);
+    expect(editorText()).toBe('B SAVED\n');
+    expect(root.querySelector('.save-note')!.textContent).toContain('Saved to the store (r4)');
+    expect(root.querySelector('.dirty-hint')).toBeNull();
+    expect(button('Save to store').disabled).toBeTrue();
+  });
+
+  it('offers no save for a file outside the store', () => {
+    type('EDITED\n');
+    expect(button('Save to store').disabled).toBeTrue();
+    expect(button('Save to store').title).toContain('download');
+  });
+
   it('starts with the tree hidden, and the toggle between tree and editor shows and hides it', () => {
     const fresh = TestBed.createComponent(LigerWorkspaceComponent);
     fresh.detectChanges();

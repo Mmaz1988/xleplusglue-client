@@ -65,7 +65,6 @@ import { APP_DEFAULTS, inferenceOutputStyleProblem } from '../app-defaults';
 import { sameFile } from '../liger-workspace/liger-paths';
 import { grammarFilePath, parseStoreRef, rebaseOntoCopy, storeRefOfDiskPath } from '../liger-workspace/grammar-store-ref';
 import { StoreCopy, StoreCopyService } from '../liger-workspace/store-copy.service';
-import { udGrammarPath } from '../syntax-source/syntax-source.service';
 import {
   anaphoraRankerSelection,
   compositeAnalysisId,
@@ -691,7 +690,7 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
     }
     this.ruleSetRestorePath = path;
     const grammar = this.session.grammarPath ?? '';
-    const ref = grammar.startsWith(udGrammarPath('')) ? null : parseStoreRef(grammar) ?? storeRefOfDiskPath(grammar);
+    const ref = parseStoreRef(grammar) ?? storeRefOfDiskPath(grammar);
     if (!ref) {
       this.reopenRuleSet(null);
       return;

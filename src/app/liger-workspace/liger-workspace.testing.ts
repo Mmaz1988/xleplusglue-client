@@ -47,7 +47,8 @@ export const FILES: Record<string, string> = {
 
 export function fileSourceSpy(): jasmine.SpyObj<LigerFileSource> {
   const spy = jasmine.createSpyObj<LigerFileSource>('LigerFileSource',
-    ['loadRuleSet', 'listConfig', 'read', 'listConfigsForGrammar', 'browse']);
+    ['loadRuleSet', 'listConfig', 'read', 'listConfigsForGrammar', 'browse',
+      'copyFromStore', 'readStored', 'writeStored']);
   spy.loadRuleSet.and.returnValue(of(RULE_SET));
   spy.listConfig.and.returnValue(of(TREE));
   spy.read.and.callFake((path: string) => of(FILES[path]));

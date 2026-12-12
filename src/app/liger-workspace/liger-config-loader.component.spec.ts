@@ -28,8 +28,8 @@ describe('LigerConfigLoaderComponent', () => {
             file(`${COPY}/dev/g/liger/g.liger.yaml`), file(`${COPY}/dev/g/liger/semantics.liger`)])]),
           dir(`${COPY}/dev/plain`, [file(`${COPY}/dev/plain/p.lfg`)]),
         ])]
-      : directory === './grammars/ud'
-        ? [dir('./grammars/ud/en', [dir('./grammars/ud/en/liger', [file('./grammars/ud/en/liger/ud.liger.yaml')])])]
+      : directory === `${COPY}/ud`
+        ? [dir(`${COPY}/ud/en`, [dir(`${COPY}/ud/en/liger`, [file(`${COPY}/ud/en/liger/ud.liger.yaml`)])])]
         : [file(`${directory}/somewhere.liger.yaml`)]));
     TestBed.configureTestingModule({
       declarations: [LigerConfigLoaderComponent],
@@ -73,7 +73,14 @@ describe('LigerConfigLoaderComponent', () => {
 
   it('lists the UD models\' configs in UD mode', () => {
     TestBed.inject(SyntaxSourceService).restore({ kind: 'ud', model: 'en' });
-    expect(paths(loader.fileTree)).toContain('./grammars/ud/en/liger/ud.liger.yaml');
+    expect(paths(loader.fileTree)).toContain(`${COPY}/ud/en/liger/ud.liger.yaml`);
+    expect(files.browse.calls.mostRecent().args).toEqual([`${COPY}/ud`]);  // nothing from disk
+  });
+
+  it('lists a newer copy once a rule file was saved, though the loaded grammar stays', () => {
+    storeCopy.filesFrom({ store: 'grammars', revision: 8, root: './grammar_store_cache/grammars/r8' });
+    expect(loader.fileTree.map(node => node.name)).toEqual(['store grammars, r8']);
+    expect(storeCopy.current?.ref.revision).toBe(7);
   });
 
   it('opens the picked config in the shared rule set, whatever grammar is loaded', () => {
