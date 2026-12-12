@@ -55,6 +55,8 @@ describe('representations', () => {
     const after = updated(before, { sentences: [syntax(1, 'S0')], proofs: [b], semantics: 'x' });
     expect(after.sentences).toBe(before.sentences);
     expect(after.proofs).toEqual([b]);
+    const other = [{ ...syntax(1, 'S0'), structure: STRUCTURE }]; // another discourse's first sentence
+    expect(updated(before, { ...before, sentences: other }).sentences).toBe(other);
     expect(updated(NO_REPRESENTATIONS, { ...NO_REPRESENTATIONS, proofs: [a] }).proofs).toEqual([a]);
   });
 });

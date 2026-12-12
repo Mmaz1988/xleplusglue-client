@@ -215,6 +215,14 @@ export class GlueInterfaceComponent implements AfterViewInit, OnDestroy {
     setTimeout(() => this.restoreWorkspaceState(), 0);
   }
 
+  /** Sentences of the discourse from before the page was left: a new document starts without them. */
+  private earlierSentences: SentenceAnalysis[] = [];
+
+  /** Every sentence the representations may draw. */
+  private get drawnSentences(): SentenceAnalysis[] {
+    return [...this.knownSentences, ...this.earlierSentences.filter(sentence => !this.knownSentences.some(known => known.id === sentence.id))];
+  }
+
   private representationsTimer?: ReturnType<typeof setTimeout>;
   private readingLeads = false;
 
@@ -227,10 +235,10 @@ export class GlueInterfaceComponent implements AfterViewInit, OnDestroy {
     clearTimeout(this.representationsTimer);
     this.representationsTimer = setTimeout(() => {
       const reading = this.glue.currentReading;
-      const origin = sentencesOfReading(reading, this.knownSentences);
+      const origin = sentencesOfReading(reading, this.drawnSentences);
       if (this.readingLeads && origin.length && !sameSyntax(origin, this.liger.sentenceSyntax)) {
         if (origin.length === 1) this.liger.showParse(origin[0]);
-        else this.liger.displaySequenceAnalysis(reading!.sequenceAnalysis!, this.knownSentences, reading!.semanticAnalysis!.syntacticOrigin);
+        else this.liger.displaySequenceAnalysis(reading!.sequenceAnalysis!, this.drawnSentences, reading!.semanticAnalysis!.syntacticOrigin);
         // Showing it asked for another round, with the same reading.
         clearTimeout(this.representationsTimer);
       }
@@ -238,7 +246,7 @@ export class GlueInterfaceComponent implements AfterViewInit, OnDestroy {
       const sentences = this.liger.sentenceSyntax;
       const shown = reading && !reading.semanticAnalysis ? null // GSWB's note that there is no reading
         : sameSyntax(origin, sentences) ? reading?.semanticAnalysis ?? null
-        : firstReadingOf(sentences, this.analysisDocument);
+        : firstReadingOf(sentences, { ...this.analysisDocument, sentences: this.drawnSentences });
       this.liger.representations = updated(this.liger.representations, {
         sentences,
         proofs: proofsOf(this.glue.derivations, sentences, shown),
@@ -279,7 +287,7 @@ export class GlueInterfaceComponent implements AfterViewInit, OnDestroy {
       const reading = result.semanticSolution;
       const own = (pcdrs: GswbSolution) => pcdrs.id.startsWith(`${reading.id}-graph-${this.selectedPostProcessingIndex + 1}-rule-`);
       const pcdrs = current && own(current) ? current : this.pcdrsSolutions.find(own);
-      const sentences = sentencesOfReading(reading, this.knownSentences);
+      const sentences = sentencesOfReading(reading, this.drawnSentences);
       this.mergedRepresentations = updated(this.mergedRepresentations ?? NO_REPRESENTATIONS, {
         sentences,
         proofs: proofsOf(this.glue.derivations, sentences, reading.semanticAnalysis ?? null),
@@ -324,6 +332,8 @@ export class GlueInterfaceComponent implements AfterViewInit, OnDestroy {
     this.pendingDocumentSave = null;
     this.documentSaveInProgress = false;
 
+    this.earlierSentences = [];
+    this.mergedRepresentations = null;
     this.sentenceAnalyses = [];
     this.sequenceAnalyses = [];
     this.previousSentenceAnalyses = [];
@@ -987,10 +997,12 @@ export class GlueInterfaceComponent implements AfterViewInit, OnDestroy {
     if (gswbState) {
       this.workspaceState.saveGswb(gswbState);
     }
+    this.workspaceState.saveSentences(this.drawnSentences);
   }
 
   private restoreWorkspaceState(): void {
     const state = this.workspaceState.getState();
+    this.earlierSentences = state.sentences ?? [];
 
     if (state.liger) {
       this.liger?.restoreState(state.liger);

@@ -1,5 +1,7 @@
 :host { display: block; }
 
+/* Variables, so that a thumbnail can be the same pane without its frame and toolbar. */
+
 .frame {
   box-sizing: border-box;
   display: flex;
@@ -8,7 +10,7 @@
   height: var(--zoom-pane-height, 450px);
   margin: 0;
   padding: 0;
-  border: var(--box-border-width, 3px) solid var(--box-border-color, #00a9e0);
+  border: var(--zoom-pane-border, var(--box-border-width, 3px)) solid var(--box-border-color, #00a9e0);
   background: #fff;
   overflow: hidden;
 }
@@ -22,7 +24,7 @@
   max-height: none;
 }
 
-.toolbar { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px 6px; border-bottom: 1px solid #dbe2ea; }
+.toolbar { display: var(--zoom-pane-toolbar, flex); flex-wrap: wrap; gap: 4px; padding: 4px 6px; border-bottom: 1px solid #dbe2ea; }
 .enlarge { margin-left: auto; }
 
 .viewport { position: relative; flex: 1; min-height: 0; overflow: hidden; cursor: grab; touch-action: none; user-select: none; }

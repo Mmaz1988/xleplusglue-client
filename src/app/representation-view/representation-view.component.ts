@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, Input, OnChanges } from '@angular/core';
 import { DrsComponent } from './drs.component';
 import { NdStyle } from './nd-proof/nd-layout';
@@ -20,31 +21,70 @@ const LABELS: Record<Kind, string> = {
 @Component({
   selector: 'app-representation-view',
   template: `
-    <div class="panes" role="group" aria-label="Representation">
-      @for (pane of panes; track pane.kind) {
-      <button type="button" [disabled]="!pane.available" [class.active]="pane.kind === shown"
-              [attr.aria-pressed]="pane.kind === shown" (click)="selected = pane.kind">{{ labels[pane.kind] }}</button>
-      }
+    <div class="bar">
+      <div class="panes" role="group" aria-label="Representations">
+        @for (pane of panes; track pane.kind) {
+        <div class="thumbnail" [class.active]="shown.includes(pane.kind)" [class.unavailable]="!pane.available">
+          <!-- The pane itself, small; only the button around it can be used. -->
+          <div class="miniature" inert>
+            @if (pane.available) {
+            <ng-container [ngTemplateOutlet]="drawing" [ngTemplateOutletContext]="{ $implicit: pane.kind }"></ng-container>
+            }
+          </div>
+          <button type="button" [disabled]="!pane.available" [attr.aria-pressed]="shown.includes(pane.kind)"
+                  (click)="choose(pane.kind)">{{ labels[pane.kind] }}</button>
+        </div>
+        }
+      </div>
+      <button type="button" class="grid-choice" [class.active]="grid" [attr.aria-pressed]="grid" (click)="grid = !grid"
+              title="Several representations side by side; a click above shows or hides one">Grid</button>
     </div>
     @for (problem of problems; track $index) {
     <p class="note">{{ problem }}</p>
     }
-    @switch (shown) {
-    @case ('c') { <app-c-structure [syntax]="xle"></app-c-structure> }
-    @case ('f') { <app-f-structure [syntax]="xle"></app-f-structure> }
-    @case ('dependencies') { <app-dependencies [sentences]="dependencies"></app-dependencies> }
-    @case ('composition') { <app-nd-proof [proofs]="representations.proofs!" [(ndStyle)]="ndStyle"></app-nd-proof> }
-    @case ('semantics') { <app-drs [semantics]="representations.semantics!"></app-drs> }
-    }`,
+    <div class="shown" [class.grid]="grid && shown.length > 1">
+      @for (pane of panes; track pane.kind) {
+      @if (shown.includes(pane.kind)) {
+      <section [attr.aria-label]="labels[pane.kind]">
+        @if (grid) {
+        <h4>{{ labels[pane.kind] }}</h4>
+        }
+        <ng-container [ngTemplateOutlet]="drawing" [ngTemplateOutletContext]="{ $implicit: pane.kind }"></ng-container>
+      </section>
+      }
+      }
+    </div>
+    <ng-template #drawing let-kind>
+      @switch (kind) {
+      @case ('c') { <app-c-structure [syntax]="xle"></app-c-structure> }
+      @case ('f') { <app-f-structure [syntax]="xle"></app-f-structure> }
+      @case ('dependencies') { <app-dependencies [sentences]="dependencies"></app-dependencies> }
+      @case ('composition') { <app-nd-proof [proofs]="representations.proofs!" [(ndStyle)]="ndStyle"></app-nd-proof> }
+      @case ('semantics') { <app-drs [semantics]="representations.semantics!"></app-drs> }
+      }
+    </ng-template>`,
   styles: [`
     :host { display: block; }
-    .panes { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
-    .panes button { border: 1px solid var(--box-border-color, #00a9e0); background: #fff; color: #243247; padding: 3px 12px; cursor: pointer; }
-    .panes button.active { background: var(--box-border-color, #00a9e0); color: #fff; }
-    .panes button:disabled { border-color: #d8dee8; color: #a5afbd; cursor: default; }
+    .bar { display: flex; align-items: flex-end; gap: 8px; margin-bottom: 6px; }
+    .panes { display: flex; gap: 6px; flex: 1; min-width: 0; }
+    .thumbnail { position: relative; flex: 1 1 0; min-width: 0; max-width: 132px; border: 1px solid #cbd5e1; background: #fff; --zoom-pane-toolbar: none; --zoom-pane-border: 0; --zoom-pane-height: 74px; }
+    .thumbnail:not(.unavailable):hover { border-color: var(--box-border-color, #00a9e0); }
+    .thumbnail.active { border-color: var(--box-border-color, #00a9e0); box-shadow: 0 0 0 1px var(--box-border-color, #00a9e0); }
+    .miniature { height: 74px; overflow: hidden; }
+    .thumbnail button { display: block; box-sizing: border-box; width: 100%; margin: 0; border: 0; border-radius: 0; background: #f4f7fa; color: #243247; padding: 3px 4px; cursor: pointer; }
+    /* The whole thumbnail is the button. */
+    .thumbnail button::after { content: ''; position: absolute; inset: 0; }
+    .thumbnail.active button, .grid-choice.active { background: var(--box-border-color, #00a9e0); color: #fff; }
+    .thumbnail.unavailable { border-color: #e3e8ef; }
+    .thumbnail.unavailable .miniature { background: #f4f6f9; }
+    .thumbnail button:disabled { color: #a5afbd; cursor: default; }
+    .grid-choice { margin: 0; border: 1px solid var(--box-border-color, #00a9e0); background: #fff; color: #243247; padding: 3px 12px; cursor: pointer; }
+    .shown.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(220px, 30%), 1fr)); gap: 8px; --zoom-pane-height: 320px; }
+    .shown section { min-width: 0; }
+    h4 { margin: 0 0 2px; color: #243247; font-size: 0.9rem; }
     .note { margin: 4px 0 8px; color: #68758a; font-size: 0.85rem; }
   `],
-  imports: [CStructureComponent, FStructureComponent, DependenciesComponent, NdProofComponent, DrsComponent],
+  imports: [NgTemplateOutlet, CStructureComponent, FStructureComponent, DependenciesComponent, NdProofComponent, DrsComponent],
 })
 export class RepresentationViewComponent implements OnChanges {
   @Input() representations: Representations = NO_REPRESENTATIONS;
@@ -53,6 +93,9 @@ export class RepresentationViewComponent implements OnChanges {
   panes: { kind: Kind; available: boolean }[] = [];
   /** What the user chose; kept while it is not there, and shown again once it is. */
   selected: Kind = 'c';
+  grid = false;
+  /** What the grid leaves out: whatever else there is, or comes, is in it. */
+  private readonly leftOut = new Set<Kind>();
   ndStyle: NdStyle = 'full';
   xle: XleSyntax[] = [];
   dependencies: Dependencies[] = [];
@@ -61,10 +104,22 @@ export class RepresentationViewComponent implements OnChanges {
 
   constructor(private prolog: XlePrologStore) {}
 
-  /** The pane chosen, or the first there is. */
-  get shown(): Kind | null {
+  /** The pane chosen, or the first there is; in the grid all that are not left out. */
+  get shown(): Kind[] {
     const available = this.panes.filter(pane => pane.available).map(pane => pane.kind);
-    return available.includes(this.selected) ? this.selected : available[0] ?? null;
+    const inGrid = available.filter(kind => !this.leftOut.has(kind));
+    if (this.grid && inGrid.length) return inGrid;
+    return available.includes(this.selected) ? [this.selected] : available.slice(0, 1);
+  }
+
+  choose(kind: Kind): void {
+    if (!this.grid) {
+      this.selected = kind;
+    } else if (!this.shown.includes(kind)) {
+      this.leftOut.delete(kind);
+    } else if (this.shown.length > 1) {
+      this.leftOut.add(kind);
+    }
   }
 
   ngOnChanges(): void {

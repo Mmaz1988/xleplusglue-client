@@ -77,12 +77,15 @@ export function proofsOf(derivations: GswbDerivation[], sentences: SentenceSynta
 }
 
 /** `next`, but with the parts of `previous` that did not change, so that their views keep their
- *  folds and zoom; `previous` itself if nothing changed. */
+ *  folds and zoom; `previous` itself if nothing changed. Every discourse has a sentence-1 with a
+ *  parse S0, so the structures have to be the same ones too. */
 export function updated(previous: Representations, next: Representations): Representations {
   const sameProofs = previous.proofs?.length === next.proofs?.length
     && (next.proofs ?? []).every((proof, i) => proof === previous.proofs![i]);
+  const sameSentences = sameSyntax(previous.sentences, next.sentences)
+    && next.sentences.every((sentence, i) => sentence.structure === previous.sentences[i].structure);
   const result = {
-    sentences: sameSyntax(previous.sentences, next.sentences) ? previous.sentences : next.sentences,
+    sentences: sameSentences ? previous.sentences : next.sentences,
     proofs: sameProofs ? previous.proofs : next.proofs,
     semantics: next.semantics,
   };

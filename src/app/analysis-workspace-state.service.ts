@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { skip } from 'rxjs';
+import { SentenceAnalysis } from './models/models';
 import { SentenceSyntax } from './representation-view/representations';
 import { SyntaxSourceService } from './syntax-source/syntax-source.service';
 
@@ -29,6 +30,8 @@ export interface GswbWorkspaceState {
 export interface AnalysisWorkspaceState {
   liger: LigerWorkspaceState | null;
   gswb: GswbWorkspaceState | null;
+  /** The discourse's sentences: the readings and sequences above name them only by id. */
+  sentences?: SentenceAnalysis[];
 }
 
 @Injectable({
@@ -57,6 +60,10 @@ export class AnalysisWorkspaceStateService {
       ...this.state,
       gswb: this.clone(state),
     };
+  }
+
+  saveSentences(sentences: SentenceAnalysis[]): void {
+    this.state = { ...this.state, sentences: this.clone(sentences) };
   }
 
   getState(): AnalysisWorkspaceState {

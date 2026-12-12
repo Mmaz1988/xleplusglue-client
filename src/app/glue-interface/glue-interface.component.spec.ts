@@ -821,6 +821,23 @@ describe('GlueInterfaceComponent', () => {
         expect(shown().semantics).toBe('b');
       });
 
+      it('still know the sentences after the page was left, until a new discourse starts', () => {
+        (component as any).saveWorkspaceState();
+        (component as any).resetDocumentForNewDiscourse();
+        const shownAfter = () => {
+          component.postProcessingResults = [{ semanticSolution: {
+            id: 'm', semanticAnalysis: reading('m', 'S1'),
+            sequenceAnalysis: { ...sequenceAnalysisOf('seq-1', ['s1']), syntax: [] },
+          } as any, structureContent: '', graphElements: [], ruleAnnotations: [], rulesApplied: false }];
+          component.selectPostProcessingResult(0);
+          jasmine.clock().tick(1);
+          return component.mergedRepresentations!.sentences[0].structure;
+        };
+        expect(shownAfter()).toBeNull();
+        (component as any).restoreWorkspaceState();
+        expect(shownAfter()).toEqual(structure);
+      });
+
       it('of the merged graph show its reading, then the PCDRS on display, which takes the graph along', () => {
         const inspector = { showStructure: jasmine.createSpy('showStructure') };
         component.inlineGraphInspector = inspector as any;

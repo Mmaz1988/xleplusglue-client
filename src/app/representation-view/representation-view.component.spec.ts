@@ -16,9 +16,9 @@ describe('RepresentationViewComponent', () => {
     fixture.componentRef.setInput('representations', { sentences, proofs, semantics });
     fixture.detectChanges();
   };
-  const panes = (available = true) => (all('.panes button') as HTMLButtonElement[]).filter(button => button.disabled !== available).map(button => button.textContent);
+  const panes = (available = true) => (all('.thumbnail > button') as HTMLButtonElement[]).filter(button => button.disabled !== available).map(button => button.textContent);
   const open = (label: string) => {
-    all('.panes button').find(button => button.textContent === label)!.click();
+    all('.thumbnail > button, .grid-choice').find(button => button.textContent === label)!.click();
     fixture.detectChanges();
   };
 
@@ -31,9 +31,9 @@ describe('RepresentationViewComponent', () => {
   it('shows c- and f-structure of an XLE parse, side by side for a sequence', () => {
     show([sentence(1), sentence(2)]);
     expect(panes()).toEqual(['C-structure', 'F-structure']);
-    expect(all('app-c-structure svg').length).toBe(2);
+    expect(all('.shown app-c-structure svg').length).toBe(2);
     open('F-structure');
-    expect(all('app-f-structure .side-by-side > .structure').length).toBe(2);
+    expect(all('.shown app-f-structure .side-by-side > .structure').length).toBe(2);
     expect(all('.note').length).toBe(0);
   });
 
@@ -54,7 +54,7 @@ describe('RepresentationViewComponent', () => {
   it('shows the dependencies of a UD parse', () => {
     show([sentence(1, 'S0', UD)]);
     expect(panes()).toEqual(['Dependencies']);
-    expect(all('app-dependencies svg .word').map(word => word.textContent)).toEqual(['Run']);
+    expect(all('.shown app-dependencies svg .word').map(word => word.textContent)).toEqual(['Run']);
   });
 
   it('says why a sentence has no c- and f-structure', () => {
@@ -63,7 +63,7 @@ describe('RepresentationViewComponent', () => {
     expect(all('.note')[0].textContent).toContain('parsed again');
     show([sentence(1), sentence(2, 'S1')]);
     expect(all('.note')[0].textContent).toContain('Sentence 2');
-    expect(all('app-c-structure svg').length).toBe(1);
+    expect(all('.shown app-c-structure svg').length).toBe(1);
   });
 
   it('greys out what is not there yet, and comes back to the pane chosen', () => {
@@ -75,13 +75,33 @@ describe('RepresentationViewComponent', () => {
     show([sentence(1)], [proof], '<svg width="20" height="10"><text>bark</text></svg>');
     expect(panes(false)).toEqual([]);
     open('Composition');
-    expect(all('app-nd-proof .step').length).toBe(1);
+    expect(all('.shown app-nd-proof .step').length).toBe(1);
     open('Semantics');
-    expect(all('app-drs svg').length).toBe(1);
+    expect(all('.shown app-drs svg').length).toBe(1);
 
     show([sentence(1)]);
-    expect(all('app-c-structure').length).toBe(1);
+    expect(all('.shown app-c-structure').length).toBe(1);
     show([sentence(1)], null, 'some(x, dog(x))');
-    expect(all('app-drs pre')[0].textContent).toBe('some(x, dog(x))');
+    expect(all('.shown app-drs pre')[0].textContent).toBe('some(x, dog(x))');
+  });
+
+  it('draws each pane small above, and in the grid those not left out', () => {
+    show([sentence(1)], null, '<svg width="20" height="10"></svg>');
+    expect(all('.miniature app-c-structure svg').length).toBe(1);
+    expect(all('.miniature app-drs svg').length).toBe(1);
+    expect(all('.miniature app-nd-proof').length).toBe(0);
+    const shown = () => all('.shown section').map(section => section.getAttribute('aria-label'));
+    expect(shown()).toEqual(['C-structure']);
+
+    open('Grid');
+    expect(shown()).toEqual(['C-structure', 'F-structure', 'Semantics']);
+    open('C-structure');
+    open('F-structure');
+    open('Semantics'); // the last one stays
+    expect(shown()).toEqual(['Semantics']);
+    open('F-structure');
+    expect(shown()).toEqual(['F-structure', 'Semantics']);
+    open('Grid');
+    expect(shown()).toEqual(['C-structure']);
   });
 });
