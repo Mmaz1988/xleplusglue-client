@@ -54,11 +54,10 @@ describe('derivationEntries', () => {
       ]);
     });
 
-    it("shows either Lev's graph or its proof, never both", () => {
-      expect(derivationEntries(treed(lev), reading('S0-s0'), 'graph')).toEqual(derivationEntries(lev, reading('S0-s0')));
-      expect(derivationEntries(treed(lev), reading('S0-s0'), 'proof')).toEqual([
-        { label: 'S0 · S0-s0', proofs: [tree('p0')] },
-        { label: 'S1 · no reading', proofs: [tree('a'), tree('b')] },
+    it('gives Lev both its graph and its proof, to choose from', () => {
+      expect(derivationEntries(treed(lev), reading('S0-s0'))).toEqual([
+        { label: 'S0 · S0-s0', graph: { graphElements: ['g0'] }, proofs: [tree('p0')] },
+        { label: 'S1 · no reading', graph: { graphElements: ['g1'] }, proofs: [tree('a'), tree('b')] },
       ]);
     });
   });

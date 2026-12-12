@@ -49,16 +49,6 @@
     </label>
   </div>
 
-  @if (offerLevDerivation && isLev) {
-  <div>
-    <label for="levDerivation">Lev derivation:</label>
-    <select id="levDerivation" [value]="levDerivation" (change)="setLevDerivation($any($event.target).value)">
-      <option value="graph">Graph</option>
-      <option value="proof">Natural deduction</option>
-    </select>
-  </div>
-  }
-
   <div>
     <label for="debugging">
       <input type="checkbox" formControlName="debugging" id="debugging" name="debugging">

@@ -10,6 +10,12 @@
     @if (entries.length > 1) {
     <button type="button" (click)="next()">Next &#9654;</button>
     }
+    @if (hasChoice) {
+    <div class="view-choice" role="group" aria-label="Show the derivation as">
+      <button type="button" [class.active]="view === 'graph'" [attr.aria-pressed]="view === 'graph'" (click)="setView('graph')">Graph</button>
+      <button type="button" [class.active]="view === 'proof'" [attr.aria-pressed]="view === 'proof'" (click)="setView('proof')">Proof</button>
+    </div>
+    }
   </div>
   }
   @if (showEditor) {

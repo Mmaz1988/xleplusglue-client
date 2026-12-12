@@ -13,3 +13,8 @@
   gap: 8px;
   margin-bottom: 6px;
 }
+
+.view-choice { display: flex; margin-left: auto; }
+.view-choice button { border: 1px solid var(--box-border-color, #00a9e0); background: #fff; color: #243247; padding: 2px 12px; cursor: pointer; }
+.view-choice button + button { border-left: 0; }
+.view-choice button.active { background: var(--box-border-color, #00a9e0); color: #fff; }

@@ -214,9 +214,8 @@ export class GswbVisComponent implements OnInit, AfterViewInit {
   }
 
   /** The derivation window follows the reading on display (derivationEntries). */
-  showDerivation(): void {
-    this.derivationContainer?.show(
-      derivationEntries(this.derivations, this.currentReading, this.gswbPreferences?.levDerivation));
+  private showDerivation(): void {
+    this.derivationContainer?.show(derivationEntries(this.derivations, this.currentReading));
   }
 
   requestPostProcessing(mode: 'inline' | 'standalone'): void {

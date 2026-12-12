@@ -56,26 +56,6 @@ describe('GswbSettingsComponent', () => {
     expect(Number(component.gswbPreferencesForm.value.outputstyle)).toBe(4);
   });
 
-  it("offers Lev's graph or proof only for Lev and where a derivation is shown, and not as a request preference", () => {
-    const choice = () => fixture.nativeElement.querySelector('#levDerivation') as HTMLSelectElement | null;
-    component.gswbPreferencesForm.patchValue({ prover: 1 });
-    fixture.detectChanges();
-    expect(choice()).toBeNull();
-
-    fixture.componentRef.setInput('offerLevDerivation', true);
-    fixture.detectChanges();
-    const chosen: string[] = [];
-    component.levDerivationChange.subscribe(view => chosen.push(view));
-    choice()!.value = 'proof';
-    choice()!.dispatchEvent(new Event('change'));
-    expect(chosen).toEqual(['proof']);
-    expect(Object.keys(component.gswbPreferences)).not.toContain('levDerivation');
-
-    component.gswbPreferencesForm.patchValue({ prover: 0 });
-    fixture.detectChanges();
-    expect(choice()).toBeNull();
-  });
-
   it('enables beta reduction when DRS resolution is selected', () => {
     component.gswbPreferencesForm.patchValue({ betaReduce: false, resolveDrs: true });
 

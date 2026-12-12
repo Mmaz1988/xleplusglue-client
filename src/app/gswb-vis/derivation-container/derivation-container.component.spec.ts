@@ -55,17 +55,31 @@ describe('DerivationContainerComponent', () => {
     expect(shown).toEqual(['PROOF-TEXT', { kind: 'graph', graph: [{ data: { id: 'a', label: 'a' } }] }]);
   });
 
-  it('switches an entry between its graph and its proof, staying at it', async () => {
+  it('offers graph or proof where an entry has both, shows one, and keeps the choice', async () => {
+    const choice = () => Array.from(fixture.nativeElement.querySelectorAll('.view-choice button')) as HTMLButtonElement[];
     const graph = { graphElements: [{ data: { id: 'a', label: 'a' } }] };
     const proof = { rule: null, glue: 'f', meaning: 'dog', shortMeaning: 'dog', premises: [] };
-    component.show([{ label: 'S0', graph }, { label: 'S1', graph }]);
+    const shown: any[] = [];
+    component.shown.subscribe(value => shown.push(value));
+    component.show([{ label: 'S0', graph, proofs: [proof] }, { label: 'S1', graph, proofs: [proof] }, { label: 'S2', proofs: [proof] }]);
     await settle();
-    component.next();
-    component.show([{ label: 'S0', proofs: [proof] }, { label: 'S1', proofs: [proof] }]);
-    await settle();
-    expect(nav().textContent).toContain('S1 (2 / 2)');
+    expect(graphNodes()).toBe(1);
+    expect(component.proofs).toBeNull();
+
+    choice()[1].click();
+    fixture.detectChanges();
+    expect(component.showGraph).toBeFalse();
     expect(fixture.nativeElement.querySelector('app-nd-proof').textContent).toContain('dog : f');
-    expect(component.showEditor || component.showGraph).toBeFalse();
+    expect(shown[shown.length - 1]).toEqual({ kind: 'proof', proofs: [proof] });
+
+    component.next();
+    await settle();
+    expect(component.showGraph).toBeFalse();
+    expect(choice()[1].getAttribute('aria-pressed')).toBe('true');
+
+    component.next();
+    await settle();
+    expect(choice().length).toBe(0);
   });
 
   it('a single entry is shown without buttons', async () => {

@@ -20,7 +20,7 @@
 </app-editor>
 </div>
 
-<app-gswb-settings #gswbPrefs [offerLevDerivation]="true" (levDerivationChange)="showDerivation()"></app-gswb-settings>
+<app-gswb-settings #gswbPrefs></app-gswb-settings>
 <div class="analysis-actions">
   <button (click)="calculateSemantics()">
     @if (!loading) {

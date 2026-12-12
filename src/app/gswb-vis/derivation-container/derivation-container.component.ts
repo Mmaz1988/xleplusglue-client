@@ -30,6 +30,8 @@ export class DerivationContainerComponent implements OnDestroy {
   proofs: GswbProofNode[] | null = null;
 
   entries: DerivationEntry[] = [];
+  /** What is shown of an entry with both a graph and proofs; kept from entry to entry. */
+  view: 'graph' | 'proof' = 'graph';
   index = 0;
 
   private pendingTimer?: ReturnType<typeof setTimeout>;
@@ -42,8 +44,8 @@ export class DerivationContainerComponent implements OnDestroy {
     if (this.pendingFrame !== undefined) cancelAnimationFrame(this.pendingFrame);
   }
 
-  /** Shows the first of `entries`, or the one on display if it is among them (Lev's graph and
-   *  proof of one reading share a label); the others are a click away. Deferred: it is called from
+  /** Shows the first of `entries`, or the one on display if it is still among them; the
+   *  others are a click away. Deferred: it is called from
    *  the sem view's reading changes, which can happen while the page is being checked. */
   show(entries: DerivationEntry[]): void {
     clearTimeout(this.pendingTimer);
@@ -53,6 +55,17 @@ export class DerivationContainerComponent implements OnDestroy {
       this.index = Math.max(0, entries.findIndex(entry => entry.label === label));
       this.render();
     }, 0);
+  }
+
+  get hasChoice(): boolean {
+    const entry = this.entries[this.index];
+    return !!entry?.graph && !!entry.proofs;
+  }
+
+  setView(view: 'graph' | 'proof'): void {
+    if (view === this.view) return;
+    this.view = view;
+    this.render();
   }
 
   next(): void {
@@ -69,14 +82,14 @@ export class DerivationContainerComponent implements OnDestroy {
 
   private render(): void {
     const entry = this.entries[this.index];
-    this.showGraph = !!entry?.graph;
-    this.proofs = entry?.proofs ?? null;
+    this.showGraph = !!entry?.graph && (this.view === 'graph' || !entry.proofs);
+    this.proofs = this.showGraph ? null : entry?.proofs ?? null;
     this.showEditor = !!entry && !entry.graph && !entry.proofs;
     // Creates the view a flag just turned on now, rather than at a check that may come
     // after the content was handed to a view that did not exist yet.
     this.changeDetector.detectChanges();
     if (!entry) return;
-    if (entry.graph) {
+    if (this.showGraph) {
       this.graphVis?.renderGraph(entry.graph.graphElements);
       this.shown.emit({ kind: 'graph', graph: entry.graph.graphElements });
     } else if (entry.proofs) {
