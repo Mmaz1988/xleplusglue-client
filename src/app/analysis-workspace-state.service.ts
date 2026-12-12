@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { skip } from 'rxjs';
-import { SentenceSyntax } from './representation-view/sentence-syntax';
+import { SentenceSyntax } from './representation-view/representations';
 import { SyntaxSourceService } from './syntax-source/syntax-source.service';
 
 export interface LigerWorkspaceState {

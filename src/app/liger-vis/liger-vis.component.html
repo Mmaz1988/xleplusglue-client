@@ -88,23 +88,13 @@
 </div>
 }
 
-@if (hasRepresentations) {
-<div class="view-choice" role="group" aria-label="Show the analysis as">
-  <button type="button" [class.active]="view === 'graph'" [attr.aria-pressed]="view === 'graph'" (click)="view = 'graph'">Graph</button>
-  <button type="button" [class.active]="view === 'representations'" [attr.aria-pressed]="view === 'representations'" (click)="view = 'representations'">Representations</button>
-</div>
-}
 <div class="ligergraphcontainer">
-  @if (view === 'representations') {
-  <app-representation-view [sentences]="sentenceSyntax"></app-representation-view>
-  }
-  <!-- Out of sight, not out of the page: a graph drawn into a box without a size stays empty. -->
-  <div class="graph-layer" [class.behind]="view !== 'graph'">
+  <app-graph-representations [representations]="representations">
     <app-graph-vis #cy1 [graphID]="'liger-graph'"></app-graph-vis>
     <div class="graph-actions">
       <button (click)="showDialog()">Show dialog</button>
     </div>
-  </div>
+  </app-graph-representations>
 </div><br>
 </app-toggle-display>
 

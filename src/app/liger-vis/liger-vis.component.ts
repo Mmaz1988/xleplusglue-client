@@ -9,7 +9,7 @@ import { AnalysisWorkspaceStateService, LigerWorkspaceState } from '../analysis-
 import { LigerWorkspaceService } from '../liger-workspace/liger-workspace.service';
 import { APP_DEFAULTS } from "../app-defaults";
 import { GrammarMemoryService, SHARED_GRAMMAR } from '../utilities/grammar-loader/grammar-memory.service';
-import { SentenceSyntax, sentencesOfSequence } from '../representation-view/sentence-syntax';
+import { NO_REPRESENTATIONS, Representations, SentenceSyntax, sentencesOfSequence } from '../representation-view/representations';
 import { XlePrologStore } from '../representation-view/xle-prolog-store.service';
 import { formatStoreRef, isUdPath, parseStoreRef } from '../liger-workspace/grammar-store-ref';
 
@@ -68,10 +68,13 @@ export class LigerVisComponent implements AfterViewInit {
   selectedSolutionIndex = 0;
   useAllResults = true;
 
-  readonly hasRepresentations = APP_DEFAULTS.representationView;
-  view: 'graph' | 'representations' = 'graph';
-  /** The sentences behind the graph shown, for its representations. */
+  /** The sentences behind the graph shown. */
   sentenceSyntax: SentenceSyntax[] = [];
+  /** Fires when the graph shown has become one of other sentences or of another parse. */
+  readonly syntaxShown = new EventEmitter<SentenceSyntax[]>();
+  /** What the representation view shows: the syntax above and, from the analysis page, the proof
+   *  and semantics of a reading of it. */
+  representations: Representations = NO_REPRESENTATIONS;
 
   @ViewChild('rl1') rulelist1: RuleListComponent;
   @ViewChild('cy1') cy1: GraphVisComponent;
@@ -281,15 +284,15 @@ export class LigerVisComponent implements AfterViewInit {
     this.selectSolution((this.selectedSolutionIndex + 1) % this.solutions.length);
   }
 
-  displaySequenceAnalysis(sequence: SequenceAnalysis, sentences: SentenceAnalysis[]): void {
-    const syntax = sequence?.syntax?.[0];
+  displaySequenceAnalysis(sequence: SequenceAnalysis, sentences: SentenceAnalysis[], synId?: string): void {
+    const syntax = synId ? sequence.syntax.find(item => item.synId === synId) : sequence?.syntax?.[0];
     if (!syntax) {
       return;
     }
     this.structureJson = syntax.structure;
     this.graphElements = syntax.graph?.graphElements ?? [];
     this.cy1.renderGraph(this.graphElements);
-    this.sentenceSyntax = sentencesOfSequence(sequence, syntax.synId, sentences);
+    this.setSyntaxShown(sentencesOfSequence(sequence, syntax.synId, sentences));
     console.info('[Analysis] displaying merged sequence syntax', {
       sequenceId: sequence.id,
       sentenceCount: sequence.sentenceIds.length,
@@ -340,13 +343,29 @@ export class LigerVisComponent implements AfterViewInit {
   }
 
   private showSyntaxOf(solution: LigerSolutionAnnotation | undefined): void {
-    this.sentenceSyntax = solution
+    this.setSyntaxShown(solution
       ? [{
         sentenceId: this.currentSentenceId(), synId: this.synIdOf(solution),
         // The sentence's own structure, as parsed; `structureJson` is the one-sentence sequence.
         structure: solution.sequenceAnalysis?.sentences?.[0]?.syntax?.[0]?.structure ?? solution.structureJson ?? null,
       }]
-      : [];
+      : []);
+  }
+
+  private setSyntaxShown(sentences: SentenceSyntax[]): void {
+    this.sentenceSyntax = sentences;
+    this.representations = { ...NO_REPRESENTATIONS, sentences };
+    this.syntaxShown.emit(sentences);
+  }
+
+  /** Shows the parse a reading came from, if it is one of the current sentence's solutions. Only
+   *  what is displayed changes: the meaning constructors and proofs stay as they are. */
+  showParse({ sentenceId, synId }: SentenceSyntax): void {
+    const index = sentenceId === this.currentSentenceId()
+      ? this.solutions.findIndex(solution => this.synIdOf(solution) === synId) : -1;
+    if (index < 0) return;
+    this.selectedSolutionIndex = index;
+    this.drawSolution(this.solutions[index]);
   }
 
   private renderSelectedSolution(index: number): void {
@@ -355,6 +374,13 @@ export class LigerVisComponent implements AfterViewInit {
       return;
     }
 
+    this.drawSolution(solution);
+    this.changeDetector.emit(this.meaningConstructors);
+    const proofInputs = this.useAllResults ? this.proofInputsFor(this.solutions) : this.proofInputsFor([solution]);
+    this.proofInputChange.emit(proofInputs);
+  }
+
+  private drawSolution(solution: LigerSolutionAnnotation): void {
     const graphElements = solution.graph?.graphElements ?? [];
     this.graphElements = graphElements;
     this.structureJson = solution.structureJson ?? null;
@@ -368,9 +394,6 @@ export class LigerVisComponent implements AfterViewInit {
     }
 
     this.meaningConstructors = solution.meaningConstructors ?? '';
-    this.changeDetector.emit(this.meaningConstructors);
-    const proofInputs = this.useAllResults ? this.proofInputsFor(this.solutions) : this.proofInputsFor([solution]);
-    this.proofInputChange.emit(proofInputs);
   }
 
   displayMessage(message: string, color: string) {
@@ -481,7 +504,7 @@ export class LigerVisComponent implements AfterViewInit {
     this.meaningConstructors = state.meaningConstructors ?? '';
 
     this.cy1.renderGraph(this.graphElements);
-    this.sentenceSyntax = state.sentenceSyntax ?? [];
+    this.setSyntaxShown(state.sentenceSyntax ?? []);
     this.pendingState = null;
   }
 

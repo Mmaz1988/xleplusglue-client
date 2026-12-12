@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { LigerStructure, SentenceAnalysis, SequenceAnalysis } from '../models/models';
+import { GswbProofNode, LigerStructure } from '../models/models';
 import { RepresentationViewComponent } from './representation-view.component';
-import { SentenceSyntax, sentencesOfSequence } from './sentence-syntax';
+import { SentenceSyntax } from './representations';
 import { A_DOG_BARKED } from './syntax/a-dog-barked.fixture';
 import { XlePrologStore } from './xle-prolog-store.service';
 
@@ -12,11 +12,11 @@ const sentence = (n: number, synId = 'S0', structure: LigerStructure | null = nu
 describe('RepresentationViewComponent', () => {
   let fixture: ComponentFixture<RepresentationViewComponent>;
   const all = (selector: string) => Array.from(fixture.nativeElement.querySelectorAll(selector)) as HTMLElement[];
-  const show = (sentences: SentenceSyntax[]) => {
-    fixture.componentRef.setInput('sentences', sentences);
+  const show = (sentences: SentenceSyntax[], proofs: GswbProofNode[] | null = null, semantics: string | null = null) => {
+    fixture.componentRef.setInput('representations', { sentences, proofs, semantics });
     fixture.detectChanges();
   };
-  const panes = () => all('.panes button').map(button => button.textContent);
+  const panes = (available = true) => (all('.panes button') as HTMLButtonElement[]).filter(button => button.disabled !== available).map(button => button.textContent);
   const open = (label: string) => {
     all('.panes button').find(button => button.textContent === label)!.click();
     fixture.detectChanges();
@@ -57,26 +57,31 @@ describe('RepresentationViewComponent', () => {
     expect(all('app-dependencies svg .word').map(word => word.textContent)).toEqual(['Run']);
   });
 
-  it('says what is missing instead of showing nothing', () => {
+  it('says why a sentence has no c- and f-structure', () => {
     spyOn(console, 'error');
-    show([]);
-    expect(all('.note')[0].textContent).toContain('parse a sentence first');
     show([sentence(3)]);
     expect(all('.note')[0].textContent).toContain('parsed again');
     show([sentence(1), sentence(2, 'S1')]);
     expect(all('.note')[0].textContent).toContain('Sentence 2');
     expect(all('app-c-structure svg').length).toBe(1);
   });
-});
 
-describe('sentencesOfSequence', () => {
-  const known = [1, 2].map(n => ({ id: `sentence-${n}`, syntax: [{ synId: 'S0', structure: UD }, { synId: 'S2' }] })) as unknown as SentenceAnalysis[];
-  const sequence = { sentenceIds: ['sentence-1', 'sentence-2'] } as SequenceAnalysis;
+  it('greys out what is not there yet, and comes back to the pane chosen', () => {
+    show([]);
+    expect(panes(false)).toEqual(['C-structure', 'F-structure', 'Composition', 'Semantics']);
+    expect(all('.note').length).toBe(0);
 
-  it('finds each sentence\'s own analysis in the sequence\'s syntax id', () => {
-    const expected = [{ sentenceId: 'sentence-1', synId: 'S0', structure: UD }, { sentenceId: 'sentence-2', synId: 'S2', structure: null }];
-    expect(sentencesOfSequence(sequence, 'S0+S2', known).map(item => ({ ...item, structure: item.structure ?? null }))).toEqual(expected);
-    expect(sentencesOfSequence(sequence, 'sequence-1-S0+S2', known).map(item => item.synId)).toEqual(['S0', 'S2']);
-    expect(sentencesOfSequence(sequence, 'S0', known)).toEqual([]);
+    const proof: GswbProofNode = { rule: null, glue: 'f_t', meaning: 'bark', shortMeaning: 'bark', premises: [] };
+    show([sentence(1)], [proof], '<svg width="20" height="10"><text>bark</text></svg>');
+    expect(panes(false)).toEqual([]);
+    open('Composition');
+    expect(all('app-nd-proof .step').length).toBe(1);
+    open('Semantics');
+    expect(all('app-drs svg').length).toBe(1);
+
+    show([sentence(1)]);
+    expect(all('app-c-structure').length).toBe(1);
+    show([sentence(1)], null, 'some(x, dog(x))');
+    expect(all('app-drs pre')[0].textContent).toBe('some(x, dog(x))');
   });
 });

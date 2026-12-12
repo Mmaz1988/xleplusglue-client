@@ -261,10 +261,18 @@ describe('LigerVisComponent representations', () => {
     expect(store.get('sentence-1', 'S0')).toBeUndefined();
   });
 
-  it('take the graph\'s place without removing it from the page', () => {
-    component.view = 'representations';
-    fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('app-representation-view')).not.toBeNull();
-    expect(fixture.nativeElement.querySelector('.graph-layer.behind app-graph-vis')).not.toBeNull();
+  it('go to the parse of a reading without touching the meaning constructors', () => {
+    answer = { solutions: [solution('S0'), solution('S1')], xleProlog: {} };
+    component.analyzeSentence('A dog barked.', '');
+    const emitted = jasmine.createSpy('emitted');
+    component.changeDetector.subscribe(emitted);
+    component.proofInputChange.subscribe(emitted);
+
+    component.showParse({ sentenceId: 'sentence-1', synId: 'S1', structure: null });
+    expect(component.selectedSolutionIndex).toBe(1);
+    expect(component.representations.sentences[0].synId).toBe('S1');
+    component.showParse({ sentenceId: 'sentence-9', synId: 'S0', structure: null });
+    expect(component.selectedSolutionIndex).toBe(1);
+    expect(emitted).not.toHaveBeenCalled();
   });
 });

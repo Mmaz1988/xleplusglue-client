@@ -74,6 +74,7 @@
     [initialUploadedContent]="mergedStructureContent"
     [initialUploadedFileName]="mergedStructureFileName"
     [initialGraphElements]="mergedGraphElements"
+    [representations]="mergedRepresentations"
     (rulesApplied)="onRulesApplied($event)">
     @if (postProcessingResults.length > 1) {
     <div graph-navigation class="solution-nav">
@@ -133,6 +134,7 @@
       [items]="pcdrsDisplaySolutions"
       [itemLabels]="pcdrsDisplayLabels"
       [itemRankings]="pcdrsDisplayRankings"
+      (currentChange)="onPcdrsShown($event)"
       [readingOrder]="pcdrsReadingOrder"
       [readingSelection]="pcdrsReadingSelection"
       (readingSelectionChange)="onPcdrsReadingSelectionChange($event)"

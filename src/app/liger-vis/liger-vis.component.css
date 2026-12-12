@@ -76,7 +76,6 @@ textarea {
 }
 
 div.ligergraphcontainer{
-  position: relative;
   max-width: 800px;
   width: 800px;
   height: auto;
@@ -87,18 +86,12 @@ div.ligergraphcontainer{
   padding-bottom: 1rem;
 }
 
-.graph-layer { display: flex; flex-direction: column; gap: 0.75rem; }
-.graph-layer.behind { position: absolute; inset: 0 0 auto; visibility: hidden; height: 0; overflow: hidden; }
-
-.view-choice { display: flex; justify-content: flex-end; margin-bottom: 6px; }
-.view-choice button { border: 1px solid var(--box-border-color, #00a9e0); background: #fff; color: #243247; padding: 2px 12px; cursor: pointer; }
-.view-choice button + button { border-left: 0; }
-.view-choice button.active { background: var(--box-border-color, #00a9e0); color: #fff; }
-
 div.ligergraphcontainer app-graph-vis {
   display: block;
   width: 100%;
 }
+
+div.ligergraphcontainer .graph-actions { margin-top: 0.75rem; }
 
 .graph-actions {
   display: flex;

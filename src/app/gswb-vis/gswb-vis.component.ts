@@ -202,7 +202,9 @@ export class GswbVisComponent implements OnInit, AfterViewInit {
 
   /** The last deduction's derivations, one per set of meaning constructors. */
   derivations: GswbDerivation[] = [];
-  private currentReading: GswbSolution | null = null;
+  currentReading: GswbSolution | null = null;
+  /** The reading on display or the derivations have changed. */
+  readonly readingShown = new EventEmitter<void>();
 
   onCurrentReadingChange(reading: GswbSolution | null): void {
     this.currentReading = reading;
@@ -215,6 +217,7 @@ export class GswbVisComponent implements OnInit, AfterViewInit {
   /** The derivation window follows the reading on display (derivationEntries). */
   private showDerivation(): void {
     this.derivationContainer?.show(derivationEntries(this.derivations, this.currentReading));
+    this.readingShown.emit();
   }
 
   requestPostProcessing(mode: 'inline' | 'standalone'): void {

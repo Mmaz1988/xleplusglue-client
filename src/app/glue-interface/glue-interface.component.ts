@@ -10,11 +10,12 @@ import { AnalysisWorkspaceStateService } from '../analysis-workspace-state.servi
 import { SyntaxSourceService } from '../syntax-source/syntax-source.service';
 import { GraphInspectorComponent } from '../graph-inspector/graph-inspector.component';
 import { APP_DEFAULTS } from '../app-defaults';
-import { AnaphoraRankingTable, anaphoraRankerSelection, anaphoraRankingCaption, anaphoraRankingTable, needsAnaphoraRanking, validateAnalysisDocument } from '../analysis-model';
+import { AnaphoraRankingTable, anaphoraRankerSelection, anaphoraRankingCaption, anaphoraRankingTable, needsAnaphoraRanking, readingDisplay, validateAnalysisDocument } from '../analysis-model';
 import { AnaphoraRankingService } from '../reasoning/anaphora-ranking.service';
 import { DocumentBuilderService } from '../document-builder/document-builder.service';
 import { discourseUpdateOf } from '../document-builder/pcdrs-readings';
 import { DEFAULT_READING_SELECTION, ReadingOrderContext, ReadingSelection, normalizedReadingSelection, selectionUsesRanking } from '../reading-order';
+import { firstReadingOf, NO_REPRESENTATIONS, proofsOf, Representations, sameSyntax, sentencesOfReading, updated } from '../representation-view/representations';
 import { NO_PRAGMATIC_SELECTION } from '../pragmatic-discriminants';
 
 interface PostProcessingResult {
@@ -87,6 +88,9 @@ export class GlueInterfaceComponent implements AfterViewInit, OnDestroy {
     anaphora_rankers: [...APP_DEFAULTS.anaphoraRanking.rankers],
     anaphora_averager: APP_DEFAULTS.anaphoraRanking.averager,
   };
+  /** The merged graph's representations; null while there is no merged graph. */
+  mergedRepresentations: Representations | null = null;
+  private currentPcdrs: GswbSolution | null = null;
   private lastSequenceLength = 0;
   private sentenceAnalyses: SentenceAnalysis[] = [];
   private sequenceAnalyses: SequenceAnalysis[] = [];
@@ -193,6 +197,8 @@ export class GlueInterfaceComponent implements AfterViewInit, OnDestroy {
           analyses: analyses.map(analysis => ({ id: analysis.id, text: analysis.text })),
         });
       });
+      this.liger.syntaxShown.subscribe(() => this.refreshRepresentations(false));
+      this.glue.readingShown.subscribe(() => this.refreshRepresentations(true));
       this.liger.discourseReset.subscribe(() => {
         // A fresh "Parse and rewrite" IS starting a new discourse by design -- no
         // separate action should be required. Reset the document/gswb-vis side only;
@@ -207,6 +213,79 @@ export class GlueInterfaceComponent implements AfterViewInit, OnDestroy {
     }
 
     setTimeout(() => this.restoreWorkspaceState(), 0);
+  }
+
+  private representationsTimer?: ReturnType<typeof setTimeout>;
+  private readingLeads = false;
+
+  /** Brings the parse graph's representations up to date. The reading on display leads: when it
+   *  changes, the graph shows the parse it came from. When the user goes to another parse
+   *  instead, its first reading is shown. Deferred, since readings can change while the page is
+   *  being checked, and one calculation changes several things. */
+  private refreshRepresentations(readingLeads: boolean): void {
+    this.readingLeads ||= readingLeads;
+    clearTimeout(this.representationsTimer);
+    this.representationsTimer = setTimeout(() => {
+      const reading = this.glue.currentReading;
+      const origin = sentencesOfReading(reading, this.knownSentences);
+      if (this.readingLeads && origin.length && !sameSyntax(origin, this.liger.sentenceSyntax)) {
+        if (origin.length === 1) this.liger.showParse(origin[0]);
+        else this.liger.displaySequenceAnalysis(reading!.sequenceAnalysis!, this.knownSentences, reading!.semanticAnalysis!.syntacticOrigin);
+        // Showing it asked for another round, with the same reading.
+        clearTimeout(this.representationsTimer);
+      }
+      this.readingLeads = false;
+      const sentences = this.liger.sentenceSyntax;
+      const shown = reading && !reading.semanticAnalysis ? null // GSWB's note that there is no reading
+        : sameSyntax(origin, sentences) ? reading?.semanticAnalysis ?? null
+        : firstReadingOf(sentences, this.analysisDocument);
+      this.liger.representations = updated(this.liger.representations, {
+        sentences,
+        proofs: proofsOf(this.glue.derivations, sentences, shown),
+        semantics: (shown && readingDisplay(shown).trim()) || null,
+      });
+    }, 0);
+  }
+
+  private mergedTimer?: ReturnType<typeof setTimeout>;
+
+  onPcdrsShown(reading: GswbSolution | null): void {
+    this.currentPcdrs = reading;
+    this.refreshMergedRepresentations(true);
+  }
+
+  /** The merged graph's representations: its sentences, the reading it was merged with and, once
+   *  generated, the PCDRS on display (or the graph's first). A PCDRS of another graph or rule
+   *  branch takes the graph along. */
+  private refreshMergedRepresentations(pcdrsLeads = false): void {
+    clearTimeout(this.mergedTimer);
+    this.mergedTimer = setTimeout(() => {
+      const current = this.currentPcdrs && this.pcdrsSolutions.includes(this.currentPcdrs) ? this.currentPcdrs : null;
+      const [, graph, branch] = /-graph-(\d+)-rule-(\d+)-/.exec(current?.id ?? '') ?? [];
+      if (pcdrsLeads && graph && this.postProcessingResults[Number(graph) - 1]) {
+        if (Number(graph) - 1 !== this.selectedPostProcessingIndex) {
+          this.selectPostProcessingResult(Number(graph) - 1, false);
+          clearTimeout(this.mergedTimer);
+        }
+        if (this.inlineGraphInspector && (this.inlineGraphInspector.activeRuleAnnotationIndex ?? Number(branch) - 1) !== Number(branch) - 1) {
+          this.inlineGraphInspector.selectRuleAnnotation(Number(branch) - 1);
+        }
+      }
+      const result = this.postProcessingResults[this.selectedPostProcessingIndex];
+      if (!result) {
+        this.mergedRepresentations = null;
+        return;
+      }
+      const reading = result.semanticSolution;
+      const own = (pcdrs: GswbSolution) => pcdrs.id.startsWith(`${reading.id}-graph-${this.selectedPostProcessingIndex + 1}-rule-`);
+      const pcdrs = current && own(current) ? current : this.pcdrsSolutions.find(own);
+      const sentences = sentencesOfReading(reading, this.knownSentences);
+      this.mergedRepresentations = updated(this.mergedRepresentations ?? NO_REPRESENTATIONS, {
+        sentences,
+        proofs: proofsOf(this.glue.derivations, sentences, reading.semanticAnalysis ?? null),
+        semantics: (pcdrs?.solution ?? pcdrs?.semantic)?.trim() || (reading.semanticAnalysis && readingDisplay(reading.semanticAnalysis).trim()) || null,
+      });
+    }, 0);
   }
 
   private newAnalysisSessionKey(): string {
@@ -386,6 +465,8 @@ export class GlueInterfaceComponent implements AfterViewInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.parserSwitch?.unsubscribe();
+    clearTimeout(this.representationsTimer);
+    clearTimeout(this.mergedTimer);
     this.saveWorkspaceState();
   }
 
@@ -495,6 +576,7 @@ export class GlueInterfaceComponent implements AfterViewInit, OnDestroy {
     }
 
     this.selectedPostProcessingIndex = index;
+    this.refreshMergedRepresentations();
     const annotatedContent = result.annotatedStructureContent;
     const annotatedGraph = result.annotatedGraphElements;
     const displayContent = result.rulesApplied && annotatedContent
@@ -807,6 +889,7 @@ export class GlueInterfaceComponent implements AfterViewInit, OnDestroy {
     // In generation order: the sem view orders them (its options), and collapsing is its own
     // view of these items too (Collapse, then a toggle).
     this.pcdrsDisplaySolutions = this.pcdrsSolutions;
+    this.refreshMergedRepresentations();
     this.pcdrsDisplayLabels = this.pcdrsSolutions.map(solution => update ? anaphoraRankingCaption(update, solution.id) : '');
     this.pcdrsDisplayRankings = this.pcdrsSolutions.map(solution => update ? anaphoraRankingTable(update, solution.id) : null);
     this.pcdrsReadingOrder = update ? {
