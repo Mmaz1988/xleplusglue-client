@@ -3,6 +3,7 @@ import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { of } from 'rxjs';
 
 import { LigerVisComponent } from './liger-vis.component';
+import { XlePrologStore } from '../representation-view/xle-prolog-store.service';
 import { DataService } from '../data.service';
 import { AnalysisWorkspaceStateService } from '../analysis-workspace-state.service';
 import { LigerWorkspaceService } from '../liger-workspace/liger-workspace.service';
@@ -212,5 +213,58 @@ describe('LigerVisComponent', () => {
       expect(changeDetectorEmissions).toEqual(['']);
       expect(component.cy1.renderGraph).toHaveBeenCalledWith([]);
     });
+  });
+});
+
+describe('LigerVisComponent representations', () => {
+  const solution = (synId: string) => ({ solutionKey: `sequence-1-${synId}`, graph: { graphElements: [{}] }, appliedRules: [], meaningConstructors: 'm',
+    structureJson: { id: 'assembled' }, sequenceAnalysis: { sentences: [{ syntax: [{ synId, structure: { id: synId } }] }] } });
+  let component: LigerVisComponent;
+  let fixture: ComponentFixture<LigerVisComponent>;
+  let answer: any;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      declarations: [LigerVisComponent],
+      providers: [
+        { provide: DataService, useValue: { ligerSequence: () => of(answer) } },
+        { provide: AnalysisWorkspaceStateService, useValue: { getState: () => ({ liger: null }) } },
+        { provide: LigerWorkspaceService, useValue: { semantics: '' } },
+      ],
+      schemas: [NO_ERRORS_SCHEMA]
+    });
+    fixture = TestBed.createComponent(LigerVisComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+    component.cy1 = { renderGraph: () => {} } as any;
+    component.rulelist1 = { clearList: () => {}, addElement: () => {} } as any;
+  });
+
+  it('follow the analysis shown, with XLE\'s output kept beside the solutions', () => {
+    const store = TestBed.inject(XlePrologStore);
+    answer = { solutions: [solution('S0'), solution('S1')], xleProlog: { S0: 'first', S1: 'second' } };
+    component.analyzeSentence('A dog barked.', '');
+    expect(component.sentenceSyntax).toEqual([{ sentenceId: 'sentence-1', synId: 'S0', structure: { id: 'S0' } as any }]);
+    component.nextSolution();
+    expect(component.sentenceSyntax[0].synId).toBe('S1');
+    expect(store.get('sentence-1', 'S1')).toBe('second');
+
+    component.semanticSolutionReady = true;
+    answer = { solutions: [solution('S0')], xleProlog: { S0: 'next' } };
+    component.addSentence('It barked.', '');
+    expect(component.sentenceSyntax[0].sentenceId).toBe('sentence-2');
+    expect([store.get('sentence-1', 'S0'), store.get('sentence-2', 'S0')]).toEqual(['first', 'next']);
+    expect(JSON.stringify(component.captureState())).not.toContain('next');
+
+    component.resetForNewDiscourse();
+    expect(component.sentenceSyntax).toEqual([]);
+    expect(store.get('sentence-1', 'S0')).toBeUndefined();
+  });
+
+  it('take the graph\'s place without removing it from the page', () => {
+    component.view = 'representations';
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('app-representation-view')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.graph-layer.behind app-graph-vis')).not.toBeNull();
   });
 });

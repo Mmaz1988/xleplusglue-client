@@ -170,7 +170,7 @@ export class GlueInterfaceComponent implements AfterViewInit, OnDestroy {
       this.glue.sequenceAnalysisChange.subscribe((analyses: SequenceAnalysis[]) => {
         const snapshots = analyses.map(analysis => this.snapshotSequenceAnalysis(analysis));
         this.sequenceAnalyses = snapshots;
-        snapshots[0] && this.liger.displaySequenceAnalysis(snapshots[0]);
+        snapshots[0] && this.liger.displaySequenceAnalysis(snapshots[0], this.knownSentences);
         this.documentBuilder.upsertSequenceAnalyses(this.analysisDocument, snapshots);
         this.persistAnalysisDocument();
         console.info('[Analysis] canonical sequence analyses updated', {

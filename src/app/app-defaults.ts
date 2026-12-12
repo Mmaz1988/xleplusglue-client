@@ -35,6 +35,8 @@ export function inferenceOutputStyleProblem(prefs: GswbPreferences | null | unde
 }
 
 export const APP_DEFAULTS = {
+  /** The switch from a graph to its representations (src/app/representation-view, experimental). */
+  representationView: true,
   grammar: {
     // A store reference (grammar-store-ref.ts): grammars are loaded from the grammar store,
     // and a grammar's LiGER config opens with it from the same store copy.

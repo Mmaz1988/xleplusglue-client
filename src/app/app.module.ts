@@ -61,6 +61,7 @@ import { AnaphoraRankerSettingsComponent } from './reasoning/anaphora-ranker-set
 import { UsedReadingsSettingsComponent } from './reasoning/used-readings-settings/used-readings-settings.component';
 import { SemvisDialogComponent } from './utilities/semvis-dialog/semvis-dialog.component';
 
+import { RepresentationViewComponent } from './representation-view/representation-view.component';
 import { NdProofComponent } from './representation-view/nd-proof/nd-proof.component';
 
 @NgModule({
@@ -125,7 +126,8 @@ import { NdProofComponent } from './representation-view/nd-proof/nd-proof.compon
     OverlayModule,
     ScrollingModule,
     DragDropModule,
-    NdProofComponent],
+    NdProofComponent,
+    RepresentationViewComponent],
   providers: [provideHttpClient(withInterceptorsFromDi())],
   bootstrap: [AppComponent],
 })

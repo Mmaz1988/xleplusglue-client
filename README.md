@@ -29,3 +29,8 @@ Download code from github, navigate to the directory, run "npm install" to insta
 To run npm install you need to have node.js installed on your machine.  You can download it from https://nodejs.org/en/download/.
 
 
+
+## Credits
+
+The c- and f-structure views (`src/app/representation-view/syntax`) follow those of
+[ling-rest](https://github.com/FabianVollmer/ling-rest) by Fabian Vollmer, with his permission.

@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { skip } from 'rxjs';
+import { SentenceSyntax } from './representation-view/sentence-syntax';
 import { SyntaxSourceService } from './syntax-source/syntax-source.service';
 
 export interface LigerWorkspaceState {
@@ -13,6 +14,8 @@ export interface LigerWorkspaceState {
   solutions: any[];
   selectedSolutionIndex: number;
   meaningConstructors: string;
+  /** The sentences behind the graph shown. */
+  sentenceSyntax?: SentenceSyntax[];
 }
 
 export interface GswbWorkspaceState {

@@ -4,11 +4,13 @@ import {GraphVisComponent} from "./liger-graph-vis/graph-vis.component";
 import {GrammarLoaderComponent} from "../utilities/grammar-loader/grammar-loader.component";
 import { proofInputsFrom } from '../document-builder/proof-inputs';
 import { DataService } from '../data.service';
-import { GswbProofInput, LigerSolutionAnnotation, LigerStructure, SequenceAnalysis, analysisLimitNote } from '../models/models';
+import { GswbProofInput, LigerSolutionAnnotation, LigerStructure, SentenceAnalysis, SequenceAnalysis, analysisLimitNote } from '../models/models';
 import { AnalysisWorkspaceStateService, LigerWorkspaceState } from '../analysis-workspace-state.service';
 import { LigerWorkspaceService } from '../liger-workspace/liger-workspace.service';
 import { APP_DEFAULTS } from "../app-defaults";
 import { GrammarMemoryService, SHARED_GRAMMAR } from '../utilities/grammar-loader/grammar-memory.service';
+import { SentenceSyntax, sentencesOfSequence } from '../representation-view/sentence-syntax';
+import { XlePrologStore } from '../representation-view/xle-prolog-store.service';
 import { formatStoreRef, isUdPath, parseStoreRef } from '../liger-workspace/grammar-store-ref';
 
 /** A store grammar without its revision; any other path as it is. */
@@ -28,7 +30,8 @@ export class LigerVisComponent implements AfterViewInit {
   @Input() semanticSolutionReady = false;
 
   constructor(private dataService: DataService, private workspaceState: AnalysisWorkspaceStateService,
-              private ligerWorkspace: LigerWorkspaceService, private grammarMemory: GrammarMemoryService) {
+              private ligerWorkspace: LigerWorkspaceService, private grammarMemory: GrammarMemoryService,
+              private xleProlog: XlePrologStore) {
     this.sharedGrammar = this.grammarMemory.get(SHARED_GRAMMAR) ?? APP_DEFAULTS.grammar.ligerPath;
     const saved = this.workspaceState.getState().liger?.grammarLoadedPath;
     if (saved && isUdPath(saved)) {
@@ -64,6 +67,11 @@ export class LigerVisComponent implements AfterViewInit {
   solutions: LigerSolutionAnnotation[] = [];
   selectedSolutionIndex = 0;
   useAllResults = true;
+
+  readonly hasRepresentations = APP_DEFAULTS.representationView;
+  view: 'graph' | 'representations' = 'graph';
+  /** The sentences behind the graph shown, for its representations. */
+  sentenceSyntax: SentenceSyntax[] = [];
 
   @ViewChild('rl1') rulelist1: RuleListComponent;
   @ViewChild('cy1') cy1: GraphVisComponent;
@@ -104,6 +112,8 @@ export class LigerVisComponent implements AfterViewInit {
           // DOCUMENT_BUILDER_UNIFICATION_PLAN.md's captured
           // analysis-document-sequence-not-reset-properly.json repro).
           this.discourseReset.emit();
+          this.xleProlog.clear();
+          this.xleProlog.put('sentence-1', data.xleProlog);
           this.renderSelectedSolution(0);
           this.displayMessage(`Parsing successful... ${this.solutions.length} solution(s) found`
             + analysisLimitNote(data), "green");
@@ -113,6 +123,7 @@ export class LigerVisComponent implements AfterViewInit {
           this.meaningConstructors = '';
           this.structureJson = null;
           this.graphElements = [];
+          this.showSyntaxOf(undefined);
           this.displayMessage("Parsing failed...", "red")
         }
 
@@ -165,6 +176,7 @@ export class LigerVisComponent implements AfterViewInit {
         // reads the sequence length off that emission to capture the previous context.
         this.sequenceSentences = sentences;
         this.sequenceSentenceIds = sentenceIds;
+        this.xleProlog.put(sentenceId, data.xleProlog);
         this.renderSelectedSolution(0);
         this.displayMessage(`Sentence parsed... ${this.solutions.length} solution(s) found`
           + analysisLimitNote(data), "green");
@@ -203,6 +215,7 @@ export class LigerVisComponent implements AfterViewInit {
         this.selectedSolutionIndex = 0;
 
         if (this.solutions.length > 0) {
+          this.xleProlog.put(this.currentSentenceId(), data.xleProlog);
           this.renderSelectedSolution(0);
           this.displayMessage(`Parsing successful... ${this.solutions.length} solution(s) found`, "green");
         } else {
@@ -211,6 +224,7 @@ export class LigerVisComponent implements AfterViewInit {
         this.meaningConstructors = '';
         this.structureJson = null;
         this.graphElements = [];
+        this.showSyntaxOf(undefined);
         this.displayMessage("Parsing failed...", "red");
         }
 
@@ -267,7 +281,7 @@ export class LigerVisComponent implements AfterViewInit {
     this.selectSolution((this.selectedSolutionIndex + 1) % this.solutions.length);
   }
 
-  displaySequenceAnalysis(sequence: SequenceAnalysis): void {
+  displaySequenceAnalysis(sequence: SequenceAnalysis, sentences: SentenceAnalysis[]): void {
     const syntax = sequence?.syntax?.[0];
     if (!syntax) {
       return;
@@ -275,6 +289,7 @@ export class LigerVisComponent implements AfterViewInit {
     this.structureJson = syntax.structure;
     this.graphElements = syntax.graph?.graphElements ?? [];
     this.cy1.renderGraph(this.graphElements);
+    this.sentenceSyntax = sentencesOfSequence(sequence, syntax.synId, sentences);
     console.info('[Analysis] displaying merged sequence syntax', {
       sequenceId: sequence.id,
       sentenceCount: sequence.sentenceIds.length,
@@ -310,9 +325,28 @@ export class LigerVisComponent implements AfterViewInit {
     return proofInputsFrom(
       solutions.map(solution => ({
         ...solution,
-        solutionKey: solution.sequenceAnalysis?.sentences?.[0]?.syntax?.[0]?.synId ?? solution.solutionKey,
+        solutionKey: this.synIdOf(solution),
       })),
       { sentenceId: this.sequenceSentenceIds[this.sequenceSentenceIds.length - 1] });
+  }
+
+  private synIdOf(solution: LigerSolutionAnnotation): string {
+    return solution.sequenceAnalysis?.sentences?.[0]?.syntax?.[0]?.synId ?? solution.solutionKey;
+  }
+
+  /** The sentence parsed last, which the solutions are of. */
+  private currentSentenceId(): string {
+    return this.sequenceSentenceIds[this.sequenceSentenceIds.length - 1] ?? 'sentence-1';
+  }
+
+  private showSyntaxOf(solution: LigerSolutionAnnotation | undefined): void {
+    this.sentenceSyntax = solution
+      ? [{
+        sentenceId: this.currentSentenceId(), synId: this.synIdOf(solution),
+        // The sentence's own structure, as parsed; `structureJson` is the one-sentence sequence.
+        structure: solution.sequenceAnalysis?.sentences?.[0]?.syntax?.[0]?.structure ?? solution.structureJson ?? null,
+      }]
+      : [];
   }
 
   private renderSelectedSolution(index: number): void {
@@ -326,6 +360,7 @@ export class LigerVisComponent implements AfterViewInit {
     this.structureJson = solution.structureJson ?? null;
 
     this.cy1.renderGraph(graphElements);
+    this.showSyntaxOf(solution);
 
     this.rulelist1.clearList();
     for (let i = 0; i < (solution.appliedRules?.length ?? 0); i++) {
@@ -373,6 +408,8 @@ export class LigerVisComponent implements AfterViewInit {
     this.meaningConstructors = '';
     // The graph is drawn, not bound: clearing graphElements leaves the old drawing.
     this.cy1?.renderGraph([]);
+    this.xleProlog.clear();
+    this.showSyntaxOf(undefined);
     if (this.textarea) {
       this.textarea.nativeElement.value = this.defaultValue;
     }
@@ -409,6 +446,7 @@ export class LigerVisComponent implements AfterViewInit {
         : [],
       selectedSolutionIndex: this.selectedSolutionIndex,
       meaningConstructors: this.meaningConstructors ?? '',
+      sentenceSyntax: this.sentenceSyntax,
     };
   }
 
@@ -443,6 +481,7 @@ export class LigerVisComponent implements AfterViewInit {
     this.meaningConstructors = state.meaningConstructors ?? '';
 
     this.cy1.renderGraph(this.graphElements);
+    this.sentenceSyntax = state.sentenceSyntax ?? [];
     this.pendingState = null;
   }
 

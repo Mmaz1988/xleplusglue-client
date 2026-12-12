@@ -1,0 +1,54 @@
+<app-zoom-pane>
+  <select pane-actions aria-label="Features shown" title="Features shown" (change)="choose($any($event.target).value)">
+    @for (option of options; track option.value) {
+    <option [value]="option.value" [selected]="option.value === features">{{ option.label }}</option>
+    }
+  </select>
+  <div class="side-by-side">
+    @for (structure of structures; track $index; let sentence = $index) {
+    @if (structure) {
+    <ng-container [ngTemplateOutlet]="avm" [ngTemplateOutletContext]="{ $implicit: structure, sentence }"></ng-container>
+    }
+    }
+  </div>
+</app-zoom-pane>
+
+<ng-template #avm let-structure let-sentence="sentence">
+  <div class="structure">
+    <span class="index">{{ structure.id }}</span>
+    <div class="matrix" [class.lit]="lit === sentence + ':' + structure.id">
+      @for (attribute of structure.attributes; track $index) {
+      <div class="attribute">
+        <span class="name">{{ attribute.name }}</span>
+        <ng-container [ngTemplateOutlet]="value" [ngTemplateOutletContext]="{ $implicit: attribute.value, sentence }"></ng-container>
+      </div>
+      }
+      @if (structure.elements.length) {
+      <div class="set">
+        @for (element of structure.elements; track $index) {
+        <ng-container [ngTemplateOutlet]="value" [ngTemplateOutletContext]="{ $implicit: element, sentence }"></ng-container>
+        }
+      </div>
+      }
+    </div>
+  </div>
+</ng-template>
+
+<ng-template #value let-value let-sentence="sentence">
+  @switch (value.kind) {
+  @case ('structure') {
+  <ng-container [ngTemplateOutlet]="avm" [ngTemplateOutletContext]="{ $implicit: value.structure, sentence }"></ng-container>
+  }
+  @case ('atom') {
+  <span class="atom">{{ value.text }}</span>
+  }
+  @case ('reference') {
+  <ng-container [ngTemplateOutlet]="reference" [ngTemplateOutletContext]="{ $implicit: value, sentence }"></ng-container>
+  }
+  @case ('pred') {
+  <span class="pred">'{{ value.name }}@if (value.args.length) {&lt;@for (argument of value.args; track $index) {@if ($index > 0) {, }<ng-container [ngTemplateOutlet]="reference" [ngTemplateOutletContext]="{ $implicit: argument, sentence }"></ng-container>}&gt;}@for (argument of value.nonArgs; track $index) {@if ($index > 0) {, }<ng-container [ngTemplateOutlet]="reference" [ngTemplateOutletContext]="{ $implicit: argument, sentence }"></ng-container>}'</span>
+  }
+  }
+</ng-template>
+
+<ng-template #reference let-to let-sentence="sentence"><span class="reference" (mouseenter)="lit = sentence + ':' + to.id" (mouseleave)="lit = ''">[@if (to.id) {<span class="to">{{ to.id }}</span>}@if (to.id && to.pred) {:}{{ to.pred }}]</span></ng-template>

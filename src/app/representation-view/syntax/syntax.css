@@ -1,0 +1,18 @@
+:host { display: block; }
+
+.side-by-side { display: flex; align-items: flex-start; }
+
+svg { display: block; overflow: visible; }
+svg line, svg path, svg polygon { stroke: #6b7a90; stroke-width: 1; fill: none; }
+svg text { fill: #243247; white-space: pre; }
+svg text.word { fill: #0077a3; }
+
+.folds { cursor: pointer; outline: none; }
+.folds:hover, .folds:focus-visible { text-decoration: underline; }
+
+.arc .arrow { fill: #6b7a90; stroke: none; }
+.arc text { font-size: 12px; }
+.arc:hover path { stroke: #00a9e0; stroke-width: 2; }
+.arc:hover .arrow { fill: #00a9e0; stroke: none; }
+.arc:hover text { fill: #0077a3; font-weight: bold; }
+svg text.pos { fill: #6b7a90; font-size: 11px; }

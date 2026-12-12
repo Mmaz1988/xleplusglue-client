@@ -800,6 +800,8 @@ export interface LigerSolutionAnnotationResponse {
   success?: boolean;
   failedSentenceIndex?: number;
   failureMessage?: string;
+  /** XLE's own Prolog output by syntax id, for sentences XLE parsed in this call. */
+  xleProlog?: Record<string, string>;
   /** The sentences whose XLE parse was cut at the analysis limit; empty when none was. */
   analysisLimits?: LigerAnalysisLimit[];
 }
@@ -853,9 +855,9 @@ export interface LigerWebGraph {
 }
 
 export interface LigerStructureConstraint {
-  fsNode: string;
+  sourceNode: string;
   relationLabel: string;
-  fsValue: string;
+  targetNode: string;
   proj?: string;
   root?: boolean;
 }

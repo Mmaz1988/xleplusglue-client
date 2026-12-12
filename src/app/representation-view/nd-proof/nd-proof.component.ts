@@ -1,5 +1,6 @@
 import { AfterViewInit, ChangeDetectorRef, Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, ViewChild } from '@angular/core';
 import { GswbProofNode } from '../../models/models';
+import { textWidth } from '../text-width';
 import { ZoomPaneComponent } from '../zoom-pane/zoom-pane.component';
 import { layoutProof, ND_STYLES, NdLayout, NdLine, NdStyle } from './nd-layout';
 
@@ -24,7 +25,6 @@ export class NdProofComponent implements OnChanges, AfterViewInit {
   readonly styles = ND_STYLES;
   layouts: NdLayout[] = [];
   private folded: Set<string>[] = [];
-  private static context: CanvasRenderingContext2D | null = null;
 
   constructor(private changeDetector: ChangeDetectorRef) {}
 
@@ -67,7 +67,7 @@ export class NdProofComponent implements OnChanges, AfterViewInit {
   }
 
   private layout(): void {
-    this.layouts = this.proofs.map((proof, i) => layoutProof(proof, this.ndStyle, this.folded[i], text => NdProofComponent.width(text)));
+    this.layouts = this.proofs.map((proof, i) => layoutProof(proof, this.ndStyle, this.folded[i], text => textWidth(text, FONT)));
   }
 
   /** Where a step's conclusion is in the content: below the proofs before it. */
@@ -75,12 +75,5 @@ export class NdProofComponent implements OnChanges, AfterViewInit {
     const text = this.layouts[proof].texts.find(item => item.path === path)!;
     const above = this.layouts.slice(0, proof).reduce((sum, layout) => sum + layout.height, 0);
     return { x: text.x + text.width / 2, y: above + text.y };
-  }
-
-  private static width(text: string): number {
-    this.context ??= document.createElement('canvas').getContext('2d');
-    if (!this.context) return text.length * 8;
-    this.context.font = FONT;
-    return this.context.measureText(text).width;
   }
 }
