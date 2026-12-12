@@ -1090,6 +1090,10 @@ export interface GswbDerivation {
   solutionKey?: string | null;
   /** The readings the set yielded; empty when it has none. */
   solutionIds: string[];
+  /** Each reading's natural-deduction proof, by solution id. */
+  proofTrees?: { [solutionId: string]: GswbProofNode };
+  /** A set without a reading: the largest derivations that could not be combined any further. */
+  partialProofTrees?: GswbProofNode[];
   /** Lev: the set's graph analysis. */
   graph?: { graphElements: any } | null;
   /** Hepple: each reading's natural-deduction proof, by solution id. */
@@ -1098,11 +1102,27 @@ export interface GswbDerivation {
   explanation?: string | null;
 }
 
+/** A step of a natural-deduction proof: what it concludes, by which rule, from which premises. */
+export interface GswbProofNode {
+  /** 'E': the first premise applied to the second; 'I': a hypothesis discharged; null: a leaf. */
+  rule: 'E' | 'I' | null;
+  /** A leaf: its number, if it is a hypothesis; an 'I' step: the one it discharges. */
+  hypothesis?: number | null;
+  glue: string;
+  meaning: string;
+  /** The meaning without its lambdas, cut off where it is long. */
+  shortMeaning: string;
+  /** A leaf: the SYN-ID of its meaning constructor, if it has one. */
+  sourceIndex?: number | null;
+  premises: GswbProofNode[];
+}
+
 export interface GswbOutput {
   solutions: GswbSolution[];
   synSemMapping?: SynSemMapping;
   log: string;
-  /** One per set of meaning constructors; only from /deduce with explainFail. */
+  /** One per set of meaning constructors, from /deduce: the readings' proofs always, the rest
+   *  (graph, text, partial proofs) with explainFail. */
   derivations?: GswbDerivation[] | null;
   discriminants: GswbDiscriminant[];
   /** Only in sessions parsed before docs/plans/DERIVE_ONCE_REBASE_PLAN.md (xleplusglue): the

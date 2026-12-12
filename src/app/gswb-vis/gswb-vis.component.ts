@@ -181,8 +181,8 @@ export class GswbVisComponent implements OnInit, AfterViewInit {
           this.log.updateContent(data.log)
         }
 
-        // GSWB sends them only when asked for (explainFail).
-        this.derivations = data.derivations ?? [];
+        // GSWB always sends the readings' proofs; they are shown only with Explanation on.
+        this.derivations = gswbRequest.gswbPreferences.explainFail ? data.derivations ?? [] : [];
         this.showDerivation();
         this.displayMessage("GSWB deduction completed.", "green");
       },
