@@ -73,9 +73,9 @@
   <app-editor #log1 [mode]="'glue'">  </app-editor>
 </div>
 
-<app-derivation-container #derivation [ndStyle]="ndStyle" (shown)="dialog.setContent($event)">
+<app-derivation-container #derivation [(ndStyle)]="ndStyle" (shown)="dialog.setContent($event)">
 
 </app-derivation-container>
-<app-dialog #dialog [ndStyle]="ndStyle"></app-dialog>
+<app-dialog #dialog [(ndStyle)]="ndStyle"></app-dialog>
 
 </div>

@@ -20,6 +20,7 @@ export class DerivationContainerComponent implements OnDestroy {
 
   /** How much of the meanings the proofs show. */
   @Input() ndStyle: NdStyle = 'full';
+  @Output() ndStyleChange = new EventEmitter<NdStyle>();
   /** What is shown, for the dialog: the text, the graph, or the proofs. */
   @Output() shown = new EventEmitter<string | { kind: 'graph', graph: any } | { kind: 'proof', proofs: GswbProofNode[] }>();
 

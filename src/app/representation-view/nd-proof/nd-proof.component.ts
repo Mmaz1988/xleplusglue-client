@@ -1,7 +1,7 @@
-import { AfterViewInit, ChangeDetectorRef, Component, Input, OnChanges, SimpleChanges, ViewChild } from '@angular/core';
+import { AfterViewInit, ChangeDetectorRef, Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, ViewChild } from '@angular/core';
 import { GswbProofNode } from '../../models/models';
 import { ZoomPaneComponent } from '../zoom-pane/zoom-pane.component';
-import { layoutProof, NdLayout, NdLine, NdStyle } from './nd-layout';
+import { layoutProof, ND_STYLES, NdLayout, NdLine, NdStyle } from './nd-layout';
 
 const FONT = '13px Menlo, Consolas, "DejaVu Sans Mono", monospace';
 
@@ -16,10 +16,12 @@ export class NdProofComponent implements OnChanges, AfterViewInit {
   /** One proof, or the partial proofs of a set without a reading, drawn below each other. */
   @Input() proofs: GswbProofNode[] = [];
   @Input() ndStyle: NdStyle = 'full';
+  @Output() ndStyleChange = new EventEmitter<NdStyle>();
 
   @ViewChild(ZoomPaneComponent) pane?: ZoomPaneComponent;
 
   readonly font = FONT;
+  readonly styles = ND_STYLES;
   layouts: NdLayout[] = [];
   private folded: Set<string>[] = [];
   private static context: CanvasRenderingContext2D | null = null;
@@ -49,6 +51,13 @@ export class NdProofComponent implements OnChanges, AfterViewInit {
     this.changeDetector.detectChanges();
     // The step clicked stays where it was on screen.
     this.pane?.moveBy(before.x - after.x, before.y - after.y);
+  }
+
+  chooseStyle(style: NdStyle): void {
+    this.ndStyle = style;
+    this.layout();
+    this.pane?.fitSoon();
+    this.ndStyleChange.emit(style);
   }
 
   unfoldAll(): void {

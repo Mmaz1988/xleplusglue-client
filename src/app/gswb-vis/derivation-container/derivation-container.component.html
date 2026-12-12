@@ -31,6 +31,6 @@
   }
   @if (proofs) {
   <div class="viscontainer">
-    <app-nd-proof [proofs]="proofs" [ndStyle]="ndStyle"></app-nd-proof>
+    <app-nd-proof [proofs]="proofs" [ndStyle]="ndStyle" (ndStyleChange)="ndStyleChange.emit($event)"></app-nd-proof>
   </div>
   }

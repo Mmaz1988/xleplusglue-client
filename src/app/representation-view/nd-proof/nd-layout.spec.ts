@@ -1,5 +1,5 @@
 import { GswbProofNode } from '../../models/models';
-import { layoutProof, ndStyleOf } from './nd-layout';
+import { layoutProof } from './nd-layout';
 
 const leaf = (glue: string, meaning = 'm', hypothesis: number | null = null): GswbProofNode =>
   ({ rule: null, hypothesis, glue, meaning, shortMeaning: meaning.slice(0, 3), premises: [] });
@@ -46,7 +46,6 @@ describe('layoutProof', () => {
     expect(lay('reduced').texts[0].meaning).toBe('res');
     expect(lay('none').texts.every(text => text.meaning === '')).toBeTrue();
     expect(lay('none').width).toBeLessThan(lay('full').width);
-    expect([0, '1', 2, undefined].map(ndStyleOf)).toEqual(['full', 'reduced', 'none', 'full']);
   });
 
   it('leaves a folded subproof out and marks its place', () => {

@@ -11,7 +11,7 @@
     </div>
 
     @if (proofs) {
-    <app-nd-proof class="dialog-proof" [proofs]="proofs" [ndStyle]="ndStyle"></app-nd-proof>
+    <app-nd-proof class="dialog-proof" [proofs]="proofs" [ndStyle]="ndStyle" (ndStyleChange)="ndStyleChange.emit($event)"></app-nd-proof>
     }
 
     <div [hidden]="!showSemVis" class="semvis-wrapper">

@@ -24,12 +24,18 @@ describe('NdProofComponent', () => {
   });
   afterEach(() => { fixture.destroy(); fixture.nativeElement.remove(); });
 
-  it('draws every step, in the style asked for', () => {
+  it('draws every step, in the style chosen on the pane', () => {
     expect(steps().length).toBe(5);
     expect(steps().some(step => step.endsWith('inner : (g ⊸ f)'))).toBeTrue();
-    fixture.componentRef.setInput('ndStyle', 'none');
+    const chosen: string[] = [];
+    fixture.componentInstance.ndStyleChange.subscribe(style => chosen.push(style));
+    const select = fixture.nativeElement.querySelector('select') as HTMLSelectElement;
+    expect(select.value).toBe('full');
+    select.value = 'none';
+    select.dispatchEvent(new Event('change'));
     fixture.detectChanges();
     expect(all('.meaning').length).toBe(0);
+    expect(chosen).toEqual(['none']);
   });
 
   it('folds and unfolds at an inference line, keeping the step in place on screen', () => {

@@ -1,4 +1,10 @@
 <app-zoom-pane>
+  <select pane-actions aria-label="Meanings shown in the proof" title="Meanings shown in the proof"
+          (change)="chooseStyle($any($event.target).value)">
+    @for (option of styles; track option.value) {
+    <option [value]="option.value" [selected]="option.value === ndStyle">{{ option.label }}</option>
+    }
+  </select>
   @if (anyFolded) {
   <button pane-actions type="button" (click)="unfoldAll()" title="Show every step again">Unfold all</button>
   }

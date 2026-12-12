@@ -1,4 +1,4 @@
-import {Component, Input, ViewChild, ElementRef} from '@angular/core';
+import {Component, EventEmitter, Input, Output, ViewChild, ElementRef} from '@angular/core';
 import { GswbProofNode } from "../../models/models";
 import { NdStyle } from "../../representation-view/nd-proof/nd-layout";
 import { GswbGraphVisComponent } from "../../gswb-vis/gswb-graph-vis/gswb-graph-vis.component";
@@ -20,6 +20,7 @@ type DialogContent =
 export class DialogComponent {
   /** How much of the meanings a proof shows. */
   @Input() ndStyle: NdStyle = 'full';
+  @Output() ndStyleChange = new EventEmitter<NdStyle>();
 
   @ViewChild('dialog') dialog!: ElementRef<HTMLDialogElement>;
 

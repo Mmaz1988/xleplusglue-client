@@ -1,11 +1,13 @@
 import { GswbProofNode } from '../../models/models';
 
-/** What a step shows besides its glue: GSWB's natural-deduction styles, by its numbers. */
+/** What a step shows besides its glue. */
 export type NdStyle = 'full' | 'reduced' | 'none';
 
-export function ndStyleOf(naturalDeductionStyle: unknown): NdStyle {
-  return (['full', 'reduced', 'none'] as const)[Number(naturalDeductionStyle)] ?? 'full';
-}
+export const ND_STYLES: ReadonlyArray<{ value: NdStyle; label: string }> = [
+  { value: 'full', label: 'Full semantics' },
+  { value: 'reduced', label: 'Reduced semantics' },
+  { value: 'none', label: 'No semantics' },
+];
 
 /** A conclusion or a leaf, placed: `x` is its left edge, `y` its baseline. */
 export interface NdText {
