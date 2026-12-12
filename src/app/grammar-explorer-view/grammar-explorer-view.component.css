@@ -1,21 +1,25 @@
 :host { display: flex; flex-direction: column; height: 100vh; min-height: 0; }
 
 .store-bar {
-  display: flex; align-items: center; gap: 12px; flex: none;
+  display: flex; align-items: center; gap: 12px; row-gap: 6px; flex: none; flex-wrap: wrap;
   padding: 6px 14px 6px 60px; border-bottom: 1px solid #d8dee8; background: #fbfcfe;
   font-size: 12px; color: #243247;
 }
 .store-bar .title { font-family: 'Open Sans', sans-serif; font-weight: bold; font-size: 14px; }
 .store-bar select { font: inherit; padding: 2px 4px; }
 /* The app's button (src/styles.css): a blue pill. */
-.store-bar button { font: inherit; color: #fff; margin: 0; border: 1px solid var(--box-border-color); background: var(--box-border-color); border-radius: 25px; padding: 2px 12px; cursor: pointer; }
+.store-bar button { font: inherit; color: #fff; margin: 0; border: 1px solid var(--box-border-color); background: var(--box-border-color); border-radius: 25px; padding: 2px 12px; cursor: pointer;
+  /* One line each, whatever room is left: a wrapped label made a button taller than its neighbours. */
+  white-space: nowrap; flex: none; }
 .store-bar button:active { background: #007b8a; border-color: #007b8a; }
 .store-bar .revision { color: #7c8ba1; font-family: monospace; }
-.store-bar .hint { color: #7c8ba1; margin-left: auto; }
+.store-bar .hint { color: #7c8ba1; margin-left: auto; flex: 1 1 18em; min-width: 0; text-align: right; }
 .store-bar code, .message code { font-size: 11px; background: #eef1f5; padding: 1px 4px; border-radius: 3px; }
 
-.store-bar .grammar { display: inline-flex; align-items: center; gap: 6px; }
-.store-bar .grammar strong { font-family: monospace; font-weight: 600; }
+.store-bar .grammar { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+/* A long path gives way first (its full text is in the title). */
+.store-bar .grammar strong { font-family: monospace; font-weight: 600; min-width: 0; overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap; max-width: 40vw; }
 .store-bar button.on { background: #007b8a; border-color: #007b8a; }
 
 .picker {
