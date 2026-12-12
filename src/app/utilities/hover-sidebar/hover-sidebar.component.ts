@@ -17,9 +17,10 @@ import { Component, Input } from '@angular/core';
  *  host's layout entirely, so hovering it can never reflow or squeeze the view behind it.
  *  `:focus-within` opens it too, so the panel is reachable by keyboard and not just mouse. */
 @Component({
-  selector: 'app-hover-sidebar',
-  templateUrl: './hover-sidebar.component.html',
-  styleUrls: ['./hover-sidebar.component.css'],
+    selector: 'app-hover-sidebar',
+    templateUrl: './hover-sidebar.component.html',
+    styleUrls: ['./hover-sidebar.component.css'],
+    standalone: false
 })
 export class HoverSidebarComponent {
   /** Text on the vertical handle -- the only part visible while collapsed. */

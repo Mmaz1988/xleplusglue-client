@@ -7,9 +7,10 @@ import { LigerFileSource } from "../../liger-workspace/liger-file-source.service
 //type LoaderMode = 'grammar' | 'rules' | 'axioms' | 'testsuite';
 
 @Component({
-  selector: 'app-file-loader',
-  templateUrl: './file-loader.component.html',
-  styleUrls: ['./file-loader.component.css']
+    selector: 'app-file-loader',
+    templateUrl: './file-loader.component.html',
+    styleUrls: ['./file-loader.component.css'],
+    standalone: false
 })
 
 export class FileLoaderComponent implements OnChanges {

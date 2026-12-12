@@ -15,9 +15,10 @@ import {
 import { RegressionDashboardCacheService, RegressionDashboardSessionCard } from './regression-dashboard-cache.service';
 
 @Component({
-  selector: 'app-regression-dashboard',
-  templateUrl: './regression-dashboard.component.html',
-  styleUrls: ['./regression-dashboard.component.css']
+    selector: 'app-regression-dashboard',
+    templateUrl: './regression-dashboard.component.html',
+    styleUrls: ['./regression-dashboard.component.css'],
+    standalone: false
 })
 export class RegressionDashboardComponent implements OnInit {
   private readonly activeSessionStorageKey = 'regression-testing-active-session-key';

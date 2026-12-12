@@ -2,7 +2,8 @@
 <div class="chat-container">
   <!-- Chat History -->
   <div class="chat-history">
-    <div *ngFor="let message of chatHistory" [ngClass]="{'user-message': message.sender === 'User', 'bot-message': message.sender === 'Bot'}" class="message-container">
+    @for (message of chatHistory; track message) {
+    <div [ngClass]="{'user-message': message.sender === 'User', 'bot-message': message.sender === 'Bot'}" class="message-container">
       <span class="message-sender">{{ message.sender }} (<span class="message-timestamp">{{ message.timestamp | date:'HH:mm:ss' }}</span>):</span>
       <pre class="message-text">{{ message.text }}</pre>
 
@@ -10,20 +11,23 @@
       <div class="pill-container">
         <div class="pill-container">
           <!-- SVG glyph grid pill -->
+          @if (message.glyphs?.length) {
           <app-pill
-            *ngIf="message.glyphs?.length"
+           
             badge="V"
             variant="glyph-grid"
             [glyphs]="message.safeGlyphs"
             [gridSize]="message.glyphGridSize"
             [minimizedColor]="'#2e7d32'">
           </app-pill>
+          }
 
           <!-- DRS pill: one PCDRS per reasoning branch, paged rather than rendered at
                once. Falls back to plain text on the prolog-drt path, which has no
                per-branch mappings to page through. -->
+          @if (message.branchSolutions?.length) {
           <app-pill
-            *ngIf="message.branchSolutions?.length"
+           
             badge="DRS"
             variant="sem-vis"
             [items]="message.branchSolutions"
@@ -43,35 +47,43 @@
             [minimizedColor]="'#6a1b9a'"
             [closeOnly]="true">
           </app-pill>
+          }
 
           <!-- Text pill -->
+          @if (!message.branchSolutions?.length && message.semanticText) {
           <app-pill
-            *ngIf="!message.branchSolutions?.length && message.semanticText"
+           
             badge="DRS"
             variant="text"
             [text]="message.semanticText"
             [minimizedColor]="'#6a1b9a'"
             [closeOnly]="true">
           </app-pill>
+          }
 
           <!-- TPTP pill: the .p files Vampire ran, per reading and check. -->
+          @if (message.proofReadings?.length) {
           <app-pill
-            *ngIf="message.proofReadings?.length"
+           
             badge="TPTP"
             variant="proof-files"
             [proofReadings]="message.proofReadings ?? []"
             [minimizedColor]="'#1565c0'"
             [closeOnly]="true">
           </app-pill>
+          }
         </div>
     </div>
     </div>
+    }
 
 
     <!-- LOADING INDICATOR (Shows while waiting for response) -->
-    <div *ngIf="loading" class="loading-container">
+    @if (loading) {
+    <div class="loading-container">
       <div class="loading-spinner"></div>
     </div>
+    }
   </div>
 
   <!-- Chat Input -->
@@ -100,44 +112,64 @@
       <dt>From this conversation</dt>
       <dd>{{ derivedAxiomCount }} axiom{{ derivedAxiomCount === 1 ? '' : 's' }}</dd>
     </dl>
-    <p *ngIf="!hasPragmaticsRules" class="turn-panel-notice">{{ postProcessingSkippedNotice }}</p>
+    @if (!hasPragmaticsRules) {
+    <p class="turn-panel-notice">{{ postProcessingSkippedNotice }}</p>
+    }
 
     <h4>Next turn</h4>
     <dl>
-      <ng-container *ngFor="let row of nextTurnSettings">
+      @for (row of nextTurnSettings; track row[0]) {
+
         <dt>{{ row[0] }}</dt>
         <dd>{{ row[1] }}</dd>
-      </ng-container>
+      
+      }
     </dl>
-    <dl *ngIf="priorSummary">
+    @if (priorSummary) {
+    <dl>
       <dt>Builds on</dt>
       <dd title="The readings of the conversation so far that survive the latest message's selection (and the history's, when one is made).">{{ priorSummary }}</dd>
     </dl>
+    }
 
     <h4>Last turn</h4>
-    <p *ngIf="!lastTurn" class="turn-panel-empty">None yet.</p>
-    <dl *ngIf="lastTurn">
+    @if (!lastTurn) {
+    <p class="turn-panel-empty">None yet.</p>
+    }
+    @if (lastTurn) {
+    <dl>
       <dt>Input</dt>
       <dd>{{ lastTurn.sentence }}</dd>
       <dt>Time</dt>
       <dd>{{ lastTurn.durationMs === null ? 'running…' : (lastTurn.durationMs / 1000 | number:'1.1-1') + 's' }}</dd>
       <dt>Pronouns</dt>
       <dd>{{ lastTurn.pragmatics ? 'resolved by the pragmatics rules' : 'not resolved (no pragmatics rules)' }}</dd>
-      <ng-container *ngIf="lastTurn.branches !== null">
+      @if (lastTurn.branches !== null) {
+
         <dt>Branches reasoned over</dt>
         <dd>{{ lastTurn.branches }}</dd>
         <dt>Readings carried forward</dt>
         <dd>{{ lastTurn.survivingReadings }}</dd>
-      </ng-container>
-      <ng-container *ngIf="lastTurn.degraded || lastTurn.dropped || lastTurn.mergeFailures">
+      
+      }
+      @if (lastTurn.degraded || lastTurn.dropped || lastTurn.mergeFailures) {
+
         <dt>Unresolved</dt>
         <dd class="turn-panel-warning">
-          <span *ngIf="lastTurn.mergeFailures">{{ lastTurn.mergeFailures }} context(s) not merged. </span>
-          <span *ngIf="lastTurn.degraded">{{ lastTurn.degraded }} branch(es) with unresolved pronouns. </span>
-          <span *ngIf="lastTurn.dropped">{{ lastTurn.dropped }} branch(es) not prepared.</span>
+          @if (lastTurn.mergeFailures) {
+          <span>{{ lastTurn.mergeFailures }} context(s) not merged. </span>
+          }
+          @if (lastTurn.degraded) {
+          <span>{{ lastTurn.degraded }} branch(es) with unresolved pronouns. </span>
+          }
+          @if (lastTurn.dropped) {
+          <span>{{ lastTurn.dropped }} branch(es) not prepared.</span>
+          }
         </dd>
-      </ng-container>
+      
+      }
     </dl>
+    }
   </div>
 </aside>
 </div>

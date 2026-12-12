@@ -8,9 +8,10 @@ import { applyQueryHighlights, cloneGraphElement, solutionNodeIds } from './quer
 import { LigerWorkspaceService, isEdited } from '../liger-workspace/liger-workspace.service';
 
 @Component({
-  selector: 'app-graph-inspector',
-  templateUrl: './graph-inspector.component.html',
-  styleUrls: ['./graph-inspector.component.css']
+    selector: 'app-graph-inspector',
+    templateUrl: './graph-inspector.component.html',
+    styleUrls: ['./graph-inspector.component.css'],
+    standalone: false
 })
 export class GraphInspectorComponent implements AfterViewInit, OnChanges {
   private preloadedGraphElements: any[] = [];

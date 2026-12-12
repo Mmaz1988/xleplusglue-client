@@ -8,9 +8,10 @@ import { SyntaxSourceService } from '../../syntax-source/syntax-source.service';
  * the last valid one again when it loses focus.
  */
 @Component({
-  selector: 'app-analysis-limit',
-  template: `
-    <label *ngIf="!syntaxSource.isUd" class="analysis-limit"
+    selector: 'app-analysis-limit',
+    template: `
+    @if (!syntaxSource.isUd) {
+<label class="analysis-limit"
            title="XLE: at most this many analyses of a sentence are kept (the first ones XLE prints). A parse with more says so.">
       max. analyses
       <input #limitInput type="number" min="1" step="1"
@@ -18,11 +19,13 @@ import { SyntaxSourceService } from '../../syntax-source/syntax-source.service';
              (change)="set(limitInput)"
              (blur)="limitInput.value = '' + syntaxSource.maxAnalyses">
     </label>
+}
   `,
-  styles: [`
+    styles: [`
     .analysis-limit { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; font-size: 0.9em; }
     .analysis-limit input { width: 5.5em; }
   `],
+    standalone: false
 })
 export class AnalysisLimitComponent {
   /** The new limit, after it was taken. */

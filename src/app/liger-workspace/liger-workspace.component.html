@@ -1,7 +1,8 @@
 <div class="liger-workspace" [style.height]="height"
      (mousemove)="onDrag($event)" (mouseup)="endDrag()" (mouseleave)="endDrag()">
 
-  <div class="pane left" *ngIf="treeOpen" [style.flex-basis.%]="splitFraction * 100" aria-label="LiGER rule set">
+  @if (treeOpen) {
+  <div class="pane left" [style.flex-basis.%]="splitFraction * 100" aria-label="LiGER rule set">
     <div class="toolbar">
       <button type="button" class="primary" (click)="toggleBrowse()">{{ browsing ? 'Cancel' : 'Open…' }}</button>
       <button type="button" (click)="reload()" [disabled]="!state.ruleSet" title="Read the rule set again, at the store's latest revision">Reload</button>
@@ -9,37 +10,54 @@
 
     <div class="tree-scroll">
       <!-- Picking a config or a single rule file to open. -->
-      <ng-container *ngIf="browsing">
+      @if (browsing) {
+
         <div class="browse-dir" [title]="browseDir">{{ browseDirName }}</div>
-        <div class="branch" *ngIf="canBrowseUp">
+        @if (canBrowseUp) {
+        <div class="branch">
           <span class="twisty"></span>
           <button type="button" class="row field" (click)="browseUp()" title="Parent folder">
             <mat-icon class="kind">drive_folder_upload</mat-icon><span class="label">..</span>
           </button>
         </div>
+        }
         <ng-container *ngTemplateOutlet="browseRows; context: { $implicit: browseTree }"></ng-container>
-        <p *ngIf="browseLoading" class="status">Listing {{ browseDir }}…</p>
-        <p *ngIf="!browseLoading && !browseTree.length" class="status">Empty folder.</p>
-      </ng-container>
+        @if (browseLoading) {
+        <p class="status">Listing {{ browseDir }}…</p>
+        }
+        @if (!browseLoading && !browseTree.length) {
+        <p class="status">Empty folder.</p>
+        }
+
+      }
 
       <!-- A single rule file is shown as the one file it is: it has no stages, so it is
            semantics rules only, not a config with empty sections. -->
-      <div *ngIf="!browsing && state.ruleSet?.kind === 'rules'" class="tree">
-        <ng-container *ngFor="let file of sections[0]?.files ?? []">
+      @if (!browsing && state.ruleSet?.kind === 'rules') {
+      <div class="tree">
+        @for (file of sections[0]?.files ?? []; track file) {
+
           <button type="button" class="row file" [class.selected]="file.path === activePath"
                   [class.excluded]="!isIncluded(file.path)"
                   [title]="file.path" (click)="select(file.path)">
             <mat-icon class="kind">description</mat-icon>
             <span class="label">{{ file.name }}</span>
             <span class="badge" title="A single rule file: semantics rules only">rule file</span>
-            <span *ngIf="file.count !== null" class="badge" [title]="countTooltip('semantics', file)">{{ countLabel(file) }}</span>
-            <span *ngIf="isEdited(file.path)" class="edited" title="Edited in memory">●</span>
+            @if (file.count !== null) {
+            <span class="badge" [title]="countTooltip('semantics', file)">{{ countLabel(file) }}</span>
+            }
+            @if (isEdited(file.path)) {
+            <span class="edited" title="Edited in memory">●</span>
+            }
           </button>
-        </ng-container>
+
+        }
       </div>
+      }
 
       <!-- The open config: config → field → file. -->
-      <div *ngIf="!browsing && state.ruleSet?.kind === 'config'" class="tree">
+      @if (!browsing && state.ruleSet?.kind === 'config') {
+      <div class="tree">
         <div class="branch">
           <span class="twisty"></span>
           <span class="row root" [title]="state.ruleSet?.source ?? ''">
@@ -48,7 +66,8 @@
           </span>
         </div>
         <div class="children">
-          <ng-container *ngFor="let section of sections">
+          @for (section of sections; track section) {
+
             <div class="branch">
               <button type="button" class="twisty" (click)="toggleSection(section.field)"
                       [attr.aria-expanded]="!isCollapsed(section.field)"
@@ -59,34 +78,57 @@
                       [title]="fieldTooltip(section)" (click)="toggleSection(section.field)">
                 <mat-icon class="kind">{{ fieldIcon(section.field) }}</mat-icon>
                 <span class="label">{{ section.field }}</span>
-                <span *ngIf="section.present" class="badge" [title]="sectionCountTooltip(section)">{{ sectionCount(section) }}</span>
+                @if (section.present) {
+                <span class="badge" [title]="sectionCountTooltip(section)">{{ sectionCount(section) }}</span>
+                }
               </button>
             </div>
-            <div class="children" *ngIf="!isCollapsed(section.field)">
-              <button type="button" *ngFor="let file of section.files" class="row file leaf"
+            @if (!isCollapsed(section.field)) {
+            <div class="children">
+              @for (file of section.files; track file) {
+              <button type="button" class="row file leaf"
                       [class.selected]="file.path === activePath"
                       [class.excluded]="!isIncluded(file.path)"
                       [title]="file.inScope ? file.path : file.path + ' (outside the config\'s scope)'"
                       (click)="select(file.path)">
                 <mat-icon class="kind">{{ isReadOnly(file.path) ? 'lock' : 'description' }}</mat-icon>
                 <span class="label">{{ file.name }}</span>
-                <span *ngIf="!file.inScope" class="outside" title="Outside the config's scope">⚠</span>
-                <span *ngIf="isEdited(file.path)" class="edited" title="Edited in memory">●</span>
-                <span *ngIf="file.count !== null" class="badge" [title]="countTooltip(section.field, file)">{{ countLabel(file) }}</span>
+                @if (!file.inScope) {
+                <span class="outside" title="Outside the config's scope">⚠</span>
+                }
+                @if (isEdited(file.path)) {
+                <span class="edited" title="Edited in memory">●</span>
+                }
+                @if (file.count !== null) {
+                <span class="badge" [title]="countTooltip(section.field, file)">{{ countLabel(file) }}</span>
+                }
               </button>
+              }
             </div>
-          </ng-container>
+            }
+
+          }
         </div>
       </div>
+      }
     </div>
 
-    <p *ngIf="state.ruleSet && !state.ruleSet.pragmatics" class="warning">
-      <ng-container *ngIf="state.ruleSet.kind === 'rules'">A single rule file holds semantics rules only. </ng-container>
+    @if (state.ruleSet && !state.ruleSet.pragmatics) {
+    <p class="warning">
+      @if (state.ruleSet.kind === 'rules') {
+      A single rule file holds semantics rules only. 
+      }
       No pragmatics rules: post-processing is skipped, and reasoning reads every pronoun as a new referent. Open a config with a pragmatics section to resolve pronouns.
     </p>
-    <p *ngIf="state.loading" class="status">Opening {{ state.loading }}…</p>
-    <p *ngIf="state.error" class="error">{{ state.error }}</p>
+    }
+    @if (state.loading) {
+    <p class="status">Opening {{ state.loading }}…</p>
+    }
+    @if (state.error) {
+    <p class="error">{{ state.error }}</p>
+    }
   </div>
+  }
 
   <!-- Between tree and editor, inside the workspace's one frame: the tree splits the box, it
        does not push the editor out of it. Drag to resize the tree; the toggle shows and hides it. -->
@@ -102,19 +144,27 @@
   <div class="pane right" #rightPane>
     <div class="pane-toolbar">
       <span class="file-label" [title]="active?.path ?? ''">{{ active?.name ?? 'No file selected' }}</span>
-      <span *ngIf="active && isEdited(active.path)" class="dirty-hint">edited, not saved</span>
-      <span *ngIf="active && !isIncluded(active.path)" class="excluded-hint"
+      @if (active && isEdited(active.path)) {
+      <span class="dirty-hint">edited, not saved</span>
+      }
+      @if (active && !isIncluded(active.path)) {
+      <span class="excluded-hint"
             title="Unchecked under 'Files for this run'">left out of runs</span>
-      <span *ngIf="saveNote as note" class="save-note" [class.failed]="note.failed" [title]="note.text">{{ note.text }}</span>
+      }
+      @if (saveNote; as note) {
+      <span class="save-note" [class.failed]="note.failed" [title]="note.text">{{ note.text }}</span>
+      }
       <span class="spacer"></span>
       <button type="button" class="save" (click)="save()" [disabled]="!canSave" [title]="saveTooltip">Save to store</button>
       <button type="button" (click)="revert()" [disabled]="!active || !isEdited(active.path)">Revert</button>
       <button type="button" (click)="download()" [disabled]="!active"
               title="Download this file as shown, edits included">Download</button>
     </div>
-    <p *ngIf="active?.readOnly" class="notice">
+    @if (active?.readOnly) {
+    <p class="notice">
       Lexica are read from disk by LiGER, so an edit here could not take effect: this file is read-only.
     </p>
+    }
     <app-editor #editor [mode]="mode" [readOnly]="!!active?.readOnly" [initialContent]="''"
                 [showControls]="false" (contentChange)="onEditorChange($event)"></app-editor>
   </div>
@@ -122,7 +172,8 @@
 
 <!-- Below the editor: which rule and axiom files a run uses. Leaving one out changes only
      what is sent; the file stays open, and editable, above. -->
-<div class="run-files" *ngIf="runSections.length">
+@if (runSections.length) {
+<div class="run-files">
   <button type="button" class="run-files-toggle" (click)="toggleRunFiles()"
           [attr.aria-expanded]="runFilesOpen"
           title="Choose the rule and axiom files runs use">
@@ -131,9 +182,11 @@
     <span class="badge" [class.partial]="includedRunFileCount < runFileCount">{{ runFilesSummary() }}</span>
   </button>
 
-  <div class="run-files-panel" *ngIf="runFilesOpen">
+  @if (runFilesOpen) {
+  <div class="run-files-panel">
     <div class="run-sections">
-      <div class="run-section" *ngFor="let section of runSections">
+      @for (section of runSections; track section) {
+      <div class="run-section">
         <label class="run-row field" [title]="runSectionTooltip(section)">
           <input type="checkbox" [checked]="sectionIncluded(section) === 'all'"
                  [indeterminate]="sectionIncluded(section) === 'some'"
@@ -142,14 +195,21 @@
           <mat-icon class="kind">{{ fieldIcon(section.field) }}</mat-icon>
           <span class="label">{{ section.field }}</span>
         </label>
-        <label *ngFor="let file of section.files" class="run-row file"
+        @for (file of section.files; track file) {
+        <label class="run-row file"
                [class.excluded]="!isIncluded(file.path)" [title]="file.path">
           <input type="checkbox" [checked]="isIncluded(file.path)" (change)="setIncluded(file.path, $event)">
           <span class="label">{{ file.name }}</span>
-          <span *ngIf="isEdited(file.path)" class="edited" title="Edited in memory">●</span>
-          <span *ngIf="file.count !== null" class="badge" [title]="countTooltip(section.field, file)">{{ countLabel(file) }}</span>
+          @if (isEdited(file.path)) {
+          <span class="edited" title="Edited in memory">●</span>
+          }
+          @if (file.count !== null) {
+          <span class="badge" [title]="countTooltip(section.field, file)">{{ countLabel(file) }}</span>
+          }
         </label>
+        }
       </div>
+      }
     </div>
     <div class="run-files-footer">
       <span class="hint">A stage's rule files run as one text: a later file may use templates or
@@ -158,11 +218,15 @@
       <button type="button" (click)="includeAll()" [disabled]="includedRunFileCount === runFileCount">Use all</button>
     </div>
   </div>
+  }
 </div>
+}
 
 <ng-template #browseRows let-nodes>
-  <ng-container *ngFor="let node of nodes">
-    <div class="branch" *ngIf="node.isDirectory; else browseFile">
+  @for (node of nodes; track node) {
+
+    @if (node.isDirectory) {
+    <div class="branch">
       <button type="button" class="twisty" (click)="toggleBrowseDir(node.path)">
         <mat-icon>{{ isBrowseOpen(node.path) ? 'expand_more' : 'chevron_right' }}</mat-icon>
       </button>
@@ -171,16 +235,22 @@
         <mat-icon class="kind">folder</mat-icon><span class="label">{{ node.name }}</span>
       </button>
     </div>
-    <div class="children" *ngIf="node.isDirectory && isBrowseOpen(node.path)">
-      <ng-container *ngTemplateOutlet="browseRows; context: { $implicit: node.children }"></ng-container>
-    </div>
-    <ng-template #browseFile>
+    } @else {
+
       <button type="button" class="row file leaf"
               [title]="(isConfigFile(node.name) ? 'Open config ' : 'Open rule file ') + node.path"
               (click)="openBrowsed(node.path)">
         <mat-icon class="kind">{{ isConfigFile(node.name) ? 'settings' : 'description' }}</mat-icon>
         <span class="label">{{ node.name }}</span>
       </button>
-    </ng-template>
-  </ng-container>
+
+    }
+    @if (node.isDirectory && isBrowseOpen(node.path)) {
+    <div class="children">
+      <ng-container *ngTemplateOutlet="browseRows; context: { $implicit: node.children }"></ng-container>
+    </div>
+    }
+
+
+  }
 </ng-template>

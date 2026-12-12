@@ -39,18 +39,19 @@ export interface FolderUpload {
  * shows one grammar's files under another's name.
  */
 @Component({
-  selector: 'app-grammar-explorer-view',
-  templateUrl: './grammar-explorer-view.component.html',
-  styleUrls: ['./grammar-explorer-view.component.css'],
-  // WorkspaceStore is root-provided in the library; an instance of its own here is what
-  // makes the storage prefix apply to this view only.
-  providers: [
-    RedisGrammarFileService,
-    WorkspaceStore,
-    { provide: GrammarFileService, useExisting: RedisGrammarFileService },
-    { provide: WORKSPACE_STORAGE_PREFIX, useValue: 'xleplusglue.grammar-explorer' },
-    { provide: XleOracle, useClass: LigerXleOracle },
-  ],
+    selector: 'app-grammar-explorer-view',
+    templateUrl: './grammar-explorer-view.component.html',
+    styleUrls: ['./grammar-explorer-view.component.css'],
+    // WorkspaceStore is root-provided in the library; an instance of its own here is what
+    // makes the storage prefix apply to this view only.
+    providers: [
+        RedisGrammarFileService,
+        WorkspaceStore,
+        { provide: GrammarFileService, useExisting: RedisGrammarFileService },
+        { provide: WORKSPACE_STORAGE_PREFIX, useValue: 'xleplusglue.grammar-explorer' },
+        { provide: XleOracle, useClass: LigerXleOracle },
+    ],
+    standalone: false
 })
 export class GrammarExplorerViewComponent implements OnInit {
   @ViewChild(GrammarExplorerComponent) explorer?: GrammarExplorerComponent;

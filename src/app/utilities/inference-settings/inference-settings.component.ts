@@ -6,9 +6,10 @@ import {anaphoraRankerSelection} from "../../analysis-model";
 import { DEFAULT_READING_SELECTION, ReadingSelection, normalizedReadingSelection } from "../../reading-order";
 
 @Component({
-  selector: 'app-inference-settings',
-  templateUrl: './inference-settings.component.html',
-  styleUrls: ['./inference-settings.component.css']
+    selector: 'app-inference-settings',
+    templateUrl: './inference-settings.component.html',
+    styleUrls: ['./inference-settings.component.css'],
+    standalone: false
 })
 export class InferenceSettingsComponent {
 

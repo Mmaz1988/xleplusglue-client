@@ -1,19 +1,26 @@
 import { Component, NO_ERRORS_SCHEMA } from '@angular/core';
-import { HttpClientTestingModule } from '@angular/common/http/testing';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { FormsModule } from '@angular/forms';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { ChatInterfaceComponent } from './chat-interface.component';
 import { SyntaxSourceService } from '../syntax-source/syntax-source.service';
+import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
 
 /** Chat writes its defaults into both settings forms after view init. */
-@Component({ selector: 'app-gswb-settings', template: '' })
+@Component({
+    selector: 'app-gswb-settings', template: '',
+    standalone: false
+})
 class GswbSettingsStubComponent {
   gswbPreferences: any;
   updateFormFromPreferences(_: any) {}
 }
 
-@Component({ selector: 'app-inference-settings', template: '' })
+@Component({
+    selector: 'app-inference-settings', template: '',
+    standalone: false
+})
 class InferenceSettingsStubComponent {
   vampirePreferences: any;
   updateFormFromPreferences(_: any) {}
@@ -25,11 +32,12 @@ describe('ChatInterfaceComponent', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, FormsModule],
-      declarations: [ChatInterfaceComponent, GswbSettingsStubComponent, InferenceSettingsStubComponent],
-      // Shallow: the child components are not under test here.
-      schemas: [NO_ERRORS_SCHEMA],
-    });
+    declarations: [ChatInterfaceComponent, GswbSettingsStubComponent, InferenceSettingsStubComponent],
+    // Shallow: the child components are not under test here.
+    schemas: [NO_ERRORS_SCHEMA],
+    imports: [FormsModule],
+    providers: [provideHttpClient(withInterceptorsFromDi()), provideHttpClientTesting()]
+});
     fixture = TestBed.createComponent(ChatInterfaceComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();

@@ -5,7 +5,7 @@ import { AppComponent } from './app.component';
 import { GswbVisComponent } from './gswb-vis/gswb-vis.component';
 import { EditorComponent } from './editor/editor.component';
 import { ReactiveFormsModule } from '@angular/forms';
-import { HttpClientModule } from '@angular/common/http';
+import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
 import { LigerVisComponent } from './liger-vis/liger-vis.component';
 import { GraphInspectorComponent } from './graph-inspector/graph-inspector.component';
 import { GlueInterfaceComponent } from './glue-interface/glue-interface.component';
@@ -111,7 +111,6 @@ import { SemvisDialogComponent } from './utilities/semvis-dialog/semvis-dialog.c
   imports: [
     BrowserModule,
     ReactiveFormsModule,
-    HttpClientModule,
     FormsModule,
     CommonModule,
     AppRoutingModule,
@@ -124,7 +123,7 @@ import { SemvisDialogComponent } from './utilities/semvis-dialog/semvis-dialog.c
     OverlayModule,
     ScrollingModule,
     DragDropModule],
-  providers: [],
+  providers: [provideHttpClient(withInterceptorsFromDi())],
   bootstrap: [AppComponent],
 })
 export class AppModule { }

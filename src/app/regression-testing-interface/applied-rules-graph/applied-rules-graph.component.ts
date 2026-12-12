@@ -16,9 +16,10 @@ cytoscape.use(popper);
 
 
 @Component({
-  selector: 'app-applied-rules-graph',
-  templateUrl: './applied-rules-graph.component.html',
-  styleUrls: ['./applied-rules-graph.component.css']
+    selector: 'app-applied-rules-graph',
+    templateUrl: './applied-rules-graph.component.html',
+    styleUrls: ['./applied-rules-graph.component.css'],
+    standalone: false
 })
 export class AppliedRulesGraphComponent implements AfterViewInit, OnDestroy {
 

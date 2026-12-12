@@ -6,7 +6,10 @@ import { DataService } from '../../data.service';
 import { QueryDemoComponent } from './query-demo.component';
 import { DEMO_QUERIES } from './demo-structure';
 
-@Component({ selector: 'app-graph-vis', template: '' })
+@Component({
+    selector: 'app-graph-vis', template: '',
+    standalone: false
+})
 class GraphVisStubComponent {
   @Input() graphID!: string;
   @Input() graphStyle!: string;
@@ -15,7 +18,10 @@ class GraphVisStubComponent {
   updateGraph(elements: any[]) { this.lastRendered = elements; }
 }
 
-@Component({ selector: 'app-editor', template: '' })
+@Component({
+    selector: 'app-editor', template: '',
+    standalone: false
+})
 class EditorStubComponent {
   @Input() mode!: string;
   @Input() showControls!: boolean;

@@ -1,8 +1,9 @@
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 
 import { LigerXleOracle } from './liger-xle-oracle';
 import { RedisGrammarFileService } from './redis-grammar-file.service';
+import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
 
 const URL = 'http://localhost:8080/xle_lexical_edges';
 const HEALTH = 'http://localhost:8080/health';
@@ -17,9 +18,9 @@ describe('LigerXleOracle', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
-      providers: [LigerXleOracle, RedisGrammarFileService],
-    });
+    imports: [],
+    providers: [LigerXleOracle, RedisGrammarFileService, provideHttpClient(withInterceptorsFromDi()), provideHttpClientTesting()]
+});
     oracle = TestBed.inject(LigerXleOracle);
     TestBed.inject(RedisGrammarFileService).store = 'grammars';
     http = TestBed.inject(HttpTestingController);

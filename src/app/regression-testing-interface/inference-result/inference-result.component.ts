@@ -6,9 +6,10 @@ import { ReportHighlightService } from '../report-highlight.service';
 type Label = '1' | '0' | '-1';
 
 @Component({
-  selector: 'app-inference-result',
-  templateUrl: './inference-result.component.html',
-  styleUrls: ['./inference-result.component.css'],
+    selector: 'app-inference-result',
+    templateUrl: './inference-result.component.html',
+    styleUrls: ['./inference-result.component.css'],
+    standalone: false
 })
 export class InferenceResultComponent implements OnChanges {
   @Input() data: any;

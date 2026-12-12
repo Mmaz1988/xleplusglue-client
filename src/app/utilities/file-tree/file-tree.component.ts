@@ -4,9 +4,10 @@ import { FileTree } from "../../models/models";
 import { MatTreeNestedDataSource } from '@angular/material/tree';
 
 @Component({
-  selector: 'app-file-tree',
-  templateUrl: './file-tree.component.html',
-  styleUrls: ['./file-tree.component.css']
+    selector: 'app-file-tree',
+    templateUrl: './file-tree.component.html',
+    styleUrls: ['./file-tree.component.css'],
+    standalone: false
 })
 export class FileTreeComponent implements OnInit, OnChanges {
 
@@ -94,6 +95,6 @@ export class FileTreeComponent implements OnInit, OnChanges {
 
   // Predicate function to check if a node is a file
   isFile(_: number, node: FileTree | null): boolean {
-    return !node?.isDirectory ?? false;
+    return !node?.isDirectory;
   }
 }

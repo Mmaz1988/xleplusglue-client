@@ -18,9 +18,10 @@ function latest(path: string): string {
 }
 
 @Component({
-  selector: 'app-liger-vis',
-  templateUrl: './liger-vis.component.html',
-  styleUrls: ['./liger-vis.component.css']
+    selector: 'app-liger-vis',
+    templateUrl: './liger-vis.component.html',
+    styleUrls: ['./liger-vis.component.css'],
+    standalone: false
 })
 export class LigerVisComponent implements AfterViewInit {
 

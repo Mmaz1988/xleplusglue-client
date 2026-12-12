@@ -1,17 +1,27 @@
 <div class="store-bar">
   <span class="title">Grammar explorer</span>
-  <label *ngIf="stores.length > 1">
+  @if (stores.length > 1) {
+  <label>
     Store
     <select #storeSelect [value]="store" (change)="chooseStore(storeSelect.value, storeSelect)">
-      <option *ngFor="let s of stores" [value]="s.store">{{ s.store }}</option>
+      @for (s of stores; track s) {
+      <option [value]="s.store">{{ s.store }}</option>
+      }
     </select>
   </label>
-  <span class="store" *ngIf="stores.length === 1">Store <strong>{{ store }}</strong></span>
-  <span class="revision" *ngIf="revision !== undefined" title="The store's revision when it was opened here">r{{ revision }}</span>
-  <span class="grammar" *ngIf="tree.length">
+  }
+  @if (stores.length === 1) {
+  <span class="store">Store <strong>{{ store }}</strong></span>
+  }
+  @if (revision !== undefined) {
+  <span class="revision" title="The store's revision when it was opened here">r{{ revision }}</span>
+  }
+  @if (tree.length) {
+  <span class="grammar">
     Grammar <strong [title]="grammar">{{ grammar || 'none' }}</strong>
     <button type="button" (click)="togglePicker()" [class.on]="pickerOpen">{{ pickerOpen ? 'Hide grammars' : 'Choose grammar' }}</button>
   </span>
+  }
   <button type="button" (click)="reload()" [disabled]="loading"
           title="Read the store again (after tools/grammar_sync.py pushed disk edits up)">Reload</button>
   <button type="button" (click)="folderInput.click()" [disabled]="loading || !store || upload?.busy"
@@ -23,71 +33,113 @@
   </span>
 </div>
 
-<p class="message ud-notice" role="status" *ngIf="syntaxSource.isUd">
+@if (syntaxSource.isUd) {
+<p class="message ud-notice" role="status">
   You are parsing with UD, which uses no XLE grammar: changes made here have no effect on parsing until you switch back to XLE.
 </p>
-<p class="message error" *ngIf="error">{{ error }}</p>
-<p class="message" *ngIf="!error && !loading && !stores.length">
+}
+@if (error) {
+<p class="message error">{{ error }}</p>
+}
+@if (!error && !loading && !stores.length) {
+<p class="message">
   The grammar store is empty. Fill it from the checkout with <code>{{ syncCommand }}</code>.
 </p>
-<p class="message" *ngIf="selectedSummary && selectedSummary.fileCount === 0">
+}
+@if (selectedSummary && selectedSummary.fileCount === 0) {
+<p class="message">
   The store <strong>{{ store }}</strong> holds no files. Fill it with <code>{{ syncCommand }}</code>.
 </p>
+}
 
-<p class="message" *ngIf="!error && stores.length && !tree.length && !loading">
+@if (!error && stores.length && !tree.length && !loading) {
+<p class="message">
   The store <strong>{{ store }}</strong> holds no grammar (no <code>.lfg.glue</code>, and no <code>.lfg</code> without one).
 </p>
+}
 
 <!-- A folder upload: where it goes, what it would do (a dry run), then Upload. -->
-<div class="upload" *ngIf="upload">
+@if (upload) {
+<div class="upload">
   <div class="upload-head">
     <span>Upload <strong>{{ upload.folder.name }}/</strong> ({{ (upload.folder.files | keyvalue).length }} files) to the store folder</span>
     <input type="text" class="destination" [value]="upload.destination" #destination
            (change)="setDestination(destination.value)" [disabled]="upload.busy" aria-label="Store folder">
     <button type="button" class="close" (click)="closeUpload()" [disabled]="upload.busy">Close</button>
   </div>
-  <p class="message error" *ngIf="upload.error">{{ upload.error }}</p>
-  <ng-container *ngIf="upload.preview as preview">
-    <p class="summary" *ngIf="uploadCounts(preview) as c">
+  @if (upload.error) {
+  <p class="message error">{{ upload.error }}</p>
+  }
+  @if (upload.preview; as preview) {
+
+    @if (uploadCounts(preview); as c) {
+    <p class="summary">
       {{ c['create'] || 0 }} new · {{ c['update'] || 0 }} changed · {{ c['delete'] || 0 }} deleted ·
-      {{ c['unchanged'] || 0 }} unchanged<span *ngIf="c['conflict']"> · <strong>{{ c['conflict'] }} conflicts</strong></span>
-      <span class="ignored" *ngIf="preview.ignored.length" [title]="preview.ignored.join('\n')"> · {{ preview.ignored.length }} not stored (generated or editor files)</span>
+      {{ c['unchanged'] || 0 }} unchanged@if (c['conflict']) {
+      <span> · <strong>{{ c['conflict'] }} conflicts</strong></span>
+      }
+      @if (preview.ignored.length) {
+      <span class="ignored" [title]="preview.ignored.join('\n')"> · {{ preview.ignored.length }} not stored (generated or editor files)</span>
+      }
     </p>
-    <p class="hint" *ngIf="uploadCounts(preview)['conflict']">
+    }
+    @if (uploadCounts(preview)['conflict']) {
+    <p class="hint">
       A conflict is a file the store changed since your last upload of this folder (or one no
       earlier upload from this browser can tell about). It is left as the store has it unless ticked.
     </p>
+    }
     <ul class="actions">
-      <ng-container *ngFor="let a of preview.actions">
-        <li *ngIf="a.action !== 'unchanged'" [class]="a.action">
-          <label *ngIf="a.action === 'conflict'; else plain">
+      @for (a of preview.actions; track a) {
+
+        @if (a.action !== 'unchanged') {
+        <li [class]="a.action">
+          @if (a.action === 'conflict') {
+          <label>
             <input type="checkbox" [checked]="upload.overwrite.has(a.path)" (change)="toggleOverwrite(a.path)">
             <span class="kind">conflict</span> {{ a.path }} <span class="reason">— {{ a.reason }}; tick to {{ a.wouldBe }} it from the upload</span>
           </label>
-          <ng-template #plain><span class="kind">{{ a.action }}</span> {{ a.path }}</ng-template>
+          } @else {
+          <span class="kind">{{ a.action }}</span> {{ a.path }}
+          }
+
         </li>
-      </ng-container>
+        }
+
+      }
     </ul>
     <button type="button" class="apply" (click)="applyUpload()" [disabled]="upload.busy || !uploadChanges">
       {{ uploadChanges ? 'Upload ' + uploadChanges + ' change' + (uploadChanges === 1 ? '' : 's') : 'Nothing to upload' }}
     </button>
-  </ng-container>
-  <p class="summary" *ngIf="upload.done as done">
+
+  }
+  @if (upload.done; as done) {
+  <p class="summary">
     Uploaded to <strong>{{ done.folder }}</strong>: store at r{{ done.revision }}.
-    <span *ngIf="uploadCounts(done)['conflict']">{{ uploadCounts(done)['conflict'] }} conflicts were left as the store has them.</span>
-    <span *ngIf="!done.applied">Nothing needed changing.</span>
+    @if (uploadCounts(done)['conflict']) {
+    <span>{{ uploadCounts(done)['conflict'] }} conflicts were left as the store has them.</span>
+    }
+    @if (!done.applied) {
+    <span>Nothing needed changing.</span>
+    }
   </p>
+  }
 </div>
+}
 
 <!-- The store's grammars by folder, in the app's file tree, as the grammar loader's Store
      source shows them: click selects, double-click or Open opens. -->
-<div class="picker" *ngIf="pickerOpen">
+@if (pickerOpen) {
+<div class="picker">
   <app-file-tree [fileTree]="tree" width="100%"
                  (nodeSelected)="selected = $event"
                  (nodeDoubleClicked)="chooseGrammar($event)"></app-file-tree>
   <button type="button" class="open" (click)="chooseGrammar(selected)" [disabled]="!selected">Open</button>
 </div>
+}
 
-<div class="explorer-host" *ngFor="let key of explorerKeys">
+@for (key of explorerKeys; track key) {
+<div class="explorer-host">
   <app-grammar-explorer [directory]="workspace"></app-grammar-explorer>
 </div>
+}

@@ -55,9 +55,10 @@ type DiscRow = { kind: 'item'; disc: DiscView } | { kind: 'separator'; key: stri
 type ChoicePointView = { kind: 'ANAPHORA' | 'PRESUPPOSITION'; point: string; label: string; chips: PragmaticChip[] };
 
 @Component({
-  selector: 'app-sem-vis',
-  templateUrl: './sem-vis.component.html',
-  styleUrls: ['./sem-vis.component.css']
+    selector: 'app-sem-vis',
+    templateUrl: './sem-vis.component.html',
+    styleUrls: ['./sem-vis.component.css'],
+    standalone: false
 })
 
 

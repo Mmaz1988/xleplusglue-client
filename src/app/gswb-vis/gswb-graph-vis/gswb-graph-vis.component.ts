@@ -117,9 +117,10 @@ const styleArray = [
 ];
 
 @Component({
-  selector: 'app-gswb-graph-vis',
-  templateUrl: './gswb-graph-vis.component.html',
-  styleUrls: ['./gswb-graph-vis.component.css']
+    selector: 'app-gswb-graph-vis',
+    templateUrl: './gswb-graph-vis.component.html',
+    styleUrls: ['./gswb-graph-vis.component.css'],
+    standalone: false
 })
 export class GswbGraphVisComponent implements AfterViewInit, OnDestroy {
 

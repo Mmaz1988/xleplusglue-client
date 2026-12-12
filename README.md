@@ -13,7 +13,7 @@ Due to the dual nature of the web interface, the master branch is deprecated and
 
 # GswbClient
 
-This project was generated with [Angular CLI](https://github.com/angular/angular-cli) version 16.1.3.
+This project was generated with [Angular CLI](https://github.com/angular/angular-cli) version 16.1.3, now on 21.
 
 ## Development server
 

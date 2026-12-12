@@ -2,9 +2,10 @@ import { Component, HostListener } from '@angular/core';
 import { LigerWorkspaceService } from './liger-workspace/liger-workspace.service';
 
 @Component({
-  selector: 'app-root',
-  templateUrl: './app.component.html',
-  styleUrls: ['./app.component.css']
+    selector: 'app-root',
+    templateUrl: './app.component.html',
+    styleUrls: ['./app.component.css'],
+    standalone: false
 })
 export class AppComponent {
   title = 'gswb-client';

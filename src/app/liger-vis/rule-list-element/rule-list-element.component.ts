@@ -2,9 +2,10 @@ import { Component, Input, Output, EventEmitter } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 @Component({
-  selector: 'app-rule-list-element',
-  templateUrl: './rule-list-element.component.html',
-  styleUrls: ['./rule-list-element.component.css']
+    selector: 'app-rule-list-element',
+    templateUrl: './rule-list-element.component.html',
+    styleUrls: ['./rule-list-element.component.css'],
+    standalone: false
 })
 export class RuleListElementComponent {
   @Input() data: any;

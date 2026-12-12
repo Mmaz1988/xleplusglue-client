@@ -19,9 +19,10 @@ import { SyntaxSourceService } from '../../syntax-source/syntax-source.service';
 import { GrammarMemoryService } from './grammar-memory.service';
 
 @Component({
-  selector: 'app-grammar-loader',
-  templateUrl: './grammar-loader.component.html',
-  styleUrls: ['./grammar-loader.component.css']
+    selector: 'app-grammar-loader',
+    templateUrl: './grammar-loader.component.html',
+    styleUrls: ['./grammar-loader.component.css'],
+    standalone: false
 })
 export class GrammarLoaderComponent implements OnInit,AfterViewInit, OnChanges, OnDestroy {
 

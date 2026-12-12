@@ -28,12 +28,13 @@ interface PostProcessingResult {
 }
 
 @Component({
-  selector: 'app-glue-interface',
-  templateUrl: './glue-interface.component.html',
-  styleUrls: ['./glue-interface.component.css'],
-  // Its boxes (editors, graphs, the rule set, semantics) fill their column rather than
-  // keeping stand-alone pixel sizes; see ANALYSIS_LAYOUT_PLAN.md.
-  host: { class: 'fluid-boxes' },
+    selector: 'app-glue-interface',
+    templateUrl: './glue-interface.component.html',
+    styleUrls: ['./glue-interface.component.css'],
+    // Its boxes (editors, graphs, the rule set, semantics) fill their column rather than
+    // keeping stand-alone pixel sizes; see ANALYSIS_LAYOUT_PLAN.md.
+    host: { class: 'fluid-boxes' },
+    standalone: false
 })
 export class GlueInterfaceComponent implements AfterViewInit, OnDestroy {
 

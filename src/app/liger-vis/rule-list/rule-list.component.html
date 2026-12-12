@@ -1,6 +1,8 @@
 <div>
-  <div class="rule-container" *ngFor="let element of elements; let i = index">
+  @for (element of elements; track element; let i = $index) {
+  <div class="rule-container">
     <app-rule-list-element [data]="element" (delete)="removeElement(i)" (calculateFromRule)="calculateFromRuleList($event)" >
    </app-rule-list-element>
   </div>
+  }
 </div>

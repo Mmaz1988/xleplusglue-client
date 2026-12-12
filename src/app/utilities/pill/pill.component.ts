@@ -13,10 +13,11 @@ import { ReadingOrderContext, ReadingSelection } from '../../reading-order';
 type PillVariant = 'glyph-grid' | 'text' | 'editor' | 'sem-vis' | 'content' | 'proof-files';
 
 @Component({
-  selector: 'app-pill',
-  templateUrl: './pill.component.html',
-  styleUrls: ['./pill.component.css'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
+    selector: 'app-pill',
+    templateUrl: './pill.component.html',
+    styleUrls: ['./pill.component.css'],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    standalone: false
 })
 export class PillComponent {
   @Input() badge = 'V';
@@ -84,7 +85,6 @@ export class PillComponent {
 
   open = false;
 
-  trackByIdx = (i: number) => i;
 
   toggle(): void {
     if (this.closeOnly && this.open) return;

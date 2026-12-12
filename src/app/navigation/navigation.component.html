@@ -8,9 +8,12 @@
            (change)="onToggle(udToggle)">
     <span class="slider"></span>
   </label>
-  <div class="parser-notice" *ngIf="isNavigationVisible && notice">{{ notice }}</div>
+  @if (isNavigationVisible && notice) {
+  <div class="parser-notice">{{ notice }}</div>
+  }
 
-  <div class="navigation-content" *ngIf="isNavigationVisible">
+  @if (isNavigationVisible) {
+  <div class="navigation-content">
     <ul>
       <!-- Navigation items -->
       <li class="has-submenu">
@@ -28,6 +31,7 @@
       <li><a routerLink="/home">Home</a></li>
     </ul>
   </div>
+  }
 </div>
 <div class="page-content">
   <router-outlet></router-outlet>

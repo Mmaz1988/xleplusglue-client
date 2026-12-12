@@ -4,9 +4,10 @@ import { GswbGraphVisComponent } from "../gswb-graph-vis/gswb-graph-vis.componen
 import { DerivationEntry } from './derivation-entries';
 
 @Component({
-  selector: 'app-derivation-container',
-  templateUrl: './derivation-container.component.html',
-  styleUrls: ['./derivation-container.component.css']
+    selector: 'app-derivation-container',
+    templateUrl: './derivation-container.component.html',
+    styleUrls: ['./derivation-container.component.css'],
+    standalone: false
 })
 
 

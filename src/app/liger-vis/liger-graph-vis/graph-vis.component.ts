@@ -188,9 +188,10 @@ const style = [
 ];
 
 @Component({
-  selector: 'app-graph-vis',
-  templateUrl: './graph-vis.component.html',
-  styleUrls: ['./graph-vis.component.css']
+    selector: 'app-graph-vis',
+    templateUrl: './graph-vis.component.html',
+    styleUrls: ['./graph-vis.component.css'],
+    standalone: false
 })
 export class GraphVisComponent implements OnInit, AfterViewInit, OnDestroy {
 

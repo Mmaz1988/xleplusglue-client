@@ -1,8 +1,9 @@
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 
 import { DataService, jsonRequestBody } from './data.service';
 import { SyntaxSourceService } from './syntax-source/syntax-source.service';
+import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
 
 describe('DataService', () => {
   let service: DataService;
@@ -10,7 +11,7 @@ describe('DataService', () => {
   let syntaxSource: SyntaxSourceService;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({ imports: [HttpClientTestingModule] });
+    TestBed.configureTestingModule({ imports: [], providers: [provideHttpClient(withInterceptorsFromDi()), provideHttpClientTesting()] });
     service = TestBed.inject(DataService);
     http = TestBed.inject(HttpTestingController);
     syntaxSource = TestBed.inject(SyntaxSourceService);

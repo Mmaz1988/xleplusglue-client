@@ -42,10 +42,11 @@ export function proofFileStatus(file: string | undefined, negative = false): Pro
  *  time, in a read-only TPTP editor. Rendered by app-pill's `proof-files` variant, so it
  *  exists only while the pill is open. */
 @Component({
-  selector: 'app-proof-files',
-  templateUrl: './proof-files.component.html',
-  styleUrls: ['./proof-files.component.css'],
-  encapsulation: ViewEncapsulation.None,
+    selector: 'app-proof-files',
+    templateUrl: './proof-files.component.html',
+    styleUrls: ['./proof-files.component.css'],
+    encapsulation: ViewEncapsulation.None,
+    standalone: false
 })
 export class ProofFilesComponent implements OnChanges, AfterViewInit {
   @Input() readings: ProofReading[] = [];

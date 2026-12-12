@@ -5,9 +5,10 @@ import { ReadingOrderContext, ReadingSelection } from "../../reading-order";
 import { PragmaticSelection } from "../../models/models";
 
 @Component({
-  selector: 'app-semvis-dialog',
-  templateUrl: './semvis-dialog.component.html',
-  styleUrls: ['./semvis-dialog.component.css']
+    selector: 'app-semvis-dialog',
+    templateUrl: './semvis-dialog.component.html',
+    styleUrls: ['./semvis-dialog.component.css'],
+    standalone: false
 })
 export class SemvisDialogComponent {
   @ViewChild('dialog', { static: true }) dialog!: ElementRef<HTMLDialogElement>;

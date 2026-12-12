@@ -20,9 +20,10 @@ function noSolutionText(data: { failure?: string }): string {
 }
 
 @Component({
-  selector: 'app-gswb-vis',
-  templateUrl: './gswb-vis.component.html',
-  styleUrls: ['./gswb-vis.component.css']
+    selector: 'app-gswb-vis',
+    templateUrl: './gswb-vis.component.html',
+    styleUrls: ['./gswb-vis.component.css'],
+    standalone: false
 })
 
 

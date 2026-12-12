@@ -26,9 +26,15 @@
          are the same edits. -->
     <app-liger-workspace preferField="pragmatics"></app-liger-workspace>
     <button type="button" (click)="applyRules()" [disabled]="loading || !uploadedContent.trim()">
-      <span *ngIf="!loading">Apply rules</span>
-      <span *ngIf="loading" class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
-      <span *ngIf="loading">Loading...</span>
+      @if (!loading) {
+      <span>Apply rules</span>
+      }
+      @if (loading) {
+      <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+      }
+      @if (loading) {
+      <span>Loading...</span>
+      }
     </button>
   </div>
 
@@ -47,18 +53,26 @@
       <app-editor #queryEditor [mode]="'liger'" [showControls]="false" [initialContent]="queryText" (contentChange)="queryText = $event"></app-editor>
     </div>
     <button type="button" (click)="runQuery()" [disabled]="queryLoading">
-      <span *ngIf="!queryLoading">Run query</span>
-      <span *ngIf="queryLoading" class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
-      <span *ngIf="queryLoading">Loading...</span>
+      @if (!queryLoading) {
+      <span>Run query</span>
+      }
+      @if (queryLoading) {
+      <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+      }
+      @if (queryLoading) {
+      <span>Loading...</span>
+      }
     </button>
   </div>
 </div>
 
 <div class="errorhandling" #errorhandle></div>
 
-<div class="query-result" *ngIf="queryResult">
+@if (queryResult) {
+<div class="query-result">
   {{ queryResult }}
 </div>
+}
 
 <ng-content select="[graph-navigation]"></ng-content>
 
@@ -67,63 +81,85 @@
     <app-graph-vis #cy1 [graphID]="'graph-inspector-cy'" [graphStyle]="'liger'"></app-graph-vis>
   </div>
 
-  <aside class="solutions-panel" *ngIf="activeResultKind === 'query' && querySolutions.length">
+  @if (activeResultKind === 'query' && querySolutions.length) {
+  <aside class="solutions-panel">
     <div class="solutions-header">
       <h4>Solutions</h4>
       <span>{{ querySolutions.length }}</span>
     </div>
 
-    <details #solutionCard class="solution-card" *ngFor="let solution of querySolutions; let i = index" [open]="isSolutionActive(i)" (toggle)="onSolutionToggle(i, solutionCard.open)">
+    @for (solution of querySolutions; track solution; let i = $index) {
+    <details #solutionCard class="solution-card" [open]="isSolutionActive(i)" (toggle)="onSolutionToggle(i, solutionCard.open)">
       <summary>
         Solution {{ i + 1 }}
         <span class="solution-signature">{{ solution.signature }}</span>
       </summary>
 
-      <div class="solution-variable" *ngFor="let variable of solutionEntries(solution)">
+      @for (variable of solutionEntries(solution); track variable.variable) {
+      <div class="solution-variable">
         <div class="solution-variable-name">{{ variable.variable }}</div>
 
-        <div class="solution-node" *ngFor="let node of variable.nodes">
+        @for (node of variable.nodes; track node.node) {
+        <div class="solution-node">
           <div class="solution-node-id">Node {{ node.node }}</div>
           <ul class="solution-constraints">
-            <li *ngFor="let constraint of node.constraints">{{ constraint }}</li>
+            @for (constraint of node.constraints; track constraint) {
+            <li>{{ constraint }}</li>
+            }
           </ul>
         </div>
+        }
       </div>
+      }
     </details>
+    }
   </aside>
+  }
 
-  <aside class="solutions-panel" *ngIf="activeResultKind === 'rules' && ruleAnnotations.length">
+  @if (activeResultKind === 'rules' && ruleAnnotations.length) {
+  <aside class="solutions-panel">
     <div class="solutions-header">
       <h4>Applied rules</h4>
       <span>{{ ruleAnnotations.length }}</span>
     </div>
 
-    <div class="solution-nav" *ngIf="ruleAnnotations.length">
+    @if (ruleAnnotations.length) {
+    <div class="solution-nav">
       <button type="button" (click)="previousRuleVariant()" [disabled]="ruleAnnotations.length < 2">◀ Prev result</button>
       <span>
         Result {{ (activeRuleAnnotationIndex ?? 0) + 1 }} / {{ ruleAnnotations.length }}
-        <span *ngIf="ruleAnnotations[activeRuleAnnotationIndex ?? 0]?.sentence"> ({{ ruleAnnotations[activeRuleAnnotationIndex ?? 0]?.sentence }})</span>
+        @if (ruleAnnotations[activeRuleAnnotationIndex ?? 0]?.sentence) {
+        <span> ({{ ruleAnnotations[activeRuleAnnotationIndex ?? 0]?.sentence }})</span>
+        }
       </span>
       <button type="button" (click)="nextRuleVariant()" [disabled]="ruleAnnotations.length < 2">Next result ▶</button>
     </div>
+    }
 
-    <div class="solution-variable" *ngIf="ruleAnnotations[activeRuleAnnotationIndex ?? 0] as selectedAnnotation">
+    @if (ruleAnnotations[activeRuleAnnotationIndex ?? 0]; as selectedAnnotation) {
+    <div class="solution-variable">
       <div class="solution-variable-name">Selected result</div>
       <div class="solution-node">
         <div class="solution-node-id">Sentence</div>
         <pre class="solution-constraints">{{ selectedAnnotation.sentence || 'n/a' }}</pre>
       </div>
       <div class="solution-variable-name">MC sets: {{ appliedNumberOfMCsets }}</div>
-      <div class="solution-node" *ngIf="appliedMeaningConstructors.trim().length">
+      @if (appliedMeaningConstructors.trim().length) {
+      <div class="solution-node">
         <div class="solution-node-id">Meaning constructors</div>
         <pre class="solution-constraints">{{ appliedMeaningConstructors }}</pre>
       </div>
+      }
     </div>
+    }
 
-    <details #ruleCard class="solution-card" *ngFor="let rule of appliedRules; let i = index" [open]="isRuleActive(i)" (toggle)="onRuleToggle(i, ruleCard.open)">
+    @for (rule of appliedRules; track rule; let i = $index) {
+    <details #ruleCard class="solution-card" [open]="isRuleActive(i)" (toggle)="onRuleToggle(i, ruleCard.open)">
       <summary>
         Rule {{ rule.index + 1 }}
-        <span class="solution-signature" *ngIf="rule.lineNumber !== undefined">Line {{ rule.lineNumber }}</span>
+        @if (rule.lineNumber !== undefined) {
+        <span class="solution-signature">Line {{ rule.lineNumber }}</span>
+        }
       </summary>
 
       <div class="solution-variable">
@@ -136,14 +172,22 @@
 
         <div class="solution-node">
           <div class="solution-node-id">Added facts</div>
-          <ul class="solution-constraints" *ngIf="ruleFacts(rule).length; else noRuleFacts">
-            <li *ngFor="let fact of ruleFacts(rule)">{{ ruleFactText(fact) }}</li>
+          @if (ruleFacts(rule).length) {
+          <ul class="solution-constraints">
+            @for (fact of ruleFacts(rule); track fact) {
+            <li>{{ ruleFactText(fact) }}</li>
+            }
           </ul>
-          <ng-template #noRuleFacts>
+          } @else {
+
             <div class="inspector-help">No added facts.</div>
-          </ng-template>
+          
+          }
+          
         </div>
       </div>
     </details>
+    }
   </aside>
+  }
 </div>

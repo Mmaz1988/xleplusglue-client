@@ -29,9 +29,10 @@ export const ANAPHORA_AVERAGER_LABELS: Record<AnaphoraAverager, string> = {
  *  comes out of `selectionChange`. Every row is a ranker; selected ones come first, in priority
  *  order. At least one ranker stays selected. */
 @Component({
-  selector: 'app-anaphora-ranker-settings',
-  templateUrl: './anaphora-ranker-settings.component.html',
-  styleUrls: ['./anaphora-ranker-settings.component.css'],
+    selector: 'app-anaphora-ranker-settings',
+    templateUrl: './anaphora-ranker-settings.component.html',
+    styleUrls: ['./anaphora-ranker-settings.component.css'],
+    standalone: false
 })
 export class AnaphoraRankerSettingsComponent implements OnChanges {
   @Input() rankers: string[] | undefined;

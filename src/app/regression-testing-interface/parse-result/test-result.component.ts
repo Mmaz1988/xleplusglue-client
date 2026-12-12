@@ -7,9 +7,10 @@ type GswbSolution = { id: string; solution: string };
 type GswbDiscriminant = any;
 
 @Component({
-  selector: 'app-test-result',
-  templateUrl: './test-result.component.html',
-  styleUrls: ['./test-result.component.css']
+    selector: 'app-test-result',
+    templateUrl: './test-result.component.html',
+    styleUrls: ['./test-result.component.css'],
+    standalone: false
 })
 export class TestResultComponent  {
 

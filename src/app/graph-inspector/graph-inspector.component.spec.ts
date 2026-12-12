@@ -12,8 +12,9 @@ import { fileSourceSpy } from '../liger-workspace/liger-workspace.testing';
 import { ToggleDisplayComponent } from '../utilities/toggle-display/toggle-display.component';
 
 @Component({
-  selector: 'app-graph-vis',
-  template: ''
+    selector: 'app-graph-vis',
+    template: '',
+    standalone: false
 })
 class GraphVisStubComponent {
   @Input() graphID!: string;

@@ -1,13 +1,25 @@
   <h3>Derivation:</h3>
-  <div *ngIf="entries.length" class="solution-nav">
-    <button *ngIf="entries.length > 1" type="button" (click)="previous()">&#9664; Prev</button>
-    <span>{{ entries[index]?.label }}<ng-container *ngIf="entries.length > 1"> ({{ index + 1 }} / {{ entries.length }})</ng-container></span>
-    <button *ngIf="entries.length > 1" type="button" (click)="next()">Next &#9654;</button>
+  @if (entries.length) {
+  <div class="solution-nav">
+    @if (entries.length > 1) {
+    <button type="button" (click)="previous()">&#9664; Prev</button>
+    }
+    <span>{{ entries[index]?.label }}@if (entries.length > 1) {
+ ({{ index + 1 }} / {{ entries.length }})
+}</span>
+    @if (entries.length > 1) {
+    <button type="button" (click)="next()">Next &#9654;</button>
+    }
   </div>
-  <div class="viscontainer" *ngIf="showEditor">
+  }
+  @if (showEditor) {
+  <div class="viscontainer">
       <app-editor #editorVis [mode]="'glue'">
       </app-editor>
   </div>
-  <div class="viscontainer" *ngIf="showGraph">
+  }
+  @if (showGraph) {
+  <div class="viscontainer">
     <app-gswb-graph-vis #graphVis [graphID]="'gswbCy1'"></app-gswb-graph-vis>
 </div>
+  }

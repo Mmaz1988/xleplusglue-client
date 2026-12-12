@@ -5,9 +5,10 @@ import {GswbPreferences, withSupportedGswbProver} from "../../models/models";
 import {GSWB_OUTPUT_STYLES} from "../../app-defaults";
 
 @Component({
-  selector: 'app-gswb-settings',
-  templateUrl: './gswb-settings.component.html',
-  styleUrls: ['./gswb-settings.component.css']
+    selector: 'app-gswb-settings',
+    templateUrl: './gswb-settings.component.html',
+    styleUrls: ['./gswb-settings.component.css'],
+    standalone: false
 })
 export class GswbSettingsComponent {
 

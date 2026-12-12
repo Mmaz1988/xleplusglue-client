@@ -39,9 +39,10 @@ export function configRoots(files: StoreFiles | null, ud: boolean): ConfigRoot[]
  *  selections beside it. It opens the choice in the shared LiGER workspace, so the rule set
  *  every view shows is the one picked here. */
 @Component({
-  selector: 'app-liger-config-loader',
-  templateUrl: './liger-config-loader.component.html',
-  styleUrls: ['./liger-config-loader.component.css'],
+    selector: 'app-liger-config-loader',
+    templateUrl: './liger-config-loader.component.html',
+    styleUrls: ['./liger-config-loader.component.css'],
+    standalone: false
 })
 export class LigerConfigLoaderComponent implements OnInit, OnDestroy {
 

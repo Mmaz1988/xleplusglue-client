@@ -1,5 +1,7 @@
 <div class="test-result-block" [ngClass]="tints">
-  <span *ngIf="displayIndex !== null" class="index-badge">{{ displayIndex }}</span>
+  @if (displayIndex !== null) {
+  <span class="index-badge">{{ displayIndex }}</span>
+  }
 
   <div class="sentence-line">{{sentence_id}}: {{sentence}}</div>
   <div>

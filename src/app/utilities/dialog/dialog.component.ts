@@ -9,9 +9,10 @@ type DialogContent =
   | { kind: 'semvis', items: any[], discriminants?: any[], startIndex?: number, meaningConstructors?: string, svgSolutions?: boolean };
 
 @Component({
-  selector: 'app-dialog',
-  templateUrl: './dialog.component.html',
-  styleUrls: ['./dialog.component.css']
+    selector: 'app-dialog',
+    templateUrl: './dialog.component.html',
+    styleUrls: ['./dialog.component.css'],
+    standalone: false
 })
 export class DialogComponent {
   @ViewChild('dialog') dialog!: ElementRef<HTMLDialogElement>;

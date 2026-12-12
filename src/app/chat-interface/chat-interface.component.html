@@ -20,7 +20,8 @@
 </app-toggle-display>
 </div>
 
-<mat-tab-group *ngIf="tabsInitialized">
+@if (tabsInitialized) {
+<mat-tab-group>
   <mat-tab label="Chat">
     <div class="tab-content">
       <app-hover-sidebar label="Chat options">
@@ -62,8 +63,13 @@
         Axioms GSWB returned with the readings so far. Sent to Vampire after the rule set's
         axioms; cleared by "New conversation".
       </p>
-      <pre class="derived-axioms" *ngIf="derivedAxioms.trim(); else noDerivedAxioms">{{ derivedAxioms }}</pre>
-      <ng-template #noDerivedAxioms><p class="derived-help">None yet.</p></ng-template>
+      @if (derivedAxioms.trim()) {
+      <pre class="derived-axioms">{{ derivedAxioms }}</pre>
+      } @else {
+      <p class="derived-help">None yet.</p>
+      }
+      
     </div>
   </mat-tab>
 </mat-tab-group>
+}
