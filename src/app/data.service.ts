@@ -41,6 +41,8 @@ import {
   GrammarUploadResult,
   LigerStoredGrammar,
   LigerStoredGrammarRequest,
+  LigerLexicalEdges,
+  LigerLexicalEdgesRequest,
   LigerMergeResponse,
   LigerStructure,
   LigerStructureMergeRequest,
@@ -265,6 +267,12 @@ export class DataService {
    *  changes to it. 410 when `revision` has left the store's history. */
   useStoredGrammar(request: LigerStoredGrammarRequest): Observable<LigerStoredGrammar> {
     return this.http.post<LigerStoredGrammar>(`${this.ligerpage}/use_stored_grammar`, request);
+  }
+
+  /** XLE's lexical edges for a sentence, with a store grammar LiGER need not have loaded.
+   *  Pins no revision and leaves LiGER's loaded grammar alone. */
+  xleLexicalEdges(request: LigerLexicalEdgesRequest): Observable<LigerLexicalEdges> {
+    return this.http.post<LigerLexicalEdges>(`${this.ligerpage}/xle_lexical_edges`, request);
   }
 
   // grammar store (Redis API; xleplusglue docs/plans/GRAMMAR_STORE_PLAN.md)

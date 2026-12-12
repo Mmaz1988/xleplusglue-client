@@ -2,14 +2,14 @@ import { Component, OnInit, ViewChild } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import {
-  GrammarExplorerComponent, GrammarFileService, WORKSPACE_STORAGE_PREFIX, WorkspaceStore, XLE_ORACLE_DISABLED,
-  XleOracleService,
+  GrammarExplorerComponent, GrammarFileService, WORKSPACE_STORAGE_PREFIX, WorkspaceStore, XleOracle,
 } from 'xle-grammar-explorer';
 
 import { DataService } from '../data.service';
 import { FileTree, GrammarStoreSummary, GrammarUploadResult } from '../models/models';
 import { APP_DEFAULTS } from '../app-defaults';
 import { formatStoreRef, parseStoreRef, pathTree } from '../liger-workspace/grammar-store-ref';
+import { LigerXleOracle } from './liger-xle-oracle';
 import { RedisGrammarFileService } from './redis-grammar-file.service';
 import {
   PickedFolder, guessDestination, normalizeFolder, readPickedFolder, rememberUploadBase, uploadBase,
@@ -43,19 +43,14 @@ const LAST_GRAMMAR_KEY = 'xleplusglue.grammar-explorer.grammar';
   selector: 'app-grammar-explorer-view',
   templateUrl: './grammar-explorer-view.component.html',
   styleUrls: ['./grammar-explorer-view.component.css'],
-  // WorkspaceStore and XleOracleService are root-provided in the library; instances of
-  // their own here are what make the two tokens below apply to this view only.
+  // WorkspaceStore is root-provided in the library; an instance of its own here is what
+  // makes the storage prefix apply to this view only.
   providers: [
     RedisGrammarFileService,
     WorkspaceStore,
-    XleOracleService,
     { provide: GrammarFileService, useExisting: RedisGrammarFileService },
     { provide: WORKSPACE_STORAGE_PREFIX, useValue: 'xleplusglue.grammar-explorer' },
-    {
-      provide: XLE_ORACLE_DISABLED,
-      useValue: 'XLE cannot check against the grammar store from this view yet. To parse with this ' +
-        'grammar, load it with the grammar loader of an analysis view.',
-    },
+    { provide: XleOracle, useClass: LigerXleOracle },
   ],
 })
 export class GrammarExplorerViewComponent implements OnInit {

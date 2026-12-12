@@ -4,6 +4,8 @@ import { FormsModule } from '@angular/forms';
 import { Component, Input, NO_ERRORS_SCHEMA } from '@angular/core';
 import { Observable, of, throwError } from 'rxjs';
 
+import { XleOracle } from 'xle-grammar-explorer';
+import { LigerXleOracle } from './liger-xle-oracle';
 import { GrammarExplorerViewComponent } from './grammar-explorer-view.component';
 import { DataService } from '../data.service';
 import { GrammarStoreSummary, GrammarUploadResult } from '../models/models';
@@ -92,6 +94,11 @@ describe('GrammarExplorerViewComponent', () => {
     fixture.debugElement.query((d) => d.name === 'app-file-tree').triggerEventHandler('nodeDoubleClicked', DEFAULT);
     fixture.detectChanges();
     expect(explorers()[0].componentInstance.directory).toBe(`store:grammars/${DEFAULT}`);
+  });
+
+  it('gives the explorer LiGER as its XLE', async () => {
+    await create(ONE_STORE);
+    expect(explorers()[0].injector.get(XleOracle)).toBeInstanceOf(LigerXleOracle);
   });
 
   it('opens the grammar picked last in this store', async () => {

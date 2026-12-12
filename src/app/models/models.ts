@@ -1,3 +1,4 @@
+import type { XleEdge } from 'xle-grammar-explorer';
 import type { AnaphoraRankingTable } from '../analysis-model';
 import type { ReadingSelection } from '../reading-order';
 import { SafeHtml } from '@angular/platform-browser';
@@ -231,6 +232,22 @@ export interface LigerStoredGrammarRequest {
 /** /use_stored_grammar's answer: `grammar` is the server-side copy, usable as a grammar path. */
 export interface LigerStoredGrammar {
   grammar: string;
+  store: string;
+  revision: number;
+  currentRevision: number;
+}
+
+/** /xle_lexical_edges: a sentence checked with a store grammar (`revision` absent: the current one). */
+export interface LigerLexicalEdgesRequest {
+  store: string;
+  path: string;
+  sentence: string;
+  revision?: number | null;
+}
+
+/** XLE's lexical edges for the sentence, unclassified, and the revision they come from. */
+export interface LigerLexicalEdges {
+  edges: XleEdge[];
   store: string;
   revision: number;
   currentRevision: number;
