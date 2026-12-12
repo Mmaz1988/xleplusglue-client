@@ -1,5 +1,6 @@
-import { Component, ViewChild, AfterViewInit, OnDestroy, ElementRef } from '@angular/core';
-import { Router } from '@angular/router';
+import { Component, ViewChild, AfterViewInit, OnDestroy, ElementRef, inject } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
+import { analysisLinkOf } from '../analysis-link';
 import { Subscription, forkJoin, of } from 'rxjs';
 import {LigerVisComponent} from "../liger-vis/liger-vis.component";
 import {GswbVisComponent} from "../gswb-vis/gswb-vis.component";
@@ -96,6 +97,8 @@ export class GlueInterfaceComponent implements AfterViewInit, OnDestroy {
   private sequenceAnalyses: SequenceAnalysis[] = [];
   previousSentenceAnalyses: SentenceAnalysis[] = [];
   previousSequenceAnalyses: SequenceAnalysis[] = [];
+  /** The sentence this page was opened for, if any. */
+  readonly link = analysisLinkOf(inject(ActivatedRoute, { optional: true })?.snapshot.queryParamMap);
   private analysisDocumentSessionKey = this.newAnalysisSessionKey();
   private analysisDocument: XlePlusGlueDocument = this.documentBuilder.newDocument(this.analysisDocumentSessionKey, 'lfgxdrt');
   private pendingDocumentSave: XlePlusGlueDocument | null = null;

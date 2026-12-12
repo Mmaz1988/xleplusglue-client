@@ -1,4 +1,6 @@
-import { Component, ViewChild, EventEmitter, ElementRef, AfterViewInit, Input } from '@angular/core';
+import { Component, ViewChild, EventEmitter, ElementRef, AfterViewInit, Input, OnInit } from '@angular/core';
+import { first } from 'rxjs/operators';
+import { AnalysisLink } from '../analysis-link';
 import {RuleListComponent} from "./rule-list/rule-list.component";
 import {GraphVisComponent} from "./liger-graph-vis/graph-vis.component";
 import {GrammarLoaderComponent} from "../utilities/grammar-loader/grammar-loader.component";
@@ -25,7 +27,7 @@ function latest(path: string): string {
     styleUrls: ['./liger-vis.component.css'],
     standalone: false
 })
-export class LigerVisComponent implements AfterViewInit {
+export class LigerVisComponent implements OnInit, AfterViewInit {
 
   @Input() semanticSolutionReady = false;
 
@@ -42,6 +44,31 @@ export class LigerVisComponent implements AfterViewInit {
     }
     // Otherwise (first shown, or another grammar picked in the explorer) the loader loads
     // the shared grammar with its config. Sentences already parsed stay as they are.
+  }
+
+  /** A sentence to parse with a grammar as soon as that is loaded (the page was opened for it).
+   *  Not once the page has an analysis: coming back to it must not replace that. */
+  @Input() link: AnalysisLink | null = null;
+  private linked = false;
+
+  ngOnInit(): void {
+    if (!this.link || this.workspaceState.getState().liger) return;
+    this.linked = true;
+    this.defaultValue = this.link.sentence;
+    this.sharedGrammar = latest(this.link.grammar);
+    this.grammarMemory.set(SHARED_GRAMMAR, this.sharedGrammar);
+  }
+
+  onGrammarSettled(loaded: boolean): void {
+    if (!loaded) this.linked = false; // the loader says why; another grammar is the user's choice
+  }
+
+  /** The grammar is loaded and its rule set opening: parses the linked sentence, once. */
+  parseLinked(): void {
+    if (!this.linked) return;
+    this.linked = false;
+    this.ligerWorkspace.state$.pipe(first(state => !state.loading)).subscribe(() =>
+      this.analyzeSentence(this.textarea.nativeElement.value, this.semanticsRules()));
   }
 
   /** The grammar shared with the explorer, without a revision: the latest is loaded. */

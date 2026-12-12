@@ -36,7 +36,7 @@
     "rxjs": "~7.8.0",
     "tippy.js": "^4.3.5",
     "tslib": "^2.3.0",
-    "xle-grammar-explorer": "file:../xle-grammar-explorer/dist/xle-grammar-explorer-0.0.5.tgz",
+    "xle-grammar-explorer": "file:../xle-grammar-explorer/dist/xle-grammar-explorer-0.0.6.tgz",
     "zone.js": "~0.15.1"
   },
   "devDependencies": {

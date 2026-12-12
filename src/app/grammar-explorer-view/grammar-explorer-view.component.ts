@@ -1,10 +1,13 @@
 import { Component, OnInit, ViewChild } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
+import { Location } from '@angular/common';
+import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import {
   GrammarExplorerComponent, GrammarFileService, WORKSPACE_STORAGE_PREFIX, WorkspaceStore, XleOracle,
 } from 'xle-grammar-explorer';
 
+import { ANALYSIS_PATH, AnalysisLink } from '../analysis-link';
 import { DataService } from '../data.service';
 import { FileTree, GrammarStoreSummary, GrammarUploadResult } from '../models/models';
 import { APP_DEFAULTS } from '../app-defaults';
@@ -75,7 +78,8 @@ export class GrammarExplorerViewComponent implements OnInit {
   readonly syncCommand = GrammarExplorerViewComponent.SYNC_COMMAND;
 
   constructor(private data: DataService, readonly files: RedisGrammarFileService,
-              private memory: GrammarMemoryService, readonly syntaxSource: SyntaxSourceService) {}
+              private memory: GrammarMemoryService, readonly syntaxSource: SyntaxSourceService,
+              private router: Router, private location: Location) {}
 
   async ngOnInit(): Promise<void> {
     await this.refreshStores();
@@ -164,6 +168,14 @@ export class GrammarExplorerViewComponent implements OnInit {
     this.pickerOpen = false;
     this.remember(path);
     this.generation++;
+  }
+
+  /** Parses the sentence bar's sentence on the analysis page, in a new browser tab: this one
+   *  may have unsaved edits. */
+  openInAnalysis({ sentence, mainPath }: { sentence: string; mainPath: string }): void {
+    const link: AnalysisLink = { sentence, grammar: formatStoreRef({ store: this.store, path: mainPath, revision: null }) };
+    const url = this.router.serializeUrl(this.router.createUrlTree([ANALYSIS_PATH], { queryParams: link }));
+    window.open(this.location.prepareExternalUrl(url), '_blank', 'noopener');
   }
 
   togglePicker(): void {

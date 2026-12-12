@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
-import { of } from 'rxjs';
+import { BehaviorSubject, of } from 'rxjs';
 
 import { LigerVisComponent } from './liger-vis.component';
 import { XlePrologStore } from '../representation-view/xle-prolog-store.service';
@@ -44,6 +44,33 @@ describe('LigerVisComponent', () => {
     parse.click();
 
     expect(analyze).toHaveBeenCalledWith(jasmine.any(String), 'EDITED SEMANTICS');
+  });
+
+  it('parses the sentence it was opened for once its grammar and rule set are there', () => {
+    const states = new BehaviorSubject<{ loading: string | null }>({ loading: 'toy.yaml' });
+    (workspace as any).state$ = states;
+    const opened = () => {
+      const other = TestBed.createComponent(LigerVisComponent);
+      other.componentRef.setInput('link', { sentence: 'It ran.', grammar: 'store:grammars/dev/toy.lfg@r3' });
+      other.detectChanges();
+      return { vis: other.componentInstance, analyze: spyOn(other.componentInstance, 'analyzeSentence') };
+    };
+    const { vis, analyze } = opened();
+    expect(vis.sharedGrammar).toBe('store:grammars/dev/toy.lfg');
+    vis.onGrammarSettled(true);
+    vis.parseLinked();
+    expect(analyze).not.toHaveBeenCalled();
+    workspace.semantics = 'TOY RULES';
+    states.next({ loading: null });
+    expect(analyze).toHaveBeenCalledOnceWith('It ran.', 'TOY RULES');
+    vis.parseLinked(); // another grammar picked later
+    expect(analyze).toHaveBeenCalledTimes(1);
+
+    const failed = opened();
+    failed.vis.onGrammarSettled(false);
+    failed.vis.parseLinked();
+    expect(failed.analyze).not.toHaveBeenCalled();
+    localStorage.removeItem('xleplusglue.shared-grammar');
   });
 
   it('parses without rules while no rule set is loaded', () => {

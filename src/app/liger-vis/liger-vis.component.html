@@ -58,7 +58,9 @@
   #grammarLoader
   [loadedPath]="loadedGrammarPath"
   [defaultGrammar]="sharedGrammar"
-  (grammarLoaded)="onGrammarLoaded($event)">
+  (grammarLoaded)="onGrammarLoaded($event)"
+  (grammarSettled)="onGrammarSettled($event.copy !== null)"
+  (configChosen)="parseLinked()">
 </app-grammar-loader>
 <app-liger-config-loader></app-liger-config-loader>
 <app-toggle-display type="liger" showText="Show rule set" hideText="Hide rule set">

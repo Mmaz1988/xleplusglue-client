@@ -140,6 +140,7 @@
 
 @for (key of explorerKeys; track key) {
 <div class="explorer-host">
-  <app-grammar-explorer [directory]="workspace"></app-grammar-explorer>
+  <app-grammar-explorer [directory]="workspace" sentenceAction="Open in Analysis ↗"
+                        (openSentence)="openInAnalysis($event)"></app-grammar-explorer>
 </div>
 }

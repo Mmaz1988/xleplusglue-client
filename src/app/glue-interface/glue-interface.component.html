@@ -35,7 +35,7 @@
     <button class="toggle-button" (click)="isFirstDivMinimized = !isFirstDivMinimized">
       <<
     </button>
-    <app-liger-vis #l1 [semanticSolutionReady]="hasGswbSemanticSolution()"></app-liger-vis>
+    <app-liger-vis #l1 [link]="link" [semanticSolutionReady]="hasGswbSemanticSolution()"></app-liger-vis>
   </div>
   @if (isFirstDivMinimized) {
   <button class="toggle-button-max" (click)="isFirstDivMinimized = !isFirstDivMinimized">

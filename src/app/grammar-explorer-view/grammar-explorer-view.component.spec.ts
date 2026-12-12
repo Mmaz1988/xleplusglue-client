@@ -282,4 +282,17 @@ describe('GrammarExplorerViewComponent', () => {
       expect(normalizeFolder('a/../b')).toBe('');
     });
   });
+
+  it('opens a sentence in a new analysis tab, with the shown grammar', async () => {
+    await create(of({ stores: [] }));
+    view.store = 'grammars';
+    const open = spyOn(window, 'open');
+    view.openInAnalysis({ sentence: 'Is it A&B?', mainPath: FRACAS });
+    const [url, target] = open.calls.mostRecent().args as string[];
+    const params = new URL(url, 'http://localhost').searchParams;
+    expect(target).toBe('_blank');
+    expect(url.startsWith('/demo?')).toBeTrue();
+    expect(params.get('sentence')).toBe('Is it A&B?');
+    expect(params.get('grammar')).toBe(`store:grammars/${FRACAS}`);
+  });
 });
