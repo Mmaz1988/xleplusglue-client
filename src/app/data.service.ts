@@ -42,7 +42,7 @@ import {
   LigerStoredGrammar,
   LigerStoredGrammarRequest,
   LigerLexicalEdges,
-  LigerLexicalEdgesRequest,
+  LigerHealth, LigerLexicalEdgesRequest,
   LigerMergeResponse,
   LigerStructure,
   LigerStructureMergeRequest,
@@ -267,6 +267,11 @@ export class DataService {
    *  changes to it. 410 when `revision` has left the store's history. */
   useStoredGrammar(request: LigerStoredGrammarRequest): Observable<LigerStoredGrammar> {
     return this.http.post<LigerStoredGrammar>(`${this.ligerpage}/use_stored_grammar`, request);
+  }
+
+  /** Whether LiGER is up and has an XLE to run. */
+  ligerHealth(): Observable<LigerHealth> {
+    return this.http.get<LigerHealth>(`${this.ligerpage}/health`);
   }
 
   /** XLE's lexical edges for a sentence, with a store grammar LiGER need not have loaded.

@@ -237,6 +237,13 @@ export interface LigerStoredGrammar {
   currentRevision: number;
 }
 
+/** /health: `xle` is null when LiGER cannot tell; `message` says why it is false. */
+export interface LigerHealth {
+  status: string;
+  xle: boolean | null;
+  message: string | null;
+}
+
 /** /xle_lexical_edges: a sentence checked with a store grammar (`revision` absent: the current one). */
 export interface LigerLexicalEdgesRequest {
   store: string;

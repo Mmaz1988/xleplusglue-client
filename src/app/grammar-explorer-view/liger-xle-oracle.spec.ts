@@ -5,6 +5,7 @@ import { LigerXleOracle } from './liger-xle-oracle';
 import { RedisGrammarFileService } from './redis-grammar-file.service';
 
 const URL = 'http://localhost:8080/xle_lexical_edges';
+const HEALTH = 'http://localhost:8080/health';
 const MAIN = 'dev/g/main.lfg.glue';
 const EDGE = {
   handle: '(Edge)0x1', label: 'owl:1[0,3]', isSurface: true, surface: '', lexentryFound: true, unknown: false,
@@ -70,6 +71,49 @@ describe('LigerXleOracle', () => {
     http.expectOne(URL).flush({ edges: [], store: 'grammars', revision: 81, currentRevision: 81 });
     expect(await up).toEqual([]);
     expect(oracle.status).toBe('ready');
+  });
+
+  it('asks once, when the bar opens, whether LiGER has an XLE', async () => {
+    const checked = oracle.check();
+    expect(oracle.status).toBe('checking');
+    http.expectOne(HEALTH).flush({ status: 'ok', xle: true, message: null });
+    expect(await checked).toBe('ready');
+    expect(await oracle.check()).toBe('ready');
+  });
+
+  it('says at once that LiGER is down, and Retry finds it back', async () => {
+    const checked = oracle.check();
+    http.expectOne(HEALTH).error(new ProgressEvent('error'));
+    expect(await checked).toBe('absent');
+    expect(oracle.absentHint).toContain('not reachable');
+
+    const again = oracle.recheck();
+    http.expectOne(HEALTH).flush({ status: 'ok', xle: null, message: null });  // it cannot tell
+    expect(await again).toBe('ready');
+  });
+
+  it('tells a LiGER without XLE apart from none, and asks it nothing', async () => {
+    const checked = oracle.check();
+    http.expectOne(HEALTH).flush({ status: 'ok', xle: false, message: 'No xle program in /xle/bin' });
+    expect(await checked).toBe('absent');
+    expect(oracle.absentHint).toContain('LiGER is running');
+    expect(oracle.error).toContain('/xle/bin');
+    expect(await oracle.coverage(MAIN, 'owl')).toBeUndefined();  // afterEach: no request
+  });
+
+  it('leaves a LiGER without /health to the first question', async () => {
+    const checked = oracle.check();
+    http.expectOne(HEALTH).flush({}, { status: 404, statusText: 'Not Found' });
+    expect(await checked).toBe('ready');
+  });
+
+  it('keeps a question\'s answer over a health check that fails later', async () => {
+    const checked = oracle.check();
+    const answer = oracle.coverage(MAIN, 'owl');
+    http.expectOne(URL).flush({ edges: [EDGE], store: 'grammars', revision: 81, currentRevision: 81 });
+    await answer;
+    http.expectOne(HEALTH).error(new ProgressEvent('error'));
+    expect(await checked).toBe('ready');
   });
 
   it('does not let an earlier question\'s failure replace the latest answer', async () => {
