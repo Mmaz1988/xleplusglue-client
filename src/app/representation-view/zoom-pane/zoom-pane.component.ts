@@ -1,12 +1,14 @@
 import { AfterViewInit, Component, ElementRef, NgZone, OnDestroy, ViewChild } from '@angular/core';
+import { setFullWindow } from '../full-window';
 
 const MIN_SCALE = 0.02;
 const MAX_SCALE = 8;
 /** A press that moves less than this is a click. */
 const DRAG_THRESHOLD = 4;
 
-/** A window onto larger content (HTML or SVG): the wheel zooms at the pointer, dragging pans.
- *  Buttons of the content go into the toolbar with the attribute `pane-actions`. */
+/** A window onto larger content (HTML or SVG): the wheel zooms at the pointer, dragging pans,
+ *  a double click shows all of it. Controls of the content go into the corner with the attribute
+ *  `pane-actions`. */
 @Component({
   selector: 'app-zoom-pane',
   templateUrl: './zoom-pane.component.html',
@@ -37,6 +39,8 @@ export class ZoomPaneComponent implements AfterViewInit, OnDestroy {
     // Outside Angular: moving the view changes nothing Angular draws.
     this.zone.runOutsideAngular(() => {
       viewport.addEventListener('wheel', event => this.onWheel(event), { passive: false, signal });
+      // Two clicks on something that folds are two folds.
+      viewport.addEventListener('dblclick', event => { if (!(event.target as Element).closest('[role=button]')) this.fit(); }, { signal });
       viewport.addEventListener('pointerdown', event => this.onDown(event), { signal });
       viewport.addEventListener('pointermove', event => this.onMove(event), { signal });
       viewport.addEventListener('pointerup', () => this.endDrag(), { signal });
@@ -65,22 +69,13 @@ export class ZoomPaneComponent implements AfterViewInit, OnDestroy {
     });
   }
 
-  /** The whole content, centred; never larger than 100 %. */
+  /** The whole content, centred; larger than 100 % only in a full window. */
   fit(): void {
     const { width, height } = this.size();
     const view = this.viewport?.nativeElement;
     if (!view?.clientWidth || !width || !height) return;
-    this.center(Math.min(view.clientWidth / (width + 20), view.clientHeight / (height + 20), 1));
+    this.center(Math.min(view.clientWidth / (width + 20), view.clientHeight / (height + 20), this.enlarged ? 2.5 : 1));
     this.moved = false;
-  }
-
-  /** 100 %, keeping the middle of the view in place. */
-  actualSize(): void {
-    this.zoomAt(1 / this.scale, this.viewport.nativeElement.clientWidth / 2, this.viewport.nativeElement.clientHeight / 2);
-  }
-
-  zoomBy(factor: number): void {
-    this.zoomAt(factor, this.viewport.nativeElement.clientWidth / 2, this.viewport.nativeElement.clientHeight / 2);
   }
 
   /** Moves the content by a distance measured in its own units. */
@@ -91,18 +86,16 @@ export class ZoomPaneComponent implements AfterViewInit, OnDestroy {
     this.apply();
   }
 
-  /** Fills the window, or goes back. As a popover it lies above dialogs and their transforms. */
   toggleEnlarged(): void {
-    const frame = this.frame.nativeElement;
     this.enlarged = !this.enlarged;
-    if (this.enlarged) {
-      frame.setAttribute('popover', 'manual');
-      frame.showPopover?.();
-    } else {
-      frame.hidePopover?.();
-      frame.removeAttribute('popover');
-    }
+    setFullWindow(this.frame.nativeElement, this.enlarged);
     this.fitSoon();
+  }
+
+  closeEnlarged(event: Event): void {
+    if (!this.enlarged) return;
+    event.stopPropagation(); // what is around it stays as large as it is
+    this.toggleEnlarged();
   }
 
   private center(scale: number): void {

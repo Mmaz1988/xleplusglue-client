@@ -95,6 +95,7 @@ describe('RepresentationViewComponent', () => {
 
     open('Grid');
     expect(shown()).toEqual(['C-structure', 'F-structure', 'Semantics']);
+    expect((all('.shown section') as HTMLElement[]).map(section => section.style.gridColumn)).toEqual(['span 3', 'span 3', 'span 6']);
     open('C-structure');
     open('F-structure');
     open('Semantics'); // the last one stays

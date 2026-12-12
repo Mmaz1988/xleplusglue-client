@@ -1,6 +1,8 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, Input, OnChanges } from '@angular/core';
+import { Component, ElementRef, Input, OnChanges, ViewChild } from '@angular/core';
 import { DrsComponent } from './drs.component';
+import { setFullWindow } from './full-window';
+import { gridRows } from './grid-rows';
 import { NdStyle } from './nd-proof/nd-layout';
 import { NdProofComponent } from './nd-proof/nd-proof.component';
 import { NO_REPRESENTATIONS, Representations, SentenceSyntax } from './representations';
@@ -21,6 +23,7 @@ const LABELS: Record<Kind, string> = {
 @Component({
   selector: 'app-representation-view',
   template: `
+    <div class="all" #all [class.enlarged]="enlarged" (keydown.escape)="enlarged && toggleEnlarged()">
     <div class="bar">
       <div class="panes" role="group" aria-label="Representations">
         @for (pane of panes; track pane.kind) {
@@ -38,14 +41,15 @@ const LABELS: Record<Kind, string> = {
       </div>
       <button type="button" class="grid-choice" [class.active]="grid" [attr.aria-pressed]="grid" (click)="grid = !grid"
               title="Several representations side by side; a click above shows or hides one">Grid</button>
+      <button type="button" class="full-window" [attr.aria-pressed]="enlarged" (click)="toggleEnlarged()">{{ enlarged ? 'Close full window' : 'Full window' }}</button>
     </div>
     @for (problem of problems; track $index) {
     <p class="note">{{ problem }}</p>
     }
-    <div class="shown" [class.grid]="grid && shown.length > 1">
+    <div class="shown" [style.--rows]="rows.length">
       @for (pane of panes; track pane.kind) {
       @if (shown.includes(pane.kind)) {
-      <section [attr.aria-label]="labels[pane.kind]">
+      <section [attr.aria-label]="labels[pane.kind]" [style.grid-column]="'span ' + spanOf(pane.kind)">
         @if (grid) {
         <h4>{{ labels[pane.kind] }}</h4>
         }
@@ -53,6 +57,7 @@ const LABELS: Record<Kind, string> = {
       </section>
       }
       }
+    </div>
     </div>
     <ng-template #drawing let-kind>
       @switch (kind) {
@@ -67,7 +72,7 @@ const LABELS: Record<Kind, string> = {
     :host { display: block; }
     .bar { display: flex; align-items: flex-end; gap: 8px; margin-bottom: 6px; }
     .panes { display: flex; gap: 6px; flex: 1; min-width: 0; }
-    .thumbnail { position: relative; flex: 1 1 0; min-width: 0; max-width: 132px; border: 1px solid #cbd5e1; background: #fff; --zoom-pane-toolbar: none; --zoom-pane-border: 0; --zoom-pane-height: 74px; }
+    .thumbnail { position: relative; flex: 1 1 0; min-width: 0; max-width: 132px; border: 1px solid #cbd5e1; background: #fff; --zoom-pane-controls: none; --zoom-pane-border: 0; --zoom-pane-height: 74px; }
     .thumbnail:not(.unavailable):hover { border-color: var(--box-border-color, #00a9e0); }
     .thumbnail.active { border-color: var(--box-border-color, #00a9e0); box-shadow: 0 0 0 1px var(--box-border-color, #00a9e0); }
     .miniature { height: 74px; overflow: hidden; }
@@ -78,8 +83,13 @@ const LABELS: Record<Kind, string> = {
     .thumbnail.unavailable { border-color: #e3e8ef; }
     .thumbnail.unavailable .miniature { background: #f4f6f9; }
     .thumbnail button:disabled { color: #a5afbd; cursor: default; }
-    .grid-choice { margin: 0; border: 1px solid var(--box-border-color, #00a9e0); background: #fff; color: #243247; padding: 3px 12px; cursor: pointer; }
-    .shown.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(220px, 30%), 1fr)); gap: 8px; --zoom-pane-height: 320px; }
+    .grid-choice, .full-window { margin: 0; border-radius: 0; border: 1px solid var(--box-border-color, #00a9e0); background: #fff; color: #243247; padding: 3px 12px; cursor: pointer; }
+    /* Six columns: a row has one, two or three panes. */
+    .shown { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; --zoom-pane-height: 450px; }
+    .shown:has(section + section) { --zoom-pane-height: 340px; }
+    .all.enlarged { box-sizing: border-box; position: fixed; inset: 0; width: auto; height: auto; max-width: none; max-height: none; margin: 0; border: 0; padding: 10px 14px; background: #fff; overflow: auto; }
+    /* What the thumbnails leave of the window, less the titles and gaps. */
+    .all.enlarged .shown { --zoom-pane-height: max(220px, calc((100vh - 135px) / var(--rows) - 32px)); }
     .shown section { min-width: 0; }
     h4 { margin: 0 0 2px; color: #243247; font-size: 0.9rem; }
     .note { margin: 4px 0 8px; color: #68758a; font-size: 0.85rem; }
@@ -93,6 +103,9 @@ export class RepresentationViewComponent implements OnChanges {
   panes: { kind: Kind; available: boolean }[] = [];
   /** What the user chose; kept while it is not there, and shown again once it is. */
   selected: Kind = 'c';
+  @ViewChild('all') private all!: ElementRef<HTMLElement>;
+
+  enlarged = false;
   grid = false;
   /** What the grid leaves out: whatever else there is, or comes, is in it. */
   private readonly leftOut = new Set<Kind>();
@@ -110,6 +123,25 @@ export class RepresentationViewComponent implements OnChanges {
     const inGrid = available.filter(kind => !this.leftOut.has(kind));
     if (this.grid && inGrid.length) return inGrid;
     return available.includes(this.selected) ? [this.selected] : available.slice(0, 1);
+  }
+
+  get rows(): number[] {
+    return gridRows(this.shown.length);
+  }
+
+  /** How many of the grid's six columns a pane takes. */
+  spanOf(kind: Kind): number {
+    let left = this.shown.indexOf(kind);
+    for (const panes of this.rows) {
+      if (left < panes) return 6 / panes;
+      left -= panes;
+    }
+    return 6;
+  }
+
+  toggleEnlarged(): void {
+    this.enlarged = !this.enlarged;
+    setFullWindow(this.all.nativeElement, this.enlarged);
   }
 
   choose(kind: Kind): void {
