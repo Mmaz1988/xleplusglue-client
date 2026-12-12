@@ -10,6 +10,10 @@
       <app-gswb-graph-vis #graphVis [graphID]="'gswbCy2'"></app-gswb-graph-vis>
     </div>
 
+    @if (proofs) {
+    <app-nd-proof class="dialog-proof" [proofs]="proofs" [ndStyle]="ndStyle"></app-nd-proof>
+    }
+
     <div [hidden]="!showSemVis" class="semvis-wrapper">
       <app-sem-vis #semVis [meaningConstructors]=""></app-sem-vis>
     </div>

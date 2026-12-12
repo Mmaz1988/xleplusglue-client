@@ -37,3 +37,5 @@
   max-height: 70vh;   /* adjust to taste */
   border: 1px solid #eee; /* optional visual separation */
 }
+
+.dialog-proof { --zoom-pane-height: 65vh; }

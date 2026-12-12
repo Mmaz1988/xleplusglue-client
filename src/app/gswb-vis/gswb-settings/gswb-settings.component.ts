@@ -1,8 +1,9 @@
-import { Component, Input } from '@angular/core';
+import { Component, EventEmitter, Input, Output } from '@angular/core';
 import {FormBuilder, FormGroup, Validators} from "@angular/forms";
 import {DataService} from "../../data.service";
 import {GswbPreferences, withSupportedGswbProver} from "../../models/models";
 import {GSWB_OUTPUT_STYLES} from "../../app-defaults";
+import {LevDerivationView} from "../derivation-container/derivation-entries";
 
 @Component({
     selector: 'app-gswb-settings',
@@ -24,6 +25,12 @@ export class GswbSettingsComponent {
       : [...GSWB_OUTPUT_STYLES];
   }
   outputStyleOptions: Array<{ value: number; label: string }> = [...GSWB_OUTPUT_STYLES];
+
+  /** Whether the view has a derivation window: only then is there a choice for Lev. */
+  @Input() offerLevDerivation = false;
+  @Output() levDerivationChange = new EventEmitter<LevDerivationView>();
+  /** Which of Lev's two derivations to show; GSWB sends both. Not a preference of the request. */
+  levDerivation: LevDerivationView = 'graph';
 
   gswbPreferencesForm: FormGroup;
   gswbPreferences: GswbPreferences = {
@@ -80,6 +87,15 @@ export class GswbSettingsComponent {
       this.onSubmit();
     });
 
+  }
+
+  get isLev(): boolean {
+    return Number(this.gswbPreferencesForm.value.prover) === 1;
+  }
+
+  setLevDerivation(view: string): void {
+    this.levDerivation = view as LevDerivationView;
+    this.levDerivationChange.emit(this.levDerivation);
   }
 
   onSubmit(): void {

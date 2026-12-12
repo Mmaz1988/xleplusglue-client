@@ -20,7 +20,7 @@
 </app-editor>
 </div>
 
-<app-gswb-settings #gswbPrefs></app-gswb-settings>
+<app-gswb-settings #gswbPrefs [offerLevDerivation]="true" (levDerivationChange)="showDerivation()"></app-gswb-settings>
 <div class="analysis-actions">
   <button (click)="calculateSemantics()">
     @if (!loading) {
@@ -73,9 +73,9 @@
   <app-editor #log1 [mode]="'glue'">  </app-editor>
 </div>
 
-<app-derivation-container #derivation (shown)="dialog.setContent($event)">
+<app-derivation-container #derivation [ndStyle]="ndStyle" (shown)="dialog.setContent($event)">
 
 </app-derivation-container>
-<app-dialog #dialog></app-dialog>
+<app-dialog #dialog [ndStyle]="ndStyle"></app-dialog>
 
 </div>

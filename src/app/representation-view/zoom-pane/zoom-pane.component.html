@@ -1,0 +1,13 @@
+<div class="frame" #frame [class.enlarged]="enlarged" (keydown.escape)="enlarged && toggleEnlarged()">
+  <div class="toolbar">
+    <button type="button" (click)="zoomBy(1 / 1.3)" title="Zoom out" aria-label="Zoom out">−</button>
+    <button type="button" (click)="zoomBy(1.3)" title="Zoom in" aria-label="Zoom in">+</button>
+    <button type="button" (click)="fit()" title="Show all of it">Fit</button>
+    <button type="button" (click)="actualSize()" title="Original size">100 %</button>
+    <ng-content select="[pane-actions]"></ng-content>
+    <button type="button" class="enlarge" (click)="toggleEnlarged()">{{ enlarged ? 'Close full window' : 'Full window' }}</button>
+  </div>
+  <div class="viewport" #viewport>
+    <div class="content" #content><ng-content></ng-content></div>
+  </div>
+</div>

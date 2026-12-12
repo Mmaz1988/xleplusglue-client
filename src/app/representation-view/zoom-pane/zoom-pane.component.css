@@ -1,0 +1,31 @@
+:host { display: block; }
+
+.frame {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: var(--zoom-pane-height, 450px);
+  margin: 0;
+  padding: 0;
+  border: var(--box-border-width, 3px) solid var(--box-border-color, #00a9e0);
+  background: #fff;
+  overflow: hidden;
+}
+
+.frame.enlarged {
+  position: fixed;
+  inset: 16px;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+}
+
+.toolbar { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px 6px; border-bottom: 1px solid #dbe2ea; }
+.enlarge { margin-left: auto; }
+
+.viewport { position: relative; flex: 1; min-height: 0; overflow: hidden; cursor: grab; touch-action: none; user-select: none; }
+.viewport:active { cursor: grabbing; }
+
+.content { position: absolute; top: 0; left: 0; width: max-content; transform-origin: 0 0; }

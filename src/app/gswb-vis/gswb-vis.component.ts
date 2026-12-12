@@ -11,6 +11,7 @@ import { GswbWorkspaceState } from "../analysis-workspace-state.service";
 import { APP_DEFAULTS } from "../app-defaults";
 import { readingDisplay, readingOf, selectedSentenceSemantics, synSemMappingOf } from '../analysis-model';
 import { DocumentBuilderService } from '../document-builder/document-builder.service';
+import { NdStyle, ndStyleOf } from '../representation-view/nd-proof/nd-layout';
 import { derivationEntries } from './derivation-container/derivation-entries';
 
 
@@ -208,9 +209,14 @@ export class GswbVisComponent implements OnInit, AfterViewInit {
     this.showDerivation();
   }
 
+  get ndStyle(): NdStyle {
+    return ndStyleOf(this.gswbPreferences?.gswbPreferences?.naturalDeductionStyle);
+  }
+
   /** The derivation window follows the reading on display (derivationEntries). */
-  private showDerivation(): void {
-    this.derivationContainer?.show(derivationEntries(this.derivations, this.currentReading));
+  showDerivation(): void {
+    this.derivationContainer?.show(
+      derivationEntries(this.derivations, this.currentReading, this.gswbPreferences?.levDerivation));
   }
 
   requestPostProcessing(mode: 'inline' | 'standalone'): void {

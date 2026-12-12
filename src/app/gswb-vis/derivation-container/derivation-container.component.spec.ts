@@ -5,6 +5,7 @@ import { DerivationContainerComponent } from './derivation-container.component';
 import { EditorComponent } from '../../editor/editor.component';
 import { SubGraphComponent } from '../../sub-graph/sub-graph.component';
 import { SubGraphDialogComponent } from '../../sub-graph-dialog/sub-graph-dialog.component';
+import { NdProofComponent } from '../../representation-view/nd-proof/nd-proof.component';
 import { GswbGraphVisComponent } from '../gswb-graph-vis/gswb-graph-vis.component';
 
 const settle = () => new Promise(resolve => setTimeout(resolve, 50));
@@ -17,6 +18,7 @@ describe('DerivationContainerComponent', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       declarations: [DerivationContainerComponent, EditorComponent, GswbGraphVisComponent, SubGraphDialogComponent, SubGraphComponent],
+      imports: [NdProofComponent],
       schemas: [NO_ERRORS_SCHEMA],
     });
     fixture = TestBed.createComponent(DerivationContainerComponent);
@@ -51,6 +53,19 @@ describe('DerivationContainerComponent', () => {
     expect(graphNodes()).toBe(1);
     expect(nav().textContent).toContain('S1 · no reading (2 / 2)');
     expect(shown).toEqual(['PROOF-TEXT', { kind: 'graph', graph: [{ data: { id: 'a', label: 'a' } }] }]);
+  });
+
+  it('switches an entry between its graph and its proof, staying at it', async () => {
+    const graph = { graphElements: [{ data: { id: 'a', label: 'a' } }] };
+    const proof = { rule: null, glue: 'f', meaning: 'dog', shortMeaning: 'dog', premises: [] };
+    component.show([{ label: 'S0', graph }, { label: 'S1', graph }]);
+    await settle();
+    component.next();
+    component.show([{ label: 'S0', proofs: [proof] }, { label: 'S1', proofs: [proof] }]);
+    await settle();
+    expect(nav().textContent).toContain('S1 (2 / 2)');
+    expect(fixture.nativeElement.querySelector('app-nd-proof').textContent).toContain('dog : f');
+    expect(component.showEditor || component.showGraph).toBeFalse();
   });
 
   it('a single entry is shown without buttons', async () => {

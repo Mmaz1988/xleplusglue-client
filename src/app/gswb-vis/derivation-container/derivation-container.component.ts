@@ -1,6 +1,8 @@
-import { ChangeDetectorRef, Component, EventEmitter, OnDestroy, Output, ViewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, EventEmitter, Input, OnDestroy, Output, ViewChild } from '@angular/core';
 import { EditorComponent } from "../../editor/editor.component";
 import { GswbGraphVisComponent } from "../gswb-graph-vis/gswb-graph-vis.component";
+import { GswbProofNode } from '../../models/models';
+import { NdStyle } from '../../representation-view/nd-proof/nd-layout';
 import { DerivationEntry } from './derivation-entries';
 
 @Component({
@@ -16,13 +18,16 @@ export class DerivationContainerComponent implements OnDestroy {
   @ViewChild('editorVis') editorVis: EditorComponent;
   @ViewChild('graphVis') graphVis: GswbGraphVisComponent;
 
-  /** What is shown, for the dialog: the text, or the graph. */
-  @Output() shown = new EventEmitter<string | { kind: 'graph', graph: any }>();
+  /** How much of the meanings the proofs show. */
+  @Input() ndStyle: NdStyle = 'full';
+  /** What is shown, for the dialog: the text, the graph, or the proofs. */
+  @Output() shown = new EventEmitter<string | { kind: 'graph', graph: any } | { kind: 'proof', proofs: GswbProofNode[] }>();
 
-  // Both hidden until an entry is shown. Set here, not in ngAfterViewInit: changing them
+  // All hidden until an entry is shown. Set here, not in ngAfterViewInit: changing them
   // after the first check is an ExpressionChangedAfterItHasBeenChecked error in dev mode.
   showEditor = false; // Set to true to display the editor component
   showGraph = false; // Set to true to display the graph component
+  proofs: GswbProofNode[] | null = null;
 
   entries: DerivationEntry[] = [];
   index = 0;
@@ -37,13 +42,15 @@ export class DerivationContainerComponent implements OnDestroy {
     if (this.pendingFrame !== undefined) cancelAnimationFrame(this.pendingFrame);
   }
 
-  /** Shows the first of `entries`; the others are a click away. Deferred: it is called from
+  /** Shows the first of `entries`, or the one on display if it is among them (Lev's graph and
+   *  proof of one reading share a label); the others are a click away. Deferred: it is called from
    *  the sem view's reading changes, which can happen while the page is being checked. */
   show(entries: DerivationEntry[]): void {
     clearTimeout(this.pendingTimer);
     this.pendingTimer = setTimeout(() => {
+      const label = this.entries[this.index]?.label;
       this.entries = entries;
-      this.index = 0;
+      this.index = Math.max(0, entries.findIndex(entry => entry.label === label));
       this.render();
     }, 0);
   }
@@ -63,7 +70,8 @@ export class DerivationContainerComponent implements OnDestroy {
   private render(): void {
     const entry = this.entries[this.index];
     this.showGraph = !!entry?.graph;
-    this.showEditor = !!entry && !entry.graph;
+    this.proofs = entry?.proofs ?? null;
+    this.showEditor = !!entry && !entry.graph && !entry.proofs;
     // Creates the view a flag just turned on now, rather than at a check that may come
     // after the content was handed to a view that did not exist yet.
     this.changeDetector.detectChanges();
@@ -71,6 +79,8 @@ export class DerivationContainerComponent implements OnDestroy {
     if (entry.graph) {
       this.graphVis?.renderGraph(entry.graph.graphElements);
       this.shown.emit({ kind: 'graph', graph: entry.graph.graphElements });
+    } else if (entry.proofs) {
+      this.shown.emit({ kind: 'proof', proofs: entry.proofs });
     } else {
       this.editorVis?.updateContent(entry.text ?? '');
       this.shown.emit(entry.text ?? '');

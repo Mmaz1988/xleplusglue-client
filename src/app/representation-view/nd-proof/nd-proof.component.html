@@ -1,0 +1,30 @@
+<app-zoom-pane>
+  @if (anyFolded) {
+  <button pane-actions type="button" (click)="unfoldAll()" title="Show every step again">Unfold all</button>
+  }
+  <div class="proofs">
+    @for (layout of layouts; track $index; let proof = $index) {
+    <svg [attr.width]="layout.width" [attr.height]="layout.height" [style.font]="font">
+      @for (line of layout.lines; track line.path) {
+      <g class="inference" [class.folded]="line.folded" role="button" tabindex="0"
+         [attr.aria-expanded]="!line.folded"
+         (click)="toggle(proof, line)" (keydown.enter)="toggle(proof, line)">
+        <title>{{ line.folded ? 'Show the steps above' : 'Fold the steps above' }}</title>
+        <rect [attr.x]="line.x1" [attr.y]="line.folded ? line.y - 14 : line.y - 6"
+              [attr.width]="line.x2 - line.x1" [attr.height]="line.folded ? 18 : 12"></rect>
+        @if (line.folded) {
+        <text [attr.x]="(line.x1 + line.x2) / 2" [attr.y]="line.y" text-anchor="middle">⋮</text>
+        } @else {
+        <line [attr.x1]="line.x1" [attr.x2]="line.x2" [attr.y1]="line.y" [attr.y2]="line.y"></line>
+        <text [attr.x]="line.x2 + 5" [attr.y]="line.y + 4">{{ line.label }}</text>
+        }
+      </g>
+      }
+      @for (text of layout.texts; track text.path) {
+      <text class="step" [attr.x]="text.x" [attr.y]="text.y">
+        <title>{{ text.title }}</title>{{ text.open }}@if (text.meaning) {<tspan class="meaning">{{ text.meaning }}</tspan><tspan>{{ ' : ' }}</tspan>}<tspan class="glue">{{ text.glue }}</tspan><tspan>{{ text.close }}</tspan></text>
+      }
+    </svg>
+    }
+  </div>
+</app-zoom-pane>

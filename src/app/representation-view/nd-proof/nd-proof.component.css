@@ -1,0 +1,15 @@
+:host { display: block; }
+
+.proofs { display: flex; flex-direction: column; align-items: flex-start; }
+
+svg { display: block; overflow: visible; }
+
+.step { fill: #243247; white-space: pre; }
+.step .glue { fill: #0077a3; }
+
+.inference { cursor: pointer; outline: none; }
+.inference rect { fill: transparent; }
+.inference line { stroke: #243247; stroke-width: 1; }
+.inference text { fill: #6b7a90; }
+.inference:hover rect, .inference:focus-visible rect { fill: rgba(0, 169, 224, 0.18); }
+.inference.folded text { fill: #00a9e0; font-weight: bold; }

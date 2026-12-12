@@ -23,3 +23,8 @@
     <app-gswb-graph-vis #graphVis [graphID]="'gswbCy1'"></app-gswb-graph-vis>
 </div>
   }
+  @if (proofs) {
+  <div class="viscontainer">
+    <app-nd-proof [proofs]="proofs" [ndStyle]="ndStyle"></app-nd-proof>
+  </div>
+  }
