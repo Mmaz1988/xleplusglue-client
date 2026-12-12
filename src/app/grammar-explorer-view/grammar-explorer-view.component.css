@@ -146,3 +146,5 @@
 .upload .ignored {
   color: #555;
 }
+
+.message.ud-notice { background: #fff8e1; color: #7a5b00; border: 1px solid #ffe0a3; padding: 6px 10px; }

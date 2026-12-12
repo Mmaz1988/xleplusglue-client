@@ -23,6 +23,9 @@
   </span>
 </div>
 
+<p class="message ud-notice" role="status" *ngIf="syntaxSource.isUd">
+  You are parsing with UD, which uses no XLE grammar: changes made here have no effect on parsing until you switch back to XLE.
+</p>
 <p class="message error" *ngIf="error">{{ error }}</p>
 <p class="message" *ngIf="!error && !loading && !stores.length">
   The grammar store is empty. Fill it from the checkout with <code>{{ syncCommand }}</code>.

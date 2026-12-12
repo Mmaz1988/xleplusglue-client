@@ -10,6 +10,7 @@ import { FileTree, GrammarStoreSummary, GrammarUploadResult } from '../models/mo
 import { APP_DEFAULTS } from '../app-defaults';
 import { formatStoreRef, parseStoreRef, pathTree } from '../liger-workspace/grammar-store-ref';
 import { GrammarMemoryService, SHARED_GRAMMAR } from '../utilities/grammar-loader/grammar-memory.service';
+import { SyntaxSourceService } from '../syntax-source/syntax-source.service';
 import { LigerXleOracle } from './liger-xle-oracle';
 import { RedisGrammarFileService } from './redis-grammar-file.service';
 import {
@@ -73,7 +74,7 @@ export class GrammarExplorerViewComponent implements OnInit {
   readonly syncCommand = GrammarExplorerViewComponent.SYNC_COMMAND;
 
   constructor(private data: DataService, readonly files: RedisGrammarFileService,
-              private memory: GrammarMemoryService) {}
+              private memory: GrammarMemoryService, readonly syntaxSource: SyntaxSourceService) {}
 
   async ngOnInit(): Promise<void> {
     await this.refreshStores();

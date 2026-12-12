@@ -8,7 +8,8 @@ import { XleOracle } from 'xle-grammar-explorer';
 import { LigerXleOracle } from './liger-xle-oracle';
 import { GrammarExplorerViewComponent } from './grammar-explorer-view.component';
 import { DataService } from '../data.service';
-import { GrammarStoreSummary, GrammarUploadResult } from '../models/models';
+import { SyntaxSourceService } from '../syntax-source/syntax-source.service';
+import { GrammarStoreSummary, GrammarUploadResult, XLE_SOURCE } from '../models/models';
 import { guessDestination, normalizeFolder } from './grammar-upload';
 
 /** Stands in for the library's explorer: these specs are about the view around it. */
@@ -95,6 +96,22 @@ describe('GrammarExplorerViewComponent', () => {
     fixture.debugElement.query((d) => d.name === 'app-file-tree').triggerEventHandler('nodeDoubleClicked', DEFAULT);
     fixture.detectChanges();
     expect(explorers()[0].componentInstance.directory).toBe(`store:grammars/${DEFAULT}`);
+  });
+
+  it('says that grammars do not affect parsing while the session parses with UD, and only then', async () => {
+    const element = await create(ONE_STORE);
+    const notice = () => element.querySelector('.ud-notice');
+    expect(notice()).toBeNull();
+
+    const source = TestBed.inject(SyntaxSourceService);
+    source.select({ kind: 'ud', model: 'en' });
+    fixture.detectChanges();
+    expect(notice()?.textContent).toContain('no effect on parsing');
+    expect(explorers().length).toBe(1, 'the grammar can still be edited');
+
+    source.select(XLE_SOURCE);
+    fixture.detectChanges();
+    expect(notice()).toBeNull();
   });
 
   it('gives the explorer LiGER as its XLE', async () => {
