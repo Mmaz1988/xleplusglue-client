@@ -320,14 +320,16 @@ describe('GrammarLoaderComponent, the grammar\'s LiGER config', () => {
       expect(emitted).toEqual([]);
     });
 
-    it('says a session that recorded a disk grammar now parses with the store\'s copy of it', () => {
+    it('notes that a session\'s disk grammar may have changed, loading the store\'s copy of it', () => {
       const settled: any[] = [];
       loader.grammarSettled.subscribe(event => settled.push(event));
 
       loader.restoreSessionGrammar(SESSION);
 
-      expect(loader.storeWarning).toContain(`This session used the disk grammar ${SESSION}`);
-      expect(loader.storeWarning).toContain('r3, which may differ');
+      // Information in the status line, not a warning: the session's exact grammar was never recorded.
+      expect(loader.storeWarning).toBe('');
+      expect(loader.currentStatusMessage).toBe('Currently loaded grammar: demo/fracas/main_fracas_grammar.lfg.glue '
+        + '(store grammars, r3) · the grammar may have changed since the last use');
       expect(settled.length).toBe(1);
       expect(settled[0].path).toBe(resolved(SESSION));
       expect(settled[0].copy.root).toBe('./grammar_store_cache/grammars/r3');
@@ -363,8 +365,8 @@ describe('GrammarLoaderComponent, the grammar\'s LiGER config', () => {
       expect(dataService.useStoredGrammar).toHaveBeenCalledWith(req(SESSION));
       expect(loader.currentStatusMessage).toContain('Loading grammar');
       answer.next({ grammar: copyOf(req(SESSION).path), store: 'grammars', revision: 3, currentRevision: 3 });
-      expect(loader.currentStatusMessage)
-        .toBe('Currently loaded grammar: demo/fracas/main_fracas_grammar.lfg.glue (store grammars, r3)');
+      expect(loader.currentStatusMessage).toBe('Currently loaded grammar: demo/fracas/main_fracas_grammar.lfg.glue '
+        + '(store grammars, r3) · the grammar may have changed since the last use');
 
       // The same grammar handed in again is not loaded again, nor its resolved reference.
       dataService.useStoredGrammar.calls.reset();

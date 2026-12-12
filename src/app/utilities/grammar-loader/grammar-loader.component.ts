@@ -263,8 +263,9 @@ export class GrammarLoaderComponent implements OnInit,AfterViewInit, OnChanges, 
    * no longer has it, the current revision is loaded and the loader says the grammar the
    * session used has changed and cannot be recovered (user, 2026-12-11). The session keeps
    * its own reference, so a run's parse report names the difference too. `fromDisk`: the
-   * disk path the reference stands in for; a session restored with one is told that what
-   * it parsed with may have differed.
+   * disk path the reference stands in for; for a session restored with one, the status line
+   * notes that the grammar may have changed since (information, not a warning: the
+   * session's exact grammar was never recorded).
    */
   private loadStoreGrammar(ref: StoreGrammarRef, forceConfig: boolean, restoring: boolean, gone = false,
                            fromDisk = ''): void {
@@ -276,12 +277,10 @@ export class GrammarLoaderComponent implements OnInit,AfterViewInit, OnChanges, 
         this.storeWarning = gone
           ? `This session used ${describeGrammar(formatStoreRef(ref))}. That revision has been modified since `
             + `and is no longer in the store's history, so it cannot be recovered; loaded the current r${loaded.revision}.`
-          : restoring && fromDisk
-            ? `This session used the disk grammar ${fromDisk}. Grammars are loaded from the store now: loaded `
-              + `${ref.path} at the store's r${loaded.revision}, which may differ from what the session parsed with.`
-            : '';
-        this.storeNote = !gone && loaded.currentRevision > loaded.revision
-          ? `the store has moved on to r${loaded.currentRevision}` : '';
+          : '';
+        this.storeNote = gone ? ''
+          : restoring && fromDisk ? 'the grammar may have changed since the last use'
+          : loaded.currentRevision > loaded.revision ? `the store has moved on to r${loaded.currentRevision}` : '';
         if (this.toggleDisplayComponent) {
           this.toggleDisplayComponent.isHidden = true;
         }
