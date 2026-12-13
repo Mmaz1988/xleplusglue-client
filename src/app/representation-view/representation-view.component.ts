@@ -9,11 +9,14 @@ import { NO_REPRESENTATIONS, Representations, SentenceSyntax } from './represent
 import { CStructureComponent } from './syntax/c-structure.component';
 import { dependenciesOf, Dependencies } from './syntax/dependencies';
 import { DependenciesComponent } from './syntax/dependencies.component';
+import { FFeatures } from './syntax/f-structure';
 import { FStructureComponent } from './syntax/f-structure.component';
 import { readXleProlog, XleSyntax } from './syntax/xle-prolog';
 import { XlePrologStore } from './xle-prolog-store.service';
 
 type Kind = 'c' | 'f' | 'dependencies' | 'composition' | 'semantics';
+interface Notation { features: FFeatures; ndStyle: NdStyle; }
+
 const LABELS: Record<Kind, string> = {
   c: 'C-structure', f: 'F-structure', dependencies: 'Dependencies', composition: 'Composition', semantics: 'Semantics',
 };
@@ -62,9 +65,9 @@ const LABELS: Record<Kind, string> = {
     <ng-template #drawing let-kind>
       @switch (kind) {
       @case ('c') { <app-c-structure [syntax]="xle"></app-c-structure> }
-      @case ('f') { <app-f-structure [syntax]="xle"></app-f-structure> }
+      @case ('f') { <app-f-structure [syntax]="xle" [features]="notation.features" (featuresChange)="notation.features = $event"></app-f-structure> }
       @case ('dependencies') { <app-dependencies [sentences]="dependencies"></app-dependencies> }
-      @case ('composition') { <app-nd-proof [proofs]="representations.proofs!" [(ndStyle)]="ndStyle"></app-nd-proof> }
+      @case ('composition') { <app-nd-proof [proofs]="representations.proofs!" [ndStyle]="notation.ndStyle" (ndStyleChange)="notation.ndStyle = $event"></app-nd-proof> }
       @case ('semantics') { <app-drs [semantics]="representations.semantics!"></app-drs> }
       }
     </ng-template>`,
@@ -109,13 +112,22 @@ export class RepresentationViewComponent implements OnChanges {
   grid = false;
   /** What the grid leaves out: whatever else there is, or comes, is in it. */
   private readonly leftOut = new Set<Kind>();
-  ndStyle: NdStyle = 'full';
+  /** How f-structures and proofs are written, one choice for a single pane and one for the grid:
+   *  the grid starts with the compact notations. */
+  private readonly notations: Record<'single' | 'grid', Notation> = {
+    single: { features: 'default', ndStyle: 'full' },
+    grid: { features: 'preds', ndStyle: 'none' },
+  };
   xle: XleSyntax[] = [];
   dependencies: Dependencies[] = [];
   problems: string[] = [];
   private read: SentenceSyntax[] | null = null;
 
   constructor(private prolog: XlePrologStore) {}
+
+  get notation(): Notation {
+    return this.notations[this.grid ? 'grid' : 'single'];
+  }
 
   /** The pane chosen, or the first there is; in the grid all that are not left out. */
   get shown(): Kind[] {

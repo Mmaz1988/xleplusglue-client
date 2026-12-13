@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { AfterViewInit, Component, Input, OnChanges, SimpleChanges, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, ViewChild } from '@angular/core';
 import { ZoomPaneComponent } from '../zoom-pane/zoom-pane.component';
 import { F_FEATURES, FFeatures, FStructure, fStructureOf } from './f-structure';
 import { XleSyntax } from './xle-prolog';
@@ -14,16 +14,17 @@ import { XleSyntax } from './xle-prolog';
 })
 export class FStructureComponent implements OnChanges, AfterViewInit {
   @Input() syntax: XleSyntax[] = [];
+  @Input() features: FFeatures = 'default';
+  @Output() featuresChange = new EventEmitter<FFeatures>();
   @ViewChild(ZoomPaneComponent) pane?: ZoomPaneComponent;
 
   readonly options = F_FEATURES;
-  features: FFeatures = 'default';
   structures: (FStructure | null)[] = [];
   /** The structure pointed at, as "<sentence>:<index>". */
   lit = '';
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['syntax']) this.build();
+    if (changes['syntax'] || changes['features']) this.build();
   }
 
   ngAfterViewInit(): void {
@@ -33,6 +34,7 @@ export class FStructureComponent implements OnChanges, AfterViewInit {
   choose(features: FFeatures): void {
     this.features = features;
     this.build();
+    this.featuresChange.emit(features);
   }
 
   private build(): void {

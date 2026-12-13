@@ -105,4 +105,37 @@ describe('RepresentationViewComponent', () => {
     open('Grid');
     expect(shown()).toEqual(['C-structure']);
   });
+
+  it('writes f-structures and proofs compactly in the grid, each mode keeping its own choice', () => {
+    const proof: GswbProofNode = { rule: null, glue: 'f_t', meaning: 'bark', shortMeaning: 'bark', premises: [] };
+    show([sentence(1)], [proof]);
+    const chosen = (pane: string) => (fixture.nativeElement.querySelector(`.shown ${pane} select`) as HTMLSelectElement).value;
+    const pick = (pane: string, value: string) => {
+      const select = fixture.nativeElement.querySelector(`.shown ${pane} select`) as HTMLSelectElement;
+      select.value = value;
+      select.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+    };
+    const attributes = () => all('.shown app-f-structure .name').map(name => name.textContent);
+
+    open('F-structure');
+    expect(chosen('app-f-structure')).toBe('default');
+    expect(attributes()).toContain('TENSE');
+    open('Composition');
+    expect(chosen('app-nd-proof')).toBe('full');
+    expect(all('.shown app-nd-proof .meaning').length).toBe(1);
+
+    open('Grid');
+    expect(chosen('app-f-structure')).toBe('preds');
+    expect(attributes()).not.toContain('TENSE');
+    expect(chosen('app-nd-proof')).toBe('none');
+    expect(all('.shown app-nd-proof .meaning').length).toBe(0);
+    pick('app-nd-proof', 'reduced');
+
+    open('Grid');
+    expect(chosen('app-nd-proof')).toBe('full');
+    open('Grid');
+    expect(chosen('app-nd-proof')).toBe('reduced');
+    expect(chosen('app-f-structure')).toBe('preds');
+  });
 });
