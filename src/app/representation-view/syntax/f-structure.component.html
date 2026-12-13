@@ -16,7 +16,7 @@
 <ng-template #avm let-structure let-sentence="sentence">
   <div class="structure">
     <span class="index">{{ structure.id }}</span>
-    <div class="matrix" [class.lit]="lit === sentence + ':' + structure.id" [class.linked]="isLinked(sentence, structure.id)"
+    <div class="matrix" [class.lit]="lit === sentence + ':' + structure.id" [class.linked]="isLinked(sentence, structure.id)" [attr.data-f]="sentence + ':' + structure.id"
          (mouseover)="pointAt($event, sentence, structure.id)">
       @for (attribute of structure.attributes; track $index) {
       <div class="attribute">

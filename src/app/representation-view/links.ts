@@ -71,6 +71,19 @@ export class Links {
     return new Links(entries);
   }
 
+  /** φ of every node, and the words of every constructor whose source index is known. */
+  projections(): Projection[] {
+    const result: Projection[] = [];
+    for (const entry of this.entries) {
+      entry.phi.forEach((fs, id) => result.push({ kind: 'phi', from: [linkKey(entry.pane, id)], to: linkKey(entry.pane, fs) }));
+      if (entry.offset === null) continue;
+      entry.anchors.forEach((anchors, local) => {
+        if (anchors.length) result.push({ kind: 'source', from: anchors.map(id => linkKey(entry.pane, id)), to: local + entry.offset! });
+      });
+    }
+    return result;
+  }
+
   resolve(pointer: Pointer | null): Linked | null {
     if (!pointer) return null;
     const c = new Set<string>();
@@ -122,6 +135,10 @@ export class Links {
     return { c, f, words, sources };
   }
 }
+
+/** One line of a projection drawn whole: `from` and `to` are `linkKey`s, or source indices
+ *  (`kind` 'source': from the words' keys to the meaning's parts). */
+export interface Projection { kind: 'phi' | 'source'; from: string[]; to: string | number; }
 
 /** Each c-structure node's f-structure, as the f-structure pane names it. */
 function phiOf(xle: XleSyntax): Map<string, string> {

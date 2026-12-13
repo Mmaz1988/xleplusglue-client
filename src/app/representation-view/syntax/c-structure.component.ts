@@ -32,6 +32,7 @@ const FONT = '14px Helvetica, Arial, sans-serif';
           }
           @for (text of layout.texts; track text.id) {
           <text (mouseenter)="point.emit({ kind: 'c', sentence, own: text.own, below: text.below })" (mouseleave)="point.emit(null)"
+                [attr.data-own]="ownKeys(sentence, text)"
                 text-anchor="middle" [class.word]="text.word" [class.folds]="text.folds" [class.folded]="text.folded"
                 [attr.x]="text.x" [attr.y]="text.y" [attr.role]="text.folds ? 'button' : null"
                 [attr.tabindex]="text.folds ? 0 : null" [attr.aria-expanded]="text.folds ? !text.folded : null"
@@ -61,6 +62,11 @@ export class CStructureComponent implements OnChanges, AfterViewInit {
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['syntax']) this.reset();
+  }
+
+  /** The nodes a text stands for, as link keys: where lines between panes start or end. */
+  ownKeys(sentence: number, text: CText): string {
+    return text.own.map(id => linkKey(sentence, id)).join(' ');
   }
 
   isLinked(sentence: number, text: CText): boolean {

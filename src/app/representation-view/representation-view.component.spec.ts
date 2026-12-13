@@ -22,7 +22,7 @@ describe('RepresentationViewComponent', () => {
   };
   const panes = (available = true) => (all('.thumbnail > button') as HTMLButtonElement[]).filter(button => button.disabled !== available).map(button => button.textContent);
   const open = (label: string) => {
-    all('.thumbnail > button, .grid-choice').find(button => button.textContent === label)!.click();
+    all('.thumbnail > button, .grid-choice, .layers-choice').find(button => button.textContent === label)!.click();
     fixture.detectChanges();
   };
 
@@ -194,5 +194,41 @@ describe('RepresentationViewComponent', () => {
     (fixture.nativeElement.querySelector('.shown app-drs svg > text:last-child') as Element).dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
     fixture.detectChanges();
     expect(lit()).toEqual([]);
+  });
+
+  it('shows the panes as layers in space, with lines between what links', async () => {
+    const frame = () => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+    const leaf = (glue: string, sourceIndex: number): GswbProofNode => ({ rule: null, glue, meaning: glue, shortMeaning: glue, sourceIndex, premises: [] });
+    const proof: GswbProofNode = { rule: 'E', glue: 'f_t', meaning: 'm', shortMeaning: 'm', premises: [leaf('a', 1), leaf('dog', 2)] };
+    show([sentence(1, 'S0', DOG)], [proof], '<svg width="80" height="60"><g data-src="2"><text>dog(x1)</text></g></svg>');
+    open('3D');
+    const titles = () => all('app-layers-3d .layer h4').map(title => title.textContent);
+    expect(titles()).toEqual(['C-structure', 'F-structure', 'Composition', 'Semantics']);
+    expect(all('.shown').length).toBe(0);
+
+    all('app-layers-3d .layer h4')[0].click();
+    fixture.detectChanges();
+    expect(titles()).toEqual(['F-structure', 'Composition', 'Semantics', 'C-structure']);
+
+    const lines = (kind: string) => all(`app-layers-3d svg.lines line.${kind}`).length;
+    const dog = all('app-layers-3d app-nd-proof text.step').find(text => text.textContent!.includes('dog'))!;
+    dog.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    dog.dispatchEvent(new MouseEvent('mouseenter'));
+    fixture.detectChanges();
+    await frame();
+    // To "dog" in the c-structure, its f-structure and the DRS condition.
+    expect(lines('pointing')).toBe(3);
+
+    const select = fixture.nativeElement.querySelector('app-layers-3d select') as HTMLSelectElement;
+    select.value = 'phi';
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    await frame();
+    expect(lines('pointing')).toBe(0);
+    expect(lines('phi')).toBeGreaterThan(5);
+
+    open('3D');
+    expect(all('app-layers-3d').length).toBe(0);
+    expect(all('.shown section').length).toBe(1);
   });
 });

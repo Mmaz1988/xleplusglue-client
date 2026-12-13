@@ -24,7 +24,7 @@ const FONT = '14px Helvetica, Arial, sans-serif';
         @if (linked?.words?.has(key(sentence, word.id))) {
         <rect class="link" [attr.x]="word.x - word.width / 2 - 3" [attr.y]="layout.wordY - 15" [attr.width]="word.width + 6" height="20" rx="3"></rect>
         }
-        <text text-anchor="middle" class="word" [attr.x]="word.x" [attr.y]="layout.wordY"
+        <text text-anchor="middle" class="word" [attr.x]="word.x" [attr.y]="layout.wordY" [attr.data-word]="key(sentence, word.id)"
               (mouseenter)="point.emit({ kind: 'word', sentence, id: word.id })" (mouseleave)="point.emit(null)">{{ word.text }}</text>
         <text text-anchor="middle" class="pos" [attr.x]="word.x" [attr.y]="layout.wordY + 18">{{ word.pos }}</text>
         }

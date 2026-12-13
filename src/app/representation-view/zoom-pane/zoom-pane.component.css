@@ -12,7 +12,7 @@
   margin: 0;
   padding: 0;
   border: var(--zoom-pane-border, 1px) dashed #8ccfe6;
-  background: #fff;
+  background: var(--zoom-pane-background, #fff);
   overflow: hidden;
 }
 
