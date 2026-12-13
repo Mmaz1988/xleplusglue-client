@@ -38,6 +38,9 @@ export class NdProofComponent implements OnChanges, AfterViewInit {
   }
 
   ngOnChanges(changes: SimpleChanges): void {
+    // Only new content is laid out and fitted again: what lights up changes with every move of
+    // the mouse, and refitting then would undo the user's panning and zooming.
+    if (!changes['proofs'] && !changes['ndStyle']) return;
     if (changes['proofs']) this.folded = this.proofs.map(() => new Set<string>());
     this.layout();
     this.pane?.fitSoon();

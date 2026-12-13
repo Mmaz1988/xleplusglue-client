@@ -58,6 +58,21 @@ describe('NdProofComponent', () => {
     expect(fixture.nativeElement.querySelector('button[pane-actions]')).toBeNull();
   });
 
+  it('stays where the user moved it while what lights up changes', async () => {
+    fixture.componentInstance.pane!.moveBy(-40, -30);
+    const moved = transform();
+    for (const sources of [[1], [2, 3], []]) {
+      fixture.componentRef.setInput('linked', { c: new Set(), f: new Set(), words: new Set(), sources: new Set(sources) });
+      fixture.detectChanges();
+      await frame();
+      expect(transform()).toBe(moved);
+    }
+    fixture.componentRef.setInput('linked', null);
+    fixture.detectChanges();
+    await frame();
+    expect(transform()).toBe(moved);
+  });
+
   it('draws partial proofs below each other, folded separately', () => {
     fixture.componentRef.setInput('proofs', [PROOF, PROOF]);
     fixture.detectChanges();
