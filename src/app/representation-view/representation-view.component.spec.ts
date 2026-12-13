@@ -167,6 +167,26 @@ describe('RepresentationViewComponent', () => {
     expect(lit('app-nd-proof')).toBe(1);
   });
 
+  it('keeps a folded proof step folded while the mouse moves over the proof', () => {
+    const leaf = (glue: string, sourceIndex: number): GswbProofNode => ({ rule: null, glue, meaning: glue, shortMeaning: glue, sourceIndex, premises: [] });
+    const inner: GswbProofNode = { rule: 'E', glue: 'g_t', meaning: 'n', shortMeaning: 'n', premises: [leaf('a', 1), leaf('dog', 2)] };
+    const proof: GswbProofNode = { rule: 'E', glue: 'f_t', meaning: 'm', shortMeaning: 'm', premises: [inner, leaf('barked', 3)] };
+    show([sentence(1, 'S0', DOG)], [proof]);
+    open('Composition');
+    const folded = () => all('.shown app-nd-proof .inference.folded').length;
+    const inference = all('.shown app-nd-proof .inference');
+    inference[inference.length - 1].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    fixture.detectChanges();
+    expect(folded()).toBe(1);
+    for (const step of all('.shown app-nd-proof text.step')) {
+      step.dispatchEvent(new MouseEvent('mouseenter'));
+      fixture.detectChanges();
+      step.dispatchEvent(new MouseEvent('mouseleave'));
+      fixture.detectChanges();
+    }
+    expect(folded()).toBe(1);
+  });
+
   it('links the referents and conditions of a DRS by their source index', () => {
     const leaf = (glue: string, sourceIndex: number): GswbProofNode => ({ rule: null, glue, meaning: glue, shortMeaning: glue, sourceIndex, premises: [] });
     const proof: GswbProofNode = { rule: 'E', glue: 'f_t', meaning: 'm', shortMeaning: 'm', premises: [leaf('a', 1), leaf('dog', 2)] };

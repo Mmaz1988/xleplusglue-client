@@ -19,7 +19,9 @@
         <rect [attr.x]="line.x1" [attr.y]="line.folded ? line.y - 14 : line.y - 6"
               [attr.width]="line.x2 - line.x1" [attr.height]="line.folded ? 18 : 12"></rect>
         @if (line.folded) {
-        <text [attr.x]="(line.x1 + line.x2) / 2" [attr.y]="line.y" text-anchor="middle">⋮</text>
+        @for (dy of [-9, -4, 1]; track dy) {
+        <circle class="fold-dot" [attr.cx]="(line.x1 + line.x2) / 2" [attr.cy]="line.y + dy" r="2"></circle>
+        }
         } @else {
         <line [attr.x1]="line.x1" [attr.x2]="line.x2" [attr.y1]="line.y" [attr.y2]="line.y"></line>
         <text [attr.x]="line.x2 + 5" [attr.y]="line.y + 4">{{ line.label }}</text>

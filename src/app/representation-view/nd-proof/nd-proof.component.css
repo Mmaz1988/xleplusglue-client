@@ -12,7 +12,7 @@ svg { display: block; overflow: visible; }
 .inference line { stroke: #243247; stroke-width: 1; }
 .inference text { fill: #6b7a90; }
 .inference:hover rect, .inference:focus-visible rect { fill: rgba(0, 169, 224, 0.18); }
-.inference.folded text { fill: #00a9e0; font-weight: bold; }
+.inference .fold-dot { fill: #00a9e0; }
 
 /* What the mouse is on elsewhere links to. */
 .link { fill: rgba(255, 176, 0, 0.38); }

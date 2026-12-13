@@ -46,6 +46,7 @@ describe('NdProofComponent', () => {
     line().dispatchEvent(new MouseEvent('click', { bubbles: true }));
     fixture.detectChanges();
     expect(steps().length).toBe(3);
+    expect(all('.inference.folded circle.fold-dot').length).toBe(3);
     expect(Math.abs(inner().left - before.left)).toBeLessThan(1);
     expect(Math.abs(inner().top - before.top)).toBeLessThan(1);
 
@@ -53,6 +54,7 @@ describe('NdProofComponent', () => {
     unfold.click();
     fixture.detectChanges();
     expect(steps().length).toBe(5);
+    expect(all('circle.fold-dot').length).toBe(0);
     expect(fixture.nativeElement.querySelector('button[pane-actions]')).toBeNull();
   });
 
