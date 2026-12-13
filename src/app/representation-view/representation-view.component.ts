@@ -69,7 +69,7 @@ const LABELS: Record<Kind, string> = {
       @case ('f') { <app-f-structure [syntax]="xle" [features]="notation.features" (featuresChange)="notation.features = $event" [linked]="linked" (point)="point($event)"></app-f-structure> }
       @case ('dependencies') { <app-dependencies [sentences]="dependencies" [linked]="linked" (point)="point($event)"></app-dependencies> }
       @case ('composition') { <app-nd-proof [proofs]="representations.proofs!" [ndStyle]="notation.ndStyle" (ndStyleChange)="notation.ndStyle = $event" [linked]="linked" (point)="point($event)"></app-nd-proof> }
-      @case ('semantics') { <app-drs [semantics]="representations.semantics!"></app-drs> }
+      @case ('semantics') { <app-drs [semantics]="representations.semantics!" [linked]="linked" (point)="point($event)"></app-drs> }
       }
     </ng-template>`,
   styles: [`

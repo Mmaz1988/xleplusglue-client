@@ -166,4 +166,33 @@ describe('RepresentationViewComponent', () => {
     fixture.detectChanges();
     expect(lit('app-nd-proof')).toBe(1);
   });
+
+  it('links the referents and conditions of a DRS by their source index', () => {
+    const leaf = (glue: string, sourceIndex: number): GswbProofNode => ({ rule: null, glue, meaning: glue, shortMeaning: glue, sourceIndex, premises: [] });
+    const proof: GswbProofNode = { rule: 'E', glue: 'f_t', meaning: 'm', shortMeaning: 'm', premises: [leaf('a', 1), leaf('dog', 2)] };
+    const drs = '<svg width="80" height="60"><text><tspan data-src="1">x1</tspan>, x2</text>'
+      + '<g data-src="2"><text>dog(x1)</text></g><text>now(x2)</text></svg>';
+    show([sentence(1, 'S0', DOG)], [proof], drs);
+    open('Grid');
+    const lit = () => all('.shown app-drs .linked').map(element => element.textContent);
+
+    const dog = all('.shown app-nd-proof text.step').find(text => text.textContent!.includes('dog'))!;
+    dog.dispatchEvent(new MouseEvent('mouseenter'));
+    fixture.detectChanges();
+    expect(lit()).toEqual(['dog(x1)']);
+    dog.dispatchEvent(new MouseEvent('mouseleave'));
+    fixture.detectChanges();
+    expect(lit()).toEqual([]);
+
+    const condition = fixture.nativeElement.querySelector('.shown app-drs g[data-src="2"] text') as Element;
+    condition.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    fixture.detectChanges();
+    expect(all('.shown app-c-structure rect.link').length).toBe(1);
+    expect(all('.shown app-nd-proof rect.link').length).toBe(1);
+    expect(lit()).toEqual(['dog(x1)']);
+
+    (fixture.nativeElement.querySelector('.shown app-drs svg > text:last-child') as Element).dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    fixture.detectChanges();
+    expect(lit()).toEqual([]);
+  });
 });
