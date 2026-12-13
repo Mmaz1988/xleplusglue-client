@@ -3,6 +3,7 @@ import { Component, ElementRef, Input, OnChanges, ViewChild } from '@angular/cor
 import { DrsComponent } from './drs.component';
 import { setFullWindow } from './full-window';
 import { gridRows } from './grid-rows';
+import { Layers3dComponent } from './layers-3d/layers-3d.component';
 import { Linked, Links, LinkSentence, Pointer } from './links';
 import { NdStyle } from './nd-proof/nd-layout';
 import { NdProofComponent } from './nd-proof/nd-proof.component';
@@ -43,13 +44,18 @@ const LABELS: Record<Kind, string> = {
         </div>
         }
       </div>
-      <button type="button" class="grid-choice" [class.active]="grid" [attr.aria-pressed]="grid" (click)="grid = !grid"
+      <button type="button" class="grid-choice" [class.active]="grid" [attr.aria-pressed]="grid" (click)="setMode('grid')"
               title="Several representations side by side; a click above shows or hides one">Grid</button>
+      <button type="button" class="layers-choice" [class.active]="layers" [attr.aria-pressed]="layers" (click)="setMode('layers')"
+              title="Several representations as layers in space (experimental); a click above shows or hides one">3D</button>
       <button type="button" class="full-window" [attr.aria-pressed]="enlarged" (click)="toggleEnlarged()">{{ enlarged ? 'Close full window' : 'Full window' }}</button>
     </div>
     @for (problem of problems; track $index) {
     <p class="note">{{ problem }}</p>
     }
+    @if (layers) {
+    <app-layers-3d [kinds]="shown" [labels]="labels" [drawing]="drawing" [linked]="linked" [links]="links"></app-layers-3d>
+    } @else {
     <div class="shown" [style.--rows]="rows.length">
       @for (pane of panes; track pane.kind) {
       @if (shown.includes(pane.kind)) {
@@ -62,6 +68,7 @@ const LABELS: Record<Kind, string> = {
       }
       }
     </div>
+    }
     </div>
     <ng-template #drawing let-kind>
       @switch (kind) {
@@ -83,22 +90,23 @@ const LABELS: Record<Kind, string> = {
     .thumbnail button { display: block; box-sizing: border-box; width: 100%; margin: 0; border: 0; border-radius: 0; background: #f4f7fa; color: #243247; padding: 3px 4px; cursor: pointer; }
     /* The whole thumbnail is the button. */
     .thumbnail button::after { content: ''; position: absolute; inset: 0; }
-    .thumbnail.active button, .grid-choice.active { background: var(--box-border-color, #00a9e0); color: #fff; }
+    .thumbnail.active button, .grid-choice.active, .layers-choice.active { background: var(--box-border-color, #00a9e0); color: #fff; }
     .thumbnail.unavailable { border-color: #e3e8ef; }
     .thumbnail.unavailable .miniature { background: #f4f6f9; }
     .thumbnail button:disabled { color: #a5afbd; cursor: default; }
-    .grid-choice, .full-window { margin: 0; border-radius: 0; border: 1px solid var(--box-border-color, #00a9e0); background: #fff; color: #243247; padding: 3px 12px; cursor: pointer; }
+    .grid-choice, .layers-choice, .full-window { margin: 0; border-radius: 0; border: 1px solid var(--box-border-color, #00a9e0); background: #fff; color: #243247; padding: 3px 12px; cursor: pointer; }
     /* Six columns: a row has one, two or three panes. */
     .shown { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; --zoom-pane-height: 450px; }
     .shown:has(section + section) { --zoom-pane-height: 340px; }
     .all.enlarged { box-sizing: border-box; position: fixed; inset: 0; width: auto; height: auto; max-width: none; max-height: none; margin: 0; border: 0; padding: 10px 14px; background: #fff; overflow: auto; }
     /* What the thumbnails leave of the window, less the titles and gaps. */
+    .all.enlarged app-layers-3d { --layers-height: calc(100vh - 150px); }
     .all.enlarged .shown { --zoom-pane-height: max(220px, calc((100vh - 135px) / var(--rows) - 32px)); }
     .shown section { min-width: 0; }
     h4 { margin: 0 0 2px; color: #243247; font-size: 0.9rem; }
     .note { margin: 4px 0 8px; color: #68758a; font-size: 0.85rem; }
   `],
-  imports: [NgTemplateOutlet, CStructureComponent, FStructureComponent, DependenciesComponent, NdProofComponent, DrsComponent],
+  imports: [NgTemplateOutlet, Layers3dComponent, CStructureComponent, FStructureComponent, DependenciesComponent, NdProofComponent, DrsComponent],
 })
 export class RepresentationViewComponent implements OnChanges {
   @Input() representations: Representations = NO_REPRESENTATIONS;
@@ -111,6 +119,8 @@ export class RepresentationViewComponent implements OnChanges {
 
   enlarged = false;
   grid = false;
+  /** The panes as layers in space (experimental, layers-3d/). */
+  layers = false;
   /** What the grid leaves out: whatever else there is, or comes, is in it. */
   private readonly leftOut = new Set<Kind>();
   /** How f-structures and proofs are written, one choice for a single pane and one for the grid:
@@ -124,21 +134,21 @@ export class RepresentationViewComponent implements OnChanges {
   problems: string[] = [];
   private read: SentenceSyntax[] | null = null;
   /** What the mouse is on in one pane lights up in the others. */
-  private links = Links.of([]);
+  links = Links.of([]);
   private pointer: Pointer | null = null;
   linked: Linked | null = null;
 
   constructor(private prolog: XlePrologStore) {}
 
   get notation(): Notation {
-    return this.notations[this.grid ? 'grid' : 'single'];
+    return this.notations[this.several ? 'grid' : 'single'];
   }
 
   /** The pane chosen, or the first there is; in the grid all that are not left out. */
   get shown(): Kind[] {
     const available = this.panes.filter(pane => pane.available).map(pane => pane.kind);
     const inGrid = available.filter(kind => !this.leftOut.has(kind));
-    if (this.grid && inGrid.length) return inGrid;
+    if (this.several && inGrid.length) return inGrid;
     return available.includes(this.selected) ? [this.selected] : available.slice(0, 1);
   }
 
@@ -161,8 +171,18 @@ export class RepresentationViewComponent implements OnChanges {
     setFullWindow(this.all.nativeElement, this.enlarged);
   }
 
+  /** The grid or the layers: several panes at once, the same ones. */
+  get several(): boolean {
+    return this.grid || this.layers;
+  }
+
+  setMode(mode: 'grid' | 'layers'): void {
+    this.grid = mode === 'grid' && !this.grid;
+    this.layers = mode === 'layers' && !this.layers;
+  }
+
   choose(kind: Kind): void {
-    if (!this.grid) {
+    if (!this.several) {
       this.selected = kind;
     } else if (!this.shown.includes(kind)) {
       this.leftOut.delete(kind);
