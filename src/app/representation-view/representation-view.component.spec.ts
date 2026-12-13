@@ -5,6 +5,10 @@ import { SentenceSyntax } from './representations';
 import { A_DOG_BARKED } from './syntax/a-dog-barked.fixture';
 import { XlePrologStore } from './xle-prolog-store.service';
 
+/** The path linking reads from the meaning constructor with SYN-ID i2 to the c-structure nodes of "dog". */
+const DOG = { constraints: [['g27', 'SYN-ID', 'i2'], ['g26', 'in_set', 'g27'], ['g25', 'GLUE', 'g26'], ['f24', 'g::', 'g25'], ['c31', 'cproj', 'f24'], ['c32', 'cproj', 'f24']]
+  .map(([sourceNode, relationLabel, targetNode]) => ({ sourceNode, relationLabel, targetNode })), annotations: [], choiceSpace: {} } as LigerStructure;
+
 const UD = { constraints: [['w1', 'TEXT', 'Run'], ['w1', 'UPOS', 'VERB'], ['w0', 'ROOT', 'w1']]
   .map(([sourceNode, relationLabel, targetNode]) => ({ sourceNode, relationLabel, targetNode })), annotations: [], choiceSpace: {} } as LigerStructure;
 const sentence = (n: number, synId = 'S0', structure: LigerStructure | null = null): SentenceSyntax => ({ sentenceId: `sentence-${n}`, synId, structure });
@@ -137,5 +141,29 @@ describe('RepresentationViewComponent', () => {
     open('Grid');
     expect(chosen('app-nd-proof')).toBe('reduced');
     expect(chosen('app-f-structure')).toBe('preds');
+  });
+
+  it('lights up in the other panes what the mouse is on in one', () => {
+    const leaf = (glue: string, sourceIndex: number): GswbProofNode => ({ rule: null, glue, meaning: glue, shortMeaning: glue, sourceIndex, premises: [] });
+    const proof: GswbProofNode = { rule: 'E', glue: 'f_t', meaning: 'm', shortMeaning: 'm', premises: [leaf('a', 1), leaf('dog', 2)] };
+    show([sentence(1, 'S0', DOG)], [proof]);
+    open('Grid');
+    const lit = (pane: string) => all(`.shown ${pane} rect.link, .shown ${pane} .matrix.linked`).length;
+    expect(lit('app-c-structure')).toBe(0);
+
+    const dog = all('.shown app-nd-proof text.step').find(text => text.textContent!.includes('dog'))!;
+    dog.dispatchEvent(new MouseEvent('mouseenter'));
+    fixture.detectChanges();
+    expect(lit('app-c-structure')).toBe(1); // "dog" under its folded N
+    expect(lit('app-f-structure')).toBe(1);
+    expect(lit('app-nd-proof')).toBe(1);
+
+    dog.dispatchEvent(new MouseEvent('mouseleave'));
+    fixture.detectChanges();
+    expect(lit('app-c-structure') + lit('app-f-structure') + lit('app-nd-proof')).toBe(0);
+
+    all('.shown app-c-structure text.word').find(text => text.textContent === 'dog')!.dispatchEvent(new MouseEvent('mouseenter'));
+    fixture.detectChanges();
+    expect(lit('app-nd-proof')).toBe(1);
   });
 });

@@ -4,7 +4,7 @@
     <option [value]="option.value" [selected]="option.value === features">{{ option.label }}</option>
     }
   </select>
-  <div class="side-by-side">
+  <div class="side-by-side" (mouseleave)="point.emit(null)">
     @for (structure of structures; track $index; let sentence = $index) {
     @if (structure) {
     <ng-container [ngTemplateOutlet]="avm" [ngTemplateOutletContext]="{ $implicit: structure, sentence }"></ng-container>
@@ -16,7 +16,8 @@
 <ng-template #avm let-structure let-sentence="sentence">
   <div class="structure">
     <span class="index">{{ structure.id }}</span>
-    <div class="matrix" [class.lit]="lit === sentence + ':' + structure.id">
+    <div class="matrix" [class.lit]="lit === sentence + ':' + structure.id" [class.linked]="isLinked(sentence, structure.id)"
+         (mouseover)="pointAt($event, sentence, structure.id)">
       @for (attribute of structure.attributes; track $index) {
       <div class="attribute">
         <span class="name">{{ attribute.name }}</span>

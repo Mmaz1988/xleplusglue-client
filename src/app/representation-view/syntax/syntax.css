@@ -16,3 +16,6 @@ svg text.word { fill: #0077a3; }
 .arc:hover .arrow { fill: #00a9e0; stroke: none; }
 .arc:hover text { fill: #0077a3; font-weight: bold; }
 svg text.pos { fill: #6b7a90; font-size: 11px; }
+
+/* What the mouse is on elsewhere links to. */
+svg rect.link { fill: rgba(255, 176, 0, 0.38); stroke: none; }

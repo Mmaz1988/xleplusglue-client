@@ -1,6 +1,8 @@
 import { CNode } from './xle-prolog';
 
-export interface CText { id: string; x: number; y: number; text: string; title: string; word: boolean; folds: boolean; folded: boolean; }
+/** `own`: the nodes the text stands for (a folded category's words: the nodes below it);
+ *  `below`: those and every node under them. */
+export interface CText { id: string; x: number; y: number; width: number; text: string; title: string; word: boolean; folds: boolean; folded: boolean; own: string[]; below: string[]; }
 export interface CEdge { id: string; x1: number; y1: number; x2: number; y2: number; }
 /** The triangle over the words of a folded constituent. */
 export interface CTriangle { id: string; points: string; }
@@ -10,7 +12,7 @@ const LEVEL = 46;
 const GAP = 16;
 const PAD = 12;
 
-interface Box { id: string; text: string; title: string; width: number; children: Box[]; word: boolean; folds: boolean; folded: boolean; triangle: boolean; x: number; }
+interface Box { id: string; text: string; title: string; width: number; children: Box[]; word: boolean; folds: boolean; folded: boolean; triangle: boolean; x: number; own: string[]; below: string[]; }
 
 /** XLE's sub-lexical categories: N_BASE, N_SFX_BASE, with parameters PRON_BASE[rel]. */
 const isSublexical = (node: CNode) => /_BASE(\[.*\])?$/.test(node.label);
@@ -30,6 +32,11 @@ export function wordsOf(node: CNode): string {
   return words.filter(word => word).join(' ');
 }
 
+/** A node and all below it. */
+function nodesOf(node: CNode): string[] {
+  return [node.id, ...node.children.flatMap(nodesOf)];
+}
+
 /** Lays out a c-structure. `toggled` are the nodes clicked: a lexical category opens up into its
  *  morphemes, any other node folds into a triangle over its words. */
 export function layoutTree(root: CNode, toggled: ReadonlySet<string>, measure: (text: string) => number): CLayout {
@@ -37,12 +44,13 @@ export function layoutTree(root: CNode, toggled: ReadonlySet<string>, measure: (
     const lexical = isLexical(node);
     const folds = node.word === undefined && (lexical || !isPreterminal(node));
     const folded = folds && lexical !== toggled.has(node.id);
-    const made = (id: string, text: string, word: boolean, children: Box[]): Box =>
-      ({ id, text, title: '', width: measure(text), children, word, folds: false, folded: false, triangle: false, x: 0 });
+    const made = (id: string, text: string, word: boolean, children: Box[], own = [id], below = nodesOf(node)): Box =>
+      ({ id, text, title: '', width: measure(text), children, word, folds: false, folded: false, triangle: false, x: 0, own, below });
     if (node.word !== undefined) return made(node.id, node.label, true, []);
     if (folded || isPreterminal(node)) {
       const below = isSublexical(node) ? node.children.map(child => child.label).join(' ') : wordsOf(node);
-      const result = made(node.id, node.label, false, [made(`${node.id}:words`, below, true, [])]);
+      const under = nodesOf(node).slice(1);
+      const result = made(node.id, node.label, false, [made(`${node.id}:words`, below, true, [], under, under)]);
       return { ...result, folds, folded, triangle: folded && !lexical, title: titleOf(node, folds, folded, lexical) };
     }
     return { ...made(node.id, node.label, false, node.children.map(box)), folds, title: titleOf(node, folds, false, lexical) };
@@ -62,7 +70,7 @@ export function layoutTree(root: CNode, toggled: ReadonlySet<string>, measure: (
   };
   span(tree, 0, 0);
   const draw = (at: Box, x: number, y: number): void => {
-    layout.texts.push({ id: at.id, x, y, text: at.text, title: at.title, word: at.word, folds: at.folds, folded: at.folded });
+    layout.texts.push({ id: at.id, x, y, width: at.width, text: at.text, title: at.title, word: at.word, folds: at.folds, folded: at.folded, own: at.own, below: at.below });
     for (const child of at.children) {
       const childX = x + child.x;
       const bottom = y + LEVEL - 15;

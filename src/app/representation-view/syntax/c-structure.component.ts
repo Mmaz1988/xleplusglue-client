@@ -1,4 +1,5 @@
-import { AfterViewInit, ChangeDetectorRef, Component, Input, OnChanges, ViewChild } from '@angular/core';
+import { AfterViewInit, ChangeDetectorRef, Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, ViewChild } from '@angular/core';
+import { Linked, linkKey, Pointer } from '../links';
 import { textWidth } from '../text-width';
 import { ZoomPaneComponent } from '../zoom-pane/zoom-pane.component';
 import { CLayout, CText, layoutTree } from './c-layout';
@@ -25,7 +26,13 @@ const FONT = '14px Helvetica, Arial, sans-serif';
           <polygon [attr.points]="triangle.points"></polygon>
           }
           @for (text of layout.texts; track text.id) {
-          <text text-anchor="middle" [class.word]="text.word" [class.folds]="text.folds" [class.folded]="text.folded"
+          @if (isLinked(sentence, text)) {
+          <rect class="link" [attr.x]="text.x - text.width / 2 - 3" [attr.y]="text.y - 14" [attr.width]="text.width + 6" height="19" rx="3"></rect>
+          }
+          }
+          @for (text of layout.texts; track text.id) {
+          <text (mouseenter)="point.emit({ kind: 'c', sentence, own: text.own, below: text.below })" (mouseleave)="point.emit(null)"
+                text-anchor="middle" [class.word]="text.word" [class.folds]="text.folds" [class.folded]="text.folded"
                 [attr.x]="text.x" [attr.y]="text.y" [attr.role]="text.folds ? 'button' : null"
                 [attr.tabindex]="text.folds ? 0 : null" [attr.aria-expanded]="text.folds ? !text.folded : null"
                 (click)="toggle(sentence, text)" (keydown.enter)="toggle(sentence, text)">@if (text.title) {<title>{{ text.title }}</title>}{{ text.text }}</text>
@@ -40,6 +47,9 @@ const FONT = '14px Helvetica, Arial, sans-serif';
 })
 export class CStructureComponent implements OnChanges, AfterViewInit {
   @Input() syntax: XleSyntax[] = [];
+  @Input() linked: Linked | null = null;
+  /** The node the mouse is on; null when it leaves. */
+  @Output() point = new EventEmitter<Pointer | null>();
   @ViewChild(ZoomPaneComponent) pane?: ZoomPaneComponent;
 
   readonly font = FONT;
@@ -49,8 +59,12 @@ export class CStructureComponent implements OnChanges, AfterViewInit {
 
   constructor(private changeDetector: ChangeDetectorRef) {}
 
-  ngOnChanges(): void {
-    this.reset();
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['syntax']) this.reset();
+  }
+
+  isLinked(sentence: number, text: CText): boolean {
+    return !!this.linked && text.own.some(id => this.linked!.c.has(linkKey(sentence, id)));
   }
 
   ngAfterViewInit(): void {

@@ -23,23 +23,29 @@ export interface FStructure {
   elements: FValue[];
 }
 
-/** The f-structure of an analysis, from the root down. A structure reached twice (a shared
- *  subject, a cycle) is drawn the first time and referred to after that. */
-export function fStructureOf(syntax: XleSyntax, features: FFeatures = 'default'): FStructure | null {
+/** The variable that stands for a variable's structure, after XLE's equalities: the lower
+ *  number of two, so the root stays 0. */
+export function fEquivalence(syntax: XleSyntax): (id: string) => string {
   const same = new Map<string, string>();
   const find = (id: string): string => {
     while (same.has(id)) id = same.get(id)!;
     return id;
   };
-  const attributesOf = new Map<string, FFact[]>();
-  const valueOf = new Map<string, Term>();
-  // Equalities first. The lower number stands for both, so the root stays 0.
   for (const { of, attribute, value } of syntax.facts) {
     const other = variableOf(value);
     if (attribute !== undefined || other === null) continue;
     const [a, b] = [find(of), find(other)].sort((x, y) => Number(x) - Number(y));
     if (a !== b) same.set(b, a);
   }
+  return find;
+}
+
+/** The f-structure of an analysis, from the root down. A structure reached twice (a shared
+ *  subject, a cycle) is drawn the first time and referred to after that. */
+export function fStructureOf(syntax: XleSyntax, features: FFeatures = 'default'): FStructure | null {
+  const find = fEquivalence(syntax);
+  const attributesOf = new Map<string, FFact[]>();
+  const valueOf = new Map<string, Term>();
   for (const fact of syntax.facts) {
     const of = find(fact.of);
     if (fact.attribute !== undefined) attributesOf.set(of, [...attributesOf.get(of) ?? [], fact]);

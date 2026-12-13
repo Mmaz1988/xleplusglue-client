@@ -23,6 +23,10 @@ export interface NdText {
   close: string;
   /** The whole step, for a tooltip. */
   title: string;
+  /** A leaf: its meaning constructor's source index. */
+  source: number | null;
+  /** The source indices of all leaves above it, its own included. */
+  sources: number[];
 }
 
 /** The inference line over a conclusion. A folded one is a vertical ellipsis. */
@@ -73,6 +77,16 @@ function textOf(node: GswbProofNode, style: NdStyle): Pick<NdText, 'meaning' | '
   };
 }
 
+function sourcesOf(node: GswbProofNode): number[] {
+  const found = new Set<number>();
+  const visit = (at: GswbProofNode): void => {
+    if (!at.premises.length && at.sourceIndex != null) found.add(at.sourceIndex);
+    at.premises.forEach(visit);
+  };
+  visit(node);
+  return [...found];
+}
+
 /** The step as one line of text, as it is measured and drawn. */
 export function ndTextLine(text: Pick<NdText, 'meaning' | 'glue' | 'open' | 'close'>): string {
   return `${text.open}${text.meaning ? `${text.meaning} : ` : ''}${text.glue}${text.close}`;
@@ -102,7 +116,7 @@ export function layoutProof(root: GswbProofNode, style: NdStyle, folded: Readonl
     const text = textOf(node, style);
     const width = measure(ndTextLine(text));
     const own: Placed = {
-      texts: [{ path, x: 0, y: 0, width, level: 0, ...text }], lines: [],
+      texts: [{ path, x: 0, y: 0, width, level: 0, ...text, source: node.premises.length ? null : node.sourceIndex ?? null, sources: sourcesOf(node) }], lines: [],
       contour: [{ left: 0, right: width }], left: 0, right: width,
     };
     if (!node.premises.length) return own;

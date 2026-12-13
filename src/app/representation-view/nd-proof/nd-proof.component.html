@@ -27,7 +27,14 @@
       </g>
       }
       @for (text of layout.texts; track text.path) {
-      <text class="step" [attr.x]="text.x" [attr.y]="text.y">
+      @if (isLinked(text)) {
+      <rect class="link" [attr.x]="text.x - 3" [attr.y]="text.y - 13" [attr.width]="text.width + 6" [attr.height]="18" rx="3"></rect>
+      }
+      }
+      @for (text of layout.texts; track text.path) {
+      <text class="step" [class.points]="text.sources.length" [attr.x]="text.x" [attr.y]="text.y"
+            (mouseenter)="text.sources.length && point.emit({ kind: 'source', sources: text.sources })"
+            (mouseleave)="text.sources.length && point.emit(null)">
         <title>{{ text.title }}</title>{{ text.open }}@if (text.meaning) {<tspan class="meaning">{{ text.meaning }}</tspan><tspan>{{ ' : ' }}</tspan>}<tspan class="glue">{{ text.glue }}</tspan><tspan>{{ text.close }}</tspan></text>
       }
     </svg>

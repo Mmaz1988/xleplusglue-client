@@ -47,7 +47,7 @@ const numberOf = (id: string): number => Number(id.replace(/\D+/g, '')) || 0;
 export interface ArcLayout {
   width: number;
   height: number;
-  words: { id: string; x: number; text: string; pos: string }[];
+  words: { id: string; x: number; width: number; text: string; pos: string }[];
   arcs: { id: string; path: string; arrow: string; label: string; labelX: number; labelY: number; title: string }[];
   /** The baseline of the words. */
   wordY: number;
@@ -85,7 +85,7 @@ export function layoutArcs({ words, dependencies }: Dependencies, measure: (text
     width: (x[x.length - 1] ?? 0) + (widths[widths.length - 1] ?? 0) / 2 + PAD,
     height: base + 48 + PAD,
     wordY: base + 20,
-    words: words.map((word, i) => ({ id: word.id, x: x[i], text: word.text, pos: word.pos })),
+    words: words.map((word, i) => ({ id: word.id, x: x[i], width: widths[i] - 18, text: word.text, pos: word.pos })),
     arcs: [],
   };
   const arrow = (at: number) => `M ${at - 4} ${base - 7} L ${at + 4} ${base - 7} L ${at} ${base} Z`;

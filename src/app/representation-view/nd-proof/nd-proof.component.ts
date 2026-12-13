@@ -1,8 +1,9 @@
 import { AfterViewInit, ChangeDetectorRef, Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, ViewChild } from '@angular/core';
 import { GswbProofNode } from '../../models/models';
+import { Linked, Pointer } from '../links';
 import { textWidth } from '../text-width';
 import { ZoomPaneComponent } from '../zoom-pane/zoom-pane.component';
-import { layoutProof, ND_STYLES, NdLayout, NdLine, NdStyle } from './nd-layout';
+import { layoutProof, ND_STYLES, NdLayout, NdLine, NdStyle, NdText } from './nd-layout';
 
 const FONT = '13px Menlo, Consolas, "DejaVu Sans Mono", monospace';
 
@@ -18,6 +19,10 @@ export class NdProofComponent implements OnChanges, AfterViewInit {
   @Input() proofs: GswbProofNode[] = [];
   @Input() ndStyle: NdStyle = 'full';
   @Output() ndStyleChange = new EventEmitter<NdStyle>();
+  /** What lights up: leaves by source index. */
+  @Input() linked: Linked | null = null;
+  /** The step the mouse is on, by the source indices it uses; null when it leaves. */
+  @Output() point = new EventEmitter<Pointer | null>();
 
   @ViewChild(ZoomPaneComponent) pane?: ZoomPaneComponent;
 
@@ -40,6 +45,10 @@ export class NdProofComponent implements OnChanges, AfterViewInit {
 
   ngAfterViewInit(): void {
     this.pane?.fitSoon();
+  }
+
+  isLinked(text: NdText): boolean {
+    return text.source !== null && !!this.linked?.sources.has(text.source);
   }
 
   toggle(proof: number, line: NdLine): void {

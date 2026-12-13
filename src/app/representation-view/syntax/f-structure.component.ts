@@ -1,5 +1,6 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { AfterViewInit, Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, ViewChild } from '@angular/core';
+import { Linked, linkKey, Pointer } from '../links';
 import { ZoomPaneComponent } from '../zoom-pane/zoom-pane.component';
 import { F_FEATURES, FFeatures, FStructure, fStructureOf } from './f-structure';
 import { XleSyntax } from './xle-prolog';
@@ -16,6 +17,9 @@ export class FStructureComponent implements OnChanges, AfterViewInit {
   @Input() syntax: XleSyntax[] = [];
   @Input() features: FFeatures = 'default';
   @Output() featuresChange = new EventEmitter<FFeatures>();
+  @Input() linked: Linked | null = null;
+  /** The innermost structure the mouse is on; null when it leaves. */
+  @Output() point = new EventEmitter<Pointer | null>();
   @ViewChild(ZoomPaneComponent) pane?: ZoomPaneComponent;
 
   readonly options = F_FEATURES;
@@ -25,6 +29,15 @@ export class FStructureComponent implements OnChanges, AfterViewInit {
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['syntax'] || changes['features']) this.build();
+  }
+
+  isLinked(sentence: number, id: string): boolean {
+    return !!this.linked?.f.has(linkKey(sentence, id));
+  }
+
+  pointAt(event: Event, sentence: number, id: string): void {
+    event.stopPropagation();
+    this.point.emit({ kind: 'f', sentence, id });
   }
 
   ngAfterViewInit(): void {

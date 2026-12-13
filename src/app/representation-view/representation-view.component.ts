@@ -3,6 +3,7 @@ import { Component, ElementRef, Input, OnChanges, ViewChild } from '@angular/cor
 import { DrsComponent } from './drs.component';
 import { setFullWindow } from './full-window';
 import { gridRows } from './grid-rows';
+import { Linked, Links, LinkSentence, Pointer } from './links';
 import { NdStyle } from './nd-proof/nd-layout';
 import { NdProofComponent } from './nd-proof/nd-proof.component';
 import { NO_REPRESENTATIONS, Representations, SentenceSyntax } from './representations';
@@ -64,10 +65,10 @@ const LABELS: Record<Kind, string> = {
     </div>
     <ng-template #drawing let-kind>
       @switch (kind) {
-      @case ('c') { <app-c-structure [syntax]="xle"></app-c-structure> }
-      @case ('f') { <app-f-structure [syntax]="xle" [features]="notation.features" (featuresChange)="notation.features = $event"></app-f-structure> }
-      @case ('dependencies') { <app-dependencies [sentences]="dependencies"></app-dependencies> }
-      @case ('composition') { <app-nd-proof [proofs]="representations.proofs!" [ndStyle]="notation.ndStyle" (ndStyleChange)="notation.ndStyle = $event"></app-nd-proof> }
+      @case ('c') { <app-c-structure [syntax]="xle" [linked]="linked" (point)="point($event)"></app-c-structure> }
+      @case ('f') { <app-f-structure [syntax]="xle" [features]="notation.features" (featuresChange)="notation.features = $event" [linked]="linked" (point)="point($event)"></app-f-structure> }
+      @case ('dependencies') { <app-dependencies [sentences]="dependencies" [linked]="linked" (point)="point($event)"></app-dependencies> }
+      @case ('composition') { <app-nd-proof [proofs]="representations.proofs!" [ndStyle]="notation.ndStyle" (ndStyleChange)="notation.ndStyle = $event" [linked]="linked" (point)="point($event)"></app-nd-proof> }
       @case ('semantics') { <app-drs [semantics]="representations.semantics!"></app-drs> }
       }
     </ng-template>`,
@@ -122,6 +123,10 @@ export class RepresentationViewComponent implements OnChanges {
   dependencies: Dependencies[] = [];
   problems: string[] = [];
   private read: SentenceSyntax[] | null = null;
+  /** What the mouse is on in one pane lights up in the others. */
+  private links = Links.of([]);
+  private pointer: Pointer | null = null;
+  linked: Linked | null = null;
 
   constructor(private prolog: XlePrologStore) {}
 
@@ -166,6 +171,12 @@ export class RepresentationViewComponent implements OnChanges {
     }
   }
 
+  point(pointer: Pointer | null): void {
+    if (JSON.stringify(pointer) === JSON.stringify(this.pointer)) return;
+    this.pointer = pointer;
+    this.linked = this.links.resolve(pointer);
+  }
+
   ngOnChanges(): void {
     const { sentences, proofs, semantics } = this.representations;
     if (sentences !== this.read) this.readSyntax(sentences);
@@ -183,22 +194,30 @@ export class RepresentationViewComponent implements OnChanges {
     this.xle = [];
     this.dependencies = [];
     this.problems = [];
+    this.point(null);
+    const linking: LinkSentence[] = [];
     for (const [index, { sentenceId, synId, structure }] of sentences.entries()) {
       const which = sentences.length > 1 ? `Sentence ${index + 1}` : 'This sentence';
       const dependencies = dependenciesOf(structure);
       const prolog = this.prolog.get(sentenceId, synId);
       if (dependencies) {
+        linking.push({ structure, xle: null, pane: this.dependencies.length });
         this.dependencies.push(dependencies);
       } else if (prolog === undefined) {
+        linking.push({ structure, xle: null, pane: null });
         this.problems.push(`${which} has to be parsed again to see its c- and f-structure: XLE's output is not saved.`);
       } else {
         try {
-          this.xle.push(readXleProlog(prolog));
+          const xle = readXleProlog(prolog);
+          linking.push({ structure, xle, pane: this.xle.length });
+          this.xle.push(xle);
         } catch (error) {
+          linking.push({ structure, xle: null, pane: null });
           console.error('[RepresentationView] XLE output not read', { sentenceId, synId, error });
           this.problems.push(`${which}: XLE's output could not be read (${(error as Error).message}).`);
         }
       }
     }
+    this.links = Links.of(linking);
   }
 }
