@@ -268,13 +268,14 @@ const LIGER_DEFAULT_RULES = "--replace(true);\n" +
 const VAMPIRE_DEFAULT_AXIOMS = ""
 
 @Component({
-  selector: 'app-editor',
-  templateUrl: './editor.component.html',
-  styleUrls: [
-    '../../../node_modules/codemirror/lib/codemirror.css',
-    './editor.component.css'
+    selector: 'app-editor',
+    templateUrl: './editor.component.html',
+    styleUrls: [
+        '../../../node_modules/codemirror/lib/codemirror.css',
+        './editor.component.css'
     ],
-  encapsulation: ViewEncapsulation.None
+    encapsulation: ViewEncapsulation.None,
+    standalone: false
 })
 export class EditorComponent implements AfterViewInit, OnChanges {
   @ViewChild('host') host: ElementRef;

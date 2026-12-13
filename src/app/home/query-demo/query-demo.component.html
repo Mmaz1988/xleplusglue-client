@@ -4,9 +4,11 @@
   <div class="demo-controls">
     <div class="examples">
       <span class="examples-label">Examples</span>
-      <button type="button" class="example" *ngFor="let example of examples"
+      @for (example of examples; track example) {
+      <button type="button" class="example"
               [class.active]="example.query === queryText"
               (click)="useExample(example)">{{ example.label }}</button>
+      }
     </div>
 
     <div class="query-box">
@@ -22,20 +24,26 @@
       <span class="status" [class.ok]="statusKind === 'ok'" [class.error]="statusKind === 'error'">{{ status }}</span>
     </div>
 
-    <ol class="solutions" *ngIf="solutions.length">
-      <li *ngFor="let solution of solutions; let i = index">
+    @if (solutions.length) {
+    <ol class="solutions">
+      @for (solution of solutions; track solution; let i = $index) {
+      <li>
         <button type="button" class="solution" [class.active]="activeSolutionIndex === i" (click)="selectSolution(i)">
           <span class="solution-index">{{ i + 1 }}</span>
           <span class="solution-bindings">
-            <span *ngFor="let binding of bindingText(solution)">{{ binding }}</span>
+            @for (binding of bindingText(solution); track $index) {
+            <span>{{ binding }}</span>
+            }
           </span>
         </button>
       </li>
+      }
     </ol>
+    }
 
     <p class="hint">
       <code>#a</code> variables bind graph nodes, <code>%p</code> variables bind values;
-      <code>&amp;</code> joins constraints and <code>GF := ...</code> defines a hierarchy to use as <code>@GF</code>.
+      <code>&amp;</code> joins constraints and <code>GF := ...</code> defines a hierarchy to use as <code>&#64;GF</code>.
     </p>
   </div>
 

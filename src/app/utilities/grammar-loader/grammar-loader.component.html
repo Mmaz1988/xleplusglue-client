@@ -2,33 +2,49 @@
 <div #statusMessage class="status-message">
   {{currentStatusMessage}}
 </div>
-<div class="store-warning" *ngIf="storeWarning">{{ storeWarning }}</div>
+@if (storeWarning) {
+<div class="store-warning">{{ storeWarning }}</div>
+}
 <app-toggle-display #toggleDisplayComponent type="fileTree"
                     [showText]="syntaxSource.isUd ? 'Select UD model' : 'Select grammar'"
                     [hideText]="syntaxSource.isUd ? 'Hide UD model selection' : 'Hide grammar selection'">
-<div *ngIf="syntaxSource.isUd" class="ud-models">
-  <ul *ngIf="syntaxSource.udModels.length; else noUdModels">
-    <li *ngFor="let model of syntaxSource.udModels">
+@if (syntaxSource.isUd) {
+<div class="ud-models">
+  @if (syntaxSource.udModels.length) {
+  <ul>
+    @for (model of syntaxSource.udModels; track model) {
+    <li>
       <button type="button" class="ud-model" [class.selected]="isLoadedUdModel(model.id)"
               (click)="selectUdModel(model.id)">{{ model.language }} ({{ model.id }}{{ model.package ? ', ' + model.package : '' }})</button>
     </li>
+    }
   </ul>
-  <ng-template #noUdModels>
+  } @else {
+
     <p class="ud-hint">No Stanza model answers{{ syntaxSource.udError ? ': ' + syntaxSource.udError : '.' }}
       Install one with <code>Stanza/setup_stanza.sh</code> and start the stanza service
       (<code>docker compose up stanza</code>).</p>
-  </ng-template>
+
+  }
+
 </div>
-<div *ngIf="!syntaxSource.isUd">
+}
+@if (!syntaxSource.isUd) {
+<div>
   <p class="store-source" title="Grammars are loaded from the Redis grammar store, as edited in the Grammar explorer">
-    Store <strong>{{ storeName }}</strong><span class="store-revision" *ngIf="storeRevision !== null">, r{{ storeRevision }}</span>
+    Store <strong>{{ storeName }}</strong>@if (storeRevision !== null) {
+    <span class="store-revision">, r{{ storeRevision }}</span>
+    }
   </p>
-  <p class="store-error" *ngIf="storeError">{{ storeError }}</p>
+  @if (storeError) {
+  <p class="store-error">{{ storeError }}</p>
+  }
   <app-file-tree [fileTree]="storeTree"
                  (nodeSelected)="onStoreFileSelected($event)"
                  (nodeDoubleClicked)="updateGrammar()"></app-file-tree>
 <button (click)="updateGrammar()">Update</button>
 </div>
+}
 
 </app-toggle-display>
 

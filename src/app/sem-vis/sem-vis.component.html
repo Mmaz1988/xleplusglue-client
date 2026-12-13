@@ -2,8 +2,9 @@
   <div class="sem-vis">
     <!-- Collapse, in the window: first the explicit collapse, then a toggle between each
          item and its collapsed DRS. -->
+    @if ((canCollapse || canToggleCollapsed || collapseLoading)) {
     <button
-      *ngIf="(canCollapse || canToggleCollapsed || collapseLoading)"
+
       type="button"
       class="solution-action-tag"
       [disabled]="collapseLoading"
@@ -12,9 +13,11 @@
       (click)="onCollapseButton()">
       {{ collapseButtonLabel }}
     </button>
+    }
 
     <!-- Your existing controls -->
-    <div class="controls" *ngIf="items?.length; else noItems">
+    @if (items?.length) {
+    <div class="controls">
       <button type="button" (click)="prev()">◀ Prev</button>
 
       <span class="status">{{ index + 1 }} / {{ items.length }} out of {{allItems.length}}</span>
@@ -23,71 +26,125 @@
 
       <!-- After the buttons, so captions of different lengths do not move them; the
            ranking's per-binding detail is a table in a pill. -->
-      <app-pill *ngIf="currentRanking as ranking" badge="rank" variant="content" [minimizedColor]="'#1565c0'">
-        <div class="ranking-summary" *ngIf="ranking.summary">{{ ranking.summary }}</div>
-        <div class="ranking-note" *ngIf="ranking.note">{{ ranking.note }}</div>
-        <table class="ranking-table" *ngIf="ranking.columns.length">
-          <thead><tr><th *ngFor="let column of ranking.columns">{{ column }}</th></tr></thead>
+      @if (currentRanking; as ranking) {
+      <app-pill badge="rank" variant="content" [minimizedColor]="'#1565c0'">
+        @if (ranking.summary) {
+        <div class="ranking-summary">{{ ranking.summary }}</div>
+        }
+        @if (ranking.note) {
+        <div class="ranking-note">{{ ranking.note }}</div>
+        }
+        @if (ranking.columns.length) {
+        <table class="ranking-table">
+          <thead><tr>@for (column of ranking.columns; track $index) {
+          <th>{{ column }}</th>
+}</tr></thead>
           <tbody>
-            <tr *ngFor="let row of ranking.rows"><td *ngFor="let cell of row">{{ cell }}</td></tr>
-            <tr *ngIf="!ranking.rows.length"><td [attr.colspan]="ranking.columns.length">no binding</td></tr>
+            @for (row of ranking.rows; track $index) {
+            <tr>@for (cell of row; track $index) {
+            <td>{{ cell }}</td>
+}</tr>
+            }
+            @if (!ranking.rows.length) {
+            <tr><td [attr.colspan]="ranking.columns.length">no binding</td></tr>
+            }
           </tbody>
         </table>
+        }
       </app-pill>
-      <span class="last-run-badge" *ngIf="currentSentByLastRun !== null" [class.not-sent]="!currentSentByLastRun"
+      }
+      @if (currentSentByLastRun !== null) {
+      <span class="last-run-badge" [class.not-sent]="!currentSentByLastRun"
             title="The selection keeps other readings than the last run sent to Vampire.">
         {{ currentSentByLastRun ? 'sent by the last run' : 'not sent by the last run' }}
       </span>
-      <span class="last-run-badge not-sent" *ngIf="currentSelectable === false"
+      }
+      @if (currentSelectable === false) {
+      <span class="last-run-badge not-sent"
             title="Vampire rejected this reading: the selection cannot keep it.">
         rejected, not selectable
       </span>
-      <span class="status-label" *ngIf="currentLabel">{{ currentLabel }}</span>
+      }
+      @if (currentLabel) {
+      <span class="status-label">{{ currentLabel }}</span>
+      }
 
       <!-- Hiding by hand: refines what the discriminants keep, never brings back what they exclude. -->
-      <ng-container *ngIf="pragmaticEditable && !orderOnly">
-        <button type="button" *ngIf="!currentHidden" (click)="hideCurrent()"
+      @if (pragmaticEditable && !orderOnly) {
+
+        @if (!currentHidden) {
+        <button type="button" (click)="hideCurrent()"
                 title="Hide this reading: it is not shown and not reasoned over, as if a discriminant excluded it.">Hide</button>
-        <ng-container *ngIf="currentHidden">
+        }
+        @if (currentHidden) {
+
           <span class="last-run-badge not-sent">hidden</span>
           <button type="button" (click)="restoreCurrent()">Restore</button>
-        </ng-container>
-      </ng-container>
 
-      <app-pill *ngIf="collapseTables as tables" badge="collapse" variant="content" [minimizedColor]="'#8a5a00'">
-        <table class="ranking-table" *ngIf="tables.resolutions.length">
+        }
+
+      }
+
+      @if (collapseTables; as tables) {
+      <app-pill badge="collapse" variant="content" [minimizedColor]="'#8a5a00'">
+        @if (tables.resolutions.length) {
+        <table class="ranking-table">
           <thead><tr><th>p-box</th><th>resolution</th><th>site</th><th>depth</th><th>bindings</th></tr></thead>
-          <tbody><tr *ngFor="let row of tables.resolutions"><td *ngFor="let cell of row">{{ cell }}</td></tr></tbody>
+          <tbody>@for (row of tables.resolutions; track $index) {
+          <tr>@for (cell of row; track $index) {
+          <td>{{ cell }}</td>
+}</tr>
+}</tbody>
         </table>
-        <ng-container *ngIf="tables.renamed.length">
+        }
+        @if (tables.renamed.length) {
+
           <div class="collapse-table-title">renamed</div>
           <table class="ranking-table">
             <thead><tr><th>from</th><th>to</th></tr></thead>
-            <tbody><tr *ngFor="let row of tables.renamed"><td *ngFor="let cell of row">{{ cell }}</td></tr></tbody>
+            <tbody>@for (row of tables.renamed; track $index) {
+            <tr>@for (cell of row; track $index) {
+            <td>{{ cell }}</td>
+}</tr>
+}</tbody>
           </table>
-        </ng-container>
-      </app-pill>
-      <span class="collapse-note" *ngIf="collapseNote">{{ collapseNote }}</span>
-      <span class="collapse-note" *ngIf="renderNote">{{ renderNote }}</span>
-    </div>
 
-    <ng-template #noItems>
+        }
+      </app-pill>
+      }
+      @if (collapseNote) {
+      <span class="collapse-note">{{ collapseNote }}</span>
+      }
+      @if (renderNote) {
+      <span class="collapse-note">{{ renderNote }}</span>
+      }
+    </div>
+    } @else {
+
       <div class="controls">
         <span>{{ hiddenIds.length && !showHidden && allItems.length ? 'Every reading left is hidden.' : 'No items.' }}</span>
       </div>
-    </ng-template>
 
-    <div class="hidden-readings" *ngIf="pragmaticEditable && !orderOnly && hiddenIds.length">
+    }
+
+
+
+    @if (pragmaticEditable && !orderOnly && hiddenIds.length) {
+    <div class="hidden-readings">
       <label title="Shows the hidden readings the discriminants keep, to restore them.">
         <input type="checkbox" [checked]="showHidden" (change)="toggleShowHidden($any($event.target).checked)">
         show hidden readings ({{ restorableCount }}/{{ hiddenIds.length }} kept by the discriminants)
       </label>
       <button type="button" class="link-button" (click)="restoreAll()">restore all</button>
     </div>
+    }
 
-    <app-editor *ngIf="!svgSolutions" #sem [mode]="'glue'"></app-editor>
+    @if (!svgSolutions) {
+    <app-editor #sem [mode]="'glue'"></app-editor>
+    }
     <!-- Zoom: fit (the default) shrinks a wide DRS to the box; Ctrl/Cmd + wheel or a pinch also zoom. -->
-    <div class="svg-zoom" *ngIf="svgSolutions && svgWidth">
+    @if (svgSolutions && svgWidth) {
+    <div class="svg-zoom">
       <button type="button" (click)="zoomSvgBy(1 / 1.25)" title="Zoom out">−</button>
       <span class="svg-zoom-level">{{ svgZoomLabel }}</span>
       <button type="button" (click)="zoomSvgBy(1.25)" title="Zoom in">+</button>
@@ -95,9 +152,12 @@
               title="Fit the drawing to the box's width">fit</button>
       <button type="button" [class.active]="svgZoom === 1" (click)="setSvgZoom(1)" title="The drawing's own size">100%</button>
     </div>
-    <div *ngIf="svgSolutions" #svgBox class="sem-svg" [class.zoomed]="svgCanvasWidth !== null" (wheel)="onSvgWheel($event)">
+    }
+    @if (svgSolutions) {
+    <div #svgBox class="sem-svg" [class.zoomed]="svgCanvasWidth !== null" (wheel)="onSvgWheel($event)">
       <div class="sem-svg-canvas" [style.width.px]="svgCanvasWidth" [innerHTML]="currentSvg"></div>
     </div>
+    }
   </div>
 
   <div class="highlight-toggle">
@@ -109,49 +169,70 @@
 
   <!-- Reading order and filters (N4): only what applies to these readings. Display only.
        The pragmatic discriminants will join this panel. -->
-  <div class="reading-order" *ngIf="orderOptions.criteria.length || orderOptions.filters.length || readingSelectionEditable">
-    <div class="reading-order-group" *ngIf="orderOptions.criteria.length">
+  @if (orderOptions.criteria.length || orderOptions.filters.length || readingSelectionEditable) {
+  <div class="reading-order">
+    @if (orderOptions.criteria.length) {
+    <div class="reading-order-group">
       <span class="reading-order-title" [title]="orderHint">Order by ⓘ</span>
-      <label *ngFor="let criterion of orderOptions.criteria" [title]="criterionHint(criterion)">
+      @for (criterion of orderOptions.criteria; track criterion) {
+      <label [title]="criterionHint(criterion)">
         <input type="checkbox" [checked]="isCriterionChecked(criterion)" (change)="toggleCriterion(criterion)">
         {{ criterionLabel(criterion) }}
       </label>
+      }
     </div>
-    <div class="reading-order-group" *ngIf="hideFilters.length && !orderOnly">
+    }
+    @if (hideFilters.length && !orderOnly) {
+    <div class="reading-order-group">
       <span class="reading-order-title">Hide</span>
-      <label *ngFor="let filter of hideFilters" [title]="filterHint(filter)">
+      @for (filter of hideFilters; track filter) {
+      <label [title]="filterHint(filter)">
         <input type="checkbox" [checked]="isFilterChecked(filter)" (change)="toggleFilter(filter)">
         {{ filterLabel(filter) }}
       </label>
+      }
     </div>
-    <div class="reading-order-group" *ngIf="orderOptions.filters.includes('names') && !orderOnly">
+    }
+    @if (orderOptions.filters.includes('names') && !orderOnly) {
+    <div class="reading-order-group">
       <label [title]="filterHint('names')">
         <input type="checkbox" [checked]="isFilterChecked('names')" (change)="toggleFilter('names')">
         {{ filterLabel('names') }}
       </label>
     </div>
+    }
     <!-- A discourse's selection (N4 6d): stored with it by the owner. -->
-    <div class="reading-order-group reading-top-k" *ngIf="readingSelectionEditable">
+    @if (readingSelectionEditable) {
+    <div class="reading-order-group reading-top-k">
       <span class="reading-order-title" [title]="topKHint">Keep ⓘ</span>
       <select [value]="readingK === null ? 'all' : 'top'" (change)="setTopKMode($any($event.target).value)">
         <option value="all">all readings</option>
         <option value="top">top k places</option>
       </select>
-      <label *ngIf="readingK !== null">
+      @if (readingK !== null) {
+      <label>
         k
         <input type="number" min="1" step="1" [value]="readingK" (change)="setTopK($any($event.target).value)">
       </label>
-      <label *ngIf="readingK !== null">
+      }
+      @if (readingK !== null) {
+      <label>
         <input type="checkbox" [checked]="showBeyondTopK" (change)="toggleBeyondTopK($any($event.target).checked)">
         show all readings
       </label>
+      }
       <span class="reading-selection-source">{{ readingSelectionOwn ? 'set for this discourse' : 'default' }}</span>
-      <button type="button" class="link-button" *ngIf="readingSelectionOwn" (click)="useDefaultReadingSelection()">use the default</button>
+      @if (readingSelectionOwn) {
+      <button type="button" class="link-button" (click)="useDefaultReadingSelection()">use the default</button>
+      }
     </div>
+    }
   </div>
+  }
 
   <!-- Discriminant selectors -->
-  <div class="discriminants" *ngIf="!orderOnly">
+  @if (!orderOnly) {
+  <div class="discriminants">
 
     <!-- Scope -->
     <div class="disc-block">
@@ -163,11 +244,16 @@
       </div>
 
       <!-- Scope discriminants -->
-      <div class="disc-list" *ngIf="scope_discriminants?.length; else noScope">
-        <ng-container *ngFor="let row of scope_rows">
-          <div class="disc-separator" *ngIf="row.kind === 'separator'" aria-hidden="true"></div>
+      @if (scope_discriminants?.length) {
+      <div class="disc-list">
+        @for (row of scope_rows; track trackDiscRow(row)) {
 
-          <div class="disc-item" *ngIf="row.kind === 'item'">
+          @if (row.kind === 'separator') {
+          <div class="disc-separator" aria-hidden="true"></div>
+          }
+
+          @if (row.kind === 'item') {
+          <div class="disc-item">
             <button
               type="button"
               class="chip"
@@ -180,20 +266,27 @@
               {{ surfaceLabelFor(row.disc) }}
             </button>
 
+            @if (row.disc.instantiations?.length) {
             <app-pill
-              *ngIf="row.disc.instantiations?.length"
+
               badge="i"
               variant="editor"
               [text]="row.disc.instantiations.join('\n') + '\n\n' + meaningConstructors + '\n\n' + repeat('*',10) + '\n\n'"
               [minimizedColor]="'#424242'">
             </app-pill>
+            }
           </div>
-        </ng-container>
-      </div>
+          }
 
-      <ng-template #noScope>
+        }
+      </div>
+      } @else {
+
         <div class="disc-empty">No scope discriminants.</div>
-      </ng-template>
+
+      }
+
+
 
     </div>
 
@@ -207,11 +300,16 @@
       </div>
 
       <!-- MC discriminants -->
-      <div class="disc-list" *ngIf="mc_discriminants?.length; else noMc">
-        <ng-container *ngFor="let row of mc_rows">
-          <div class="disc-separator" *ngIf="row.kind === 'separator'" aria-hidden="true"></div>
+      @if (mc_discriminants?.length) {
+      <div class="disc-list">
+        @for (row of mc_rows; track trackDiscRow(row)) {
 
-          <div class="disc-item" *ngIf="row.kind === 'item'">
+          @if (row.kind === 'separator') {
+          <div class="disc-separator" aria-hidden="true"></div>
+          }
+
+          @if (row.kind === 'item') {
+          <div class="disc-item">
             <button
               type="button"
               class="chip"
@@ -225,30 +323,40 @@
               {{ row.disc.identifier }}
             </button>
 
+            @if (row.disc.identifier) {
             <app-pill
-              *ngIf="row.disc.identifier"
+
               badge="i"
               variant="editor"
               [text]="replaceLollipop(row.disc.identifier) + '\n\n' + meaningConstructors + '\n\n' + repeat('*',10) + '\n\n'"
               [minimizedColor]="'#424242'">
             </app-pill>
+            }
           </div>
-        </ng-container>
-      </div>
+          }
 
-      <ng-template #noMc>
+        }
+      </div>
+      } @else {
+
         <div class="disc-empty">No MC discriminants.</div>
-      </ng-template>
+
+      }
+
+
 
     </div>
 
   </div>
+  }
 
   <!-- Pragmatic discriminants (D6): their own row, anaphora | presupposition, grouped by choice point. -->
-  <div class="discriminants pragmatic" *ngIf="!orderOnly && pragmaticEditable && (anaphora_points.length || presupposition_points.length || selectedChoiceIds.length)">
-    <ng-container *ngFor="let block of [
+  @if (!orderOnly && pragmaticEditable && (anaphora_points.length || presupposition_points.length || selectedChoiceIds.length)) {
+  <div class="discriminants pragmatic">
+    @for (block of [
         { kind: 'ANAPHORA', title: 'Anaphora discriminants', points: anaphora_points, empty: 'No anaphora discriminants.' },
-        { kind: 'PRESUPPOSITION', title: 'Presupposition discriminants', points: presupposition_points, empty: 'No presupposition discriminants.' }]">
+        { kind: 'PRESUPPOSITION', title: 'Presupposition discriminants', points: presupposition_points, empty: 'No presupposition discriminants.' }]; track block.kind) {
+
       <div class="disc-block">
         <div class="disc-header">
           <h4>{{ block.title }} <br> ({{ selectedChoiceCount($any(block.kind)) }} selected, {{ activeChoiceCount(block.points) }}/{{ choiceCount(block.points) }} active, {{ block.points.length }} choice point{{ block.points.length === 1 ? '' : 's' }})</h4>
@@ -256,11 +364,14 @@
             Clear
           </button>
         </div>
-        <div class="disc-points" *ngIf="block.points.length; else noPoints">
+        @if (block.points.length) {
+        <div class="disc-points">
           <!-- One row per choice point: the anaphor, an arrow, then its alternatives. -->
-          <div class="disc-point" *ngFor="let point of block.points">
+          @for (point of block.points; track point.point) {
+          <div class="disc-point">
             <span class="disc-point-label">{{ point.label }} <span class="disc-point-arrow">⟶</span></span>
-            <div class="disc-item" *ngFor="let chip of point.chips">
+            @for (chip of point.chips; track chip.ids.join(' ')) {
+            <div class="disc-item">
               <button
                 type="button"
                 class="chip"
@@ -271,16 +382,25 @@
                 [disabled]="!isChoiceActive(chip)"
                 (click)="toggleChoice(chip)"
                 [title]="chip.title">
-                {{ chip.label }}<span class="chip-merged" *ngIf="chip.ids.length > 1"> +{{ chip.ids.length - 1 }}</span>
+                {{ chip.label }}@if (chip.ids.length > 1) {
+                <span class="chip-merged"> +{{ chip.ids.length - 1 }}</span>
+                }
               </button>
             </div>
+            }
           </div>
+          }
         </div>
-        <ng-template #noPoints>
+        } @else {
+
           <div class="disc-empty">{{ block.empty }}</div>
-        </ng-template>
+
+        }
+
       </div>
-    </ng-container>
+
+  }
   </div>
+}
 
 </div>

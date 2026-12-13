@@ -19,10 +19,12 @@
           {{ node.name }}
         </div>
 
-        <ul *ngIf="treeControl.isExpanded(node)" class="folder-contents"
+        @if (treeControl.isExpanded(node)) {
+        <ul class="folder-contents"
             [ngStyle]="{ 'border': 'none', 'padding-left': '10px' }">
           <ng-container matTreeNodeOutlet></ng-container>
         </ul>
+        }
       </li>
     </mat-nested-tree-node>
 

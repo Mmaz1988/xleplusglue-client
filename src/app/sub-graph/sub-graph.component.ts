@@ -284,9 +284,10 @@ const gswbStyle = [
 ]
 
 @Component({
-  selector: 'app-sub-graph',
-  templateUrl: './sub-graph.component.html',
-  styleUrls: ['./sub-graph.component.css']
+    selector: 'app-sub-graph',
+    templateUrl: './sub-graph.component.html',
+    styleUrls: ['./sub-graph.component.css'],
+    standalone: false
 })
 export class SubGraphComponent implements AfterViewInit, OnDestroy {
   @Input() graphStyle: 'liger' | 'glue' = 'liger';

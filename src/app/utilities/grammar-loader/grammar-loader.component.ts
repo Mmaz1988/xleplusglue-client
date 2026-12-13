@@ -19,9 +19,10 @@ import { SyntaxSourceService } from '../../syntax-source/syntax-source.service';
 import { GrammarMemoryService } from './grammar-memory.service';
 
 @Component({
-  selector: 'app-grammar-loader',
-  templateUrl: './grammar-loader.component.html',
-  styleUrls: ['./grammar-loader.component.css']
+    selector: 'app-grammar-loader',
+    templateUrl: './grammar-loader.component.html',
+    styleUrls: ['./grammar-loader.component.css'],
+    standalone: false
 })
 export class GrammarLoaderComponent implements OnInit,AfterViewInit, OnChanges, OnDestroy {
 
@@ -34,6 +35,9 @@ export class GrammarLoaderComponent implements OnInit,AfterViewInit, OnChanges, 
    *  store copy LiGER loaded (for a UD model, wrote), or null when that failed. A view
    *  restoring a session reopens its rule set in that copy. */
   @Output() grammarSettled = new EventEmitter<{ path: string; copy: StoreCopy | null }>();
+  /** After a load by hand or of the default: the grammar's LiGER config is being opened, or
+   *  there is none to open. */
+  @Output() configChosen = new EventEmitter<void>();
   @Input() loadedPath = '';
   /** Whether a loader with no `loadedPath` loads the default grammar when it is created.
    *  False where a session is about to be restored: its own grammar is loaded then
@@ -344,8 +348,12 @@ export class GrammarLoaderComponent implements OnInit,AfterViewInit, OnChanges, 
           this.openConfig(configs[0]);
         }
         this.refreshStatusMessage();
+        this.configChosen.emit();
       },
-      error: error => console.warn('[Grammar] could not list LiGER configs for', grammarPath, error),
+      error: error => {
+        console.warn('[Grammar] could not list LiGER configs for', grammarPath, error);
+        if (this.configsFor === grammarPath) this.configChosen.emit();
+      },
     });
   }
 

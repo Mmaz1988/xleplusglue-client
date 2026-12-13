@@ -1,0 +1,39 @@
+:host { display: block; }
+
+.side-by-side { display: flex; align-items: flex-start; gap: 32px; padding: 12px; font: 13px Helvetica, Arial, sans-serif; color: #243247; white-space: nowrap; }
+
+.structure { display: flex; align-items: flex-end; gap: 2px; }
+.index { color: #c2571a; font-size: 9px; line-height: 1; }
+
+/* Square brackets: the sides are borders, the corners four short lines. */
+.matrix {
+  --corner: linear-gradient(#243247, #243247);
+  display: grid;
+  grid-template-columns: max-content max-content;
+  gap: 4px 12px;
+  align-items: center;
+  min-width: 10px;
+  min-height: 16px;
+  padding: 4px 9px;
+  border: solid #243247;
+  border-width: 0 1px;
+  background: var(--corner) 0 0 / 5px 1px, var(--corner) 100% 0 / 5px 1px, var(--corner) 0 100% / 5px 1px, var(--corner) 100% 100% / 5px 1px;
+  background-repeat: no-repeat;
+}
+.matrix.lit { background-color: rgba(0, 169, 224, 0.18); }
+/* What the mouse is on elsewhere links to. */
+.matrix.linked { background-color: rgba(255, 176, 0, 0.3); }
+
+/* Names and values are the matrix's two columns. */
+.attribute { display: contents; }
+.name { font-weight: 600; }
+.atom { color: #0077a3; }
+.reference { cursor: default; }
+.reference .to { color: #0077a3; }
+.reference:hover { background: rgba(0, 169, 224, 0.18); }
+
+.set { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; position: relative; width: max-content; margin: 2px 0; padding: 4px 14px; }
+/* The braces grow with the set: stretched text would not. */
+.set::before, .set::after { content: ''; position: absolute; top: 0; bottom: 0; width: 6px; border: 1.5px solid #243247; }
+.set::before { left: 0; border-right: 0; border-radius: 8px 0 0 8px; }
+.set::after { right: 0; border-left: 0; border-radius: 0 8px 8px 0; }

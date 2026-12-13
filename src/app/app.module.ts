@@ -5,7 +5,7 @@ import { AppComponent } from './app.component';
 import { GswbVisComponent } from './gswb-vis/gswb-vis.component';
 import { EditorComponent } from './editor/editor.component';
 import { ReactiveFormsModule } from '@angular/forms';
-import { HttpClientModule } from '@angular/common/http';
+import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
 import { LigerVisComponent } from './liger-vis/liger-vis.component';
 import { GraphInspectorComponent } from './graph-inspector/graph-inspector.component';
 import { GlueInterfaceComponent } from './glue-interface/glue-interface.component';
@@ -61,6 +61,9 @@ import { AnaphoraRankerSettingsComponent } from './reasoning/anaphora-ranker-set
 import { UsedReadingsSettingsComponent } from './reasoning/used-readings-settings/used-readings-settings.component';
 import { SemvisDialogComponent } from './utilities/semvis-dialog/semvis-dialog.component';
 
+import { GraphRepresentationsComponent } from './representation-view/graph-representations.component';
+import { NdProofComponent } from './representation-view/nd-proof/nd-proof.component';
+
 @NgModule({
   declarations: [
     AppComponent,
@@ -111,7 +114,6 @@ import { SemvisDialogComponent } from './utilities/semvis-dialog/semvis-dialog.c
   imports: [
     BrowserModule,
     ReactiveFormsModule,
-    HttpClientModule,
     FormsModule,
     CommonModule,
     AppRoutingModule,
@@ -123,8 +125,10 @@ import { SemvisDialogComponent } from './utilities/semvis-dialog/semvis-dialog.c
     BrowserAnimationsModule,
     OverlayModule,
     ScrollingModule,
-    DragDropModule],
-  providers: [],
+    DragDropModule,
+    NdProofComponent,
+    GraphRepresentationsComponent],
+  providers: [provideHttpClient(withInterceptorsFromDi())],
   bootstrap: [AppComponent],
 })
 export class AppModule { }

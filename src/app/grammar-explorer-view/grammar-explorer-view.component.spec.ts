@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { HttpClientTestingModule } from '@angular/common/http/testing';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { FormsModule } from '@angular/forms';
 import { Component, Input, NO_ERRORS_SCHEMA } from '@angular/core';
 import { Observable, of, throwError } from 'rxjs';
@@ -11,9 +11,13 @@ import { DataService } from '../data.service';
 import { SyntaxSourceService } from '../syntax-source/syntax-source.service';
 import { GrammarStoreSummary, GrammarUploadResult, XLE_SOURCE } from '../models/models';
 import { guessDestination, normalizeFolder } from './grammar-upload';
+import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
 
 /** Stands in for the library's explorer: these specs are about the view around it. */
-@Component({ selector: 'app-grammar-explorer', template: '' })
+@Component({
+    selector: 'app-grammar-explorer', template: '',
+    standalone: false
+})
 class FakeExplorerComponent {
   static created = 0;
   @Input() directory?: string;
@@ -40,11 +44,11 @@ describe('GrammarExplorerViewComponent', () => {
     data.grammarStores.and.returnValue(stores);
     data.storeGrammars.and.returnValue(of({ revision: 9, paths: grammars }));
     await TestBed.configureTestingModule({
-      declarations: [GrammarExplorerViewComponent, FakeExplorerComponent],
-      imports: [HttpClientTestingModule, FormsModule],
-      providers: [{ provide: DataService, useValue: data }],
-      schemas: [NO_ERRORS_SCHEMA],
-    }).compileComponents();
+    declarations: [GrammarExplorerViewComponent, FakeExplorerComponent],
+    schemas: [NO_ERRORS_SCHEMA],
+    imports: [FormsModule],
+    providers: [{ provide: DataService, useValue: data }, provideHttpClient(withInterceptorsFromDi()), provideHttpClientTesting()]
+}).compileComponents();
     FakeExplorerComponent.created = 0;
     fixture = TestBed.createComponent(GrammarExplorerViewComponent);
     view = fixture.componentInstance;
@@ -277,5 +281,18 @@ describe('GrammarExplorerViewComponent', () => {
       expect(normalizeFolder('/abs')).toBe('');
       expect(normalizeFolder('a/../b')).toBe('');
     });
+  });
+
+  it('opens a sentence in a new analysis tab, with the shown grammar', async () => {
+    await create(of({ stores: [] }));
+    view.store = 'grammars';
+    const open = spyOn(window, 'open');
+    view.openInAnalysis({ sentence: 'Is it A&B?', mainPath: FRACAS });
+    const [url, target] = open.calls.mostRecent().args as string[];
+    const params = new URL(url, 'http://localhost').searchParams;
+    expect(target).toBe('_blank');
+    expect(url.startsWith('/demo?')).toBeTrue();
+    expect(params.get('sentence')).toBe('Is it A&B?');
+    expect(params.get('grammar')).toBe(`store:grammars/${FRACAS}`);
   });
 });

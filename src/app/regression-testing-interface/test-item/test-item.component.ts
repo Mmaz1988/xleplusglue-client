@@ -2,9 +2,10 @@ import {Component, Input, ViewChild} from '@angular/core';
 //import {DialogComponent} from "../../dialog/dialog.component";
 
 @Component({
-  selector: 'app-test-item',
-  templateUrl: './test-item.component.html',
-  styleUrls: ['./test-item.component.css']
+    selector: 'app-test-item',
+    templateUrl: './test-item.component.html',
+    styleUrls: ['./test-item.component.css'],
+    standalone: false
 })
 export class TestItemComponent {
   @Input() data: any;

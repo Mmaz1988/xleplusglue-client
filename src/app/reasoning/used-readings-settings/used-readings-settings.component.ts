@@ -21,9 +21,10 @@ import {
  * nothing is ranked. Analysis, chat and regression share it.
  */
 @Component({
-  selector: 'app-used-readings-settings',
-  templateUrl: './used-readings-settings.component.html',
-  styleUrls: ['./used-readings-settings.component.css'],
+    selector: 'app-used-readings-settings',
+    templateUrl: './used-readings-settings.component.html',
+    styleUrls: ['./used-readings-settings.component.css'],
+    standalone: false
 })
 export class UsedReadingsSettingsComponent {
   @Input() selection: ReadingSelection = { criteria: [], filters: [], k: null };

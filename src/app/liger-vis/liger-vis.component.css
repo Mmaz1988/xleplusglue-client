@@ -91,6 +91,8 @@ div.ligergraphcontainer app-graph-vis {
   width: 100%;
 }
 
+div.ligergraphcontainer .graph-actions { margin-top: 0.75rem; }
+
 .graph-actions {
   display: flex;
   flex-wrap: wrap;

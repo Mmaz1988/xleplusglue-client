@@ -5,12 +5,14 @@ import { GraphVisComponent } from '../liger-vis/liger-graph-vis/graph-vis.compon
 import { MISSING_PRAGMATICS_MESSAGE, LigerQuerySolution, LigerRule, LigerRuleAnnotation, LigerRuleAnnotationFact, LigerRuleAnnotationResponse, LigerStructure, LigerStructureQueryRequest, LigerStructureRuleRequest, LigerStructureUploadRequest } from '../models/models';
 import { APP_DEFAULTS } from '../app-defaults';
 import { applyQueryHighlights, cloneGraphElement, solutionNodeIds } from './query-highlights';
+import { Representations } from '../representation-view/representations';
 import { LigerWorkspaceService, isEdited } from '../liger-workspace/liger-workspace.service';
 
 @Component({
-  selector: 'app-graph-inspector',
-  templateUrl: './graph-inspector.component.html',
-  styleUrls: ['./graph-inspector.component.css']
+    selector: 'app-graph-inspector',
+    templateUrl: './graph-inspector.component.html',
+    styleUrls: ['./graph-inspector.component.css'],
+    standalone: false
 })
 export class GraphInspectorComponent implements AfterViewInit, OnChanges {
   private preloadedGraphElements: any[] = [];
@@ -21,6 +23,8 @@ export class GraphInspectorComponent implements AfterViewInit, OnChanges {
   @Input() initialGraphElements: any[] = [];
   /** Shown inside the analysis page, which supplies the graph: the upload controls start hidden. */
   @Input() embedded = false;
+  /** What the graph was merged from; null where that is not known (an uploaded graph). */
+  @Input() representations: Representations | null = null;
   @Output() rulesApplied = new EventEmitter<LigerRuleAnnotationResponse>();
 
   constructor(private dataService: DataService, private ligerWorkspace: LigerWorkspaceService) {

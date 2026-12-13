@@ -1,6 +1,8 @@
 <dialog class="center-dialog" #dialog>
   <h3>{{ title }}</h3>
-  <p *ngIf="subtitle" class="dialog-subtitle">{{ subtitle }}</p>
+  @if (subtitle) {
+  <p class="dialog-subtitle">{{ subtitle }}</p>
+  }
 
   <div class="dialog-body semvis-wrapper">
     <app-sem-vis #semVis (selectionChange)="onSemVisSelection($event)"

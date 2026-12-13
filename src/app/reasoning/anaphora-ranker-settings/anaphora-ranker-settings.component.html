@@ -1,7 +1,8 @@
 <fieldset class="anaphora-rankers">
   <legend>Anaphora rankers</legend>
   <ol class="ranker-list" cdkDropList (cdkDropListDropped)="drop($event)">
-    <li *ngFor="let row of rows" cdkDrag class="ranker-row" [class.unselected]="!row.selected">
+    @for (row of rows; track row.id) {
+    <li cdkDrag class="ranker-row" [class.unselected]="!row.selected">
       <span class="drag-handle" cdkDragHandle title="Drag to change the priority">⠿</span>
       <label>
         <input type="checkbox" [checked]="row.selected" (change)="toggle(row)"
@@ -10,14 +11,19 @@
         {{ rankerLabels[row.id] }}
       </label>
     </li>
+    }
   </ol>
   <label class="averager">
     Averager:
     <select (change)="setAverager($any($event.target).value)" [disabled]="selectedCount < 2">
-      <option *ngFor="let averager of averagers" [value]="averager"
+      @for (averager of averagers; track averager) {
+      <option [value]="averager"
               [selected]="averager === selectedAverager">{{ averagerLabels[averager] }}</option>
+      }
     </select>
-    <span *ngIf="selectedCount < 2" class="hint">(select two or more rankers)</span>
+    @if (selectedCount < 2) {
+    <span class="hint">(select two or more rankers)</span>
+    }
   </label>
   <p class="hint order-hint">{{ orderHint }}</p>
 </fieldset>

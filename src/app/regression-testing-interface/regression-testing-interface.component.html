@@ -1,15 +1,19 @@
 <div class="frame">
-  <div *ngIf="isAutosavingInProgress" class="autosave-indicator" aria-live="polite" aria-label="Autosaving session changes">
+  @if (isAutosavingInProgress) {
+  <div class="autosave-indicator" aria-live="polite" aria-label="Autosaving session changes">
     <span class="autosave-spinner" aria-hidden="true"></span>
     <span>Autosaving</span>
   </div>
+  }
 
   <!-- Always visible while autosave is off, because the sidebar holding the switch is
        collapsed almost all the time. An off switch nobody can see is how a run's work goes
        missing without anyone noticing until they reload. -->
-  <div *ngIf="!autosaveEnabled" class="autosave-indicator autosave-off" aria-live="polite">
+  @if (!autosaveEnabled) {
+  <div class="autosave-indicator autosave-off" aria-live="polite">
     <span>Autosave off &mdash; changes are not being saved</span>
   </div>
+  }
 
   <app-hover-sidebar label="Session options">
     <h3>Session options</h3>
@@ -74,39 +78,59 @@
       <label for="sessionSelect">Session:</label>
       <select id="sessionSelect" [(ngModel)]="selectedSessionKey" [disabled]="isSessionActionLocked">
         <option [value]="redisSessionKey">Current: {{ session.id }}</option>
-        <ng-container *ngFor="let session of namedRecentSessions">
+        @for (session of namedRecentSessions; track session.sessionKey) {
+
           <option [value]="session.sessionKey">
             {{ session.displayLabel }} | parses: {{ session.parseCount }} | inference: {{ session.inferenceCount }}
           </option>
-        </ng-container>
+        
+        }
       </select>
       <button (click)="loadSessionFromRecent(selectedSessionKey)" [disabled]="isSessionActionLocked">
-        <span *ngIf="sessionLoadState !== 'loading' && !isSaveCurrentInProgress && !isSaveAsInProgress">Load session</span>
-        <span *ngIf="sessionLoadState === 'loading'">Loading...</span>
-        <span *ngIf="isSaveCurrentInProgress || isSaveAsInProgress">Saving...</span>
+        @if (sessionLoadState !== 'loading' && !isSaveCurrentInProgress && !isSaveAsInProgress) {
+        <span>Load session</span>
+        }
+        @if (sessionLoadState === 'loading') {
+        <span>Loading...</span>
+        }
+        @if (isSaveCurrentInProgress || isSaveAsInProgress) {
+        <span>Saving...</span>
+        }
       </button>
       <button (click)="createNewSession()" [disabled]="isSessionActionLocked">New session</button>
     </div>
-    <div *ngIf="sessionLoadMessage" class="processing-timing session-load-timing" [ngClass]="sessionLoadState">
+    @if (sessionLoadMessage) {
+    <div class="processing-timing session-load-timing" [ngClass]="sessionLoadState">
       <div class="processing-timing-summary">{{ sessionLoadMessage }}</div>
     </div>
+    }
     <div class="session-save-as-row testsuite-mode-row">
       <label for="saveAsSessionName">Save session as:</label>
       <input id="saveAsSessionName" type="text" [(ngModel)]="saveAsSessionName" placeholder="Session name" [disabled]="isSessionActionLocked" />
       <button (click)="saveCurrentSession()" [disabled]="isSessionActionLocked">
-        <span *ngIf="!isSaveCurrentInProgress">Save current session</span>
-        <span *ngIf="isSaveCurrentInProgress">Saving...</span>
+        @if (!isSaveCurrentInProgress) {
+        <span>Save current session</span>
+        }
+        @if (isSaveCurrentInProgress) {
+        <span>Saving...</span>
+        }
       </button>
       <button (click)="saveSessionAs()" [disabled]="isSessionActionLocked">
-        <span *ngIf="!isSaveAsInProgress">Save as</span>
-        <span *ngIf="isSaveAsInProgress">Saving...</span>
+        @if (!isSaveAsInProgress) {
+        <span>Save as</span>
+        }
+        @if (isSaveAsInProgress) {
+        <span>Saving...</span>
+        }
       </button>
     </div>
     <!-- Against the last save, not against the files on disk: the stored session is what
          a reload brings back. -->
-    <div *ngIf="unsavedInputChanges.length" class="unsaved-inputs" aria-live="polite">
+    @if (unsavedInputChanges.length) {
+    <div class="unsaved-inputs" aria-live="polite">
       Changed since the last save: {{ unsavedInputChanges.join(', ') }}
     </div>
+    }
 
     <h1>Files</h1>
     <app-toggle-display #toggleDisplayComponent type="fileTree" showText="Show file selection"
@@ -187,8 +211,12 @@
        LiGER workspace shared with analysis and chat. Opened with "Open…" in its tree. -->
   <app-toggle-display type="liger" showText="Show rule set" hideText="Hide rule set">
     <h3>Rule set:</h3>
-    <p *ngIf="isRestoringRuleSet" class="rule-set-status">Reopening the session's rule set…</p>
-    <p *ngIf="ruleSetNotice" class="rule-set-notice">{{ ruleSetNotice }}</p>
+    @if (isRestoringRuleSet) {
+    <p class="rule-set-status">Reopening the session's rule set…</p>
+    }
+    @if (ruleSetNotice) {
+    <p class="rule-set-notice">{{ ruleSetNotice }}</p>
+    }
     <div class="editor-restr">
       <app-liger-workspace></app-liger-workspace>
     </div>
@@ -222,41 +250,68 @@
 
 
 <button (click)="parse(testfile.getContent())" [disabled]="runLocked">
-  <span *ngIf="!loading">Parse</span>
-  <span *ngIf="loading" class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
-  <span *ngIf="loading">{{ preparingInference ? 'Building TPTP checks...' : 'Loading...' }}</span>
+  @if (!loading) {
+  <span>Parse</span>
+  }
+  @if (loading) {
+  <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+  }
+  @if (loading) {
+  <span>{{ preparingInference ? 'Building TPTP checks...' : 'Loading...' }}</span>
+  }
 </button>
   <app-analysis-limit></app-analysis-limit>
-  <span *ngIf="selectedParseSentenceCount > 0" class="run-inference-scope">
+  @if (selectedParseSentenceCount > 0) {
+  <span class="run-inference-scope">
     {{ selectedParseSentenceCount }} sentence(s) selected — only those are reparsed, with the other sentences of their discourse items.
   </span>
+  }
   <button class="button beta" (click)="batchMultistage(testfile.getContent())" [disabled]="runLocked">
-    <span *ngIf="!loading">Multistage</span>
-    <span *ngIf="loading" class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
-    <span *ngIf="loading">{{ preparingInference ? 'Building TPTP checks...' : 'Loading...' }}</span>
+    @if (!loading) {
+    <span>Multistage</span>
+    }
+    @if (loading) {
+    <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+    }
+    @if (loading) {
+    <span>{{ preparingInference ? 'Building TPTP checks...' : 'Loading...' }}</span>
+    }
   </button>
-  <button *ngIf="loading || isVampireProgressVisible" (click)="abortCurrentRun()" [disabled]="!canAbortRun">
-    <span *ngIf="!isAbortInProgress">Abort and save</span>
-    <span *ngIf="isAbortInProgress">Aborting...</span>
+  @if (loading || isVampireProgressVisible) {
+  <button (click)="abortCurrentRun()" [disabled]="!canAbortRun">
+    @if (!isAbortInProgress) {
+    <span>Abort and save</span>
+    }
+    @if (isAbortInProgress) {
+    <span>Aborting...</span>
+    }
   </button>
+  }
 
-  <div *ngIf="hasParsedExamples" class="vampire-rerun-panel">
+  @if (hasParsedExamples) {
+  <div class="vampire-rerun-panel">
     <button (click)="runInference()" [disabled]="!canRunInference">
       Run inference
     </button>
-    <span *ngIf="inferenceBlockedReason" class="run-inference-scope">{{ inferenceBlockedReason }}</span>
-    <span *ngIf="selectedNliItemCount > 0" class="run-inference-scope">
+    @if (inferenceBlockedReason) {
+    <span class="run-inference-scope">{{ inferenceBlockedReason }}</span>
+    }
+    @if (selectedNliItemCount > 0) {
+    <span class="run-inference-scope">
       {{ selectedNliItemCount }} item(s) selected — only those will run.
     </span>
+    }
     <br>
     <span class="vampire-rerun-status">{{ vampireDiscriminantStatus }}</span>
   </div>
+  }
 
 
 
   <div class="runtime-status-panel">
     <div class="errorhandling" #errorhandle></div>
-    <div *ngIf="isVampireProgressVisible" class="vampire-progress-panel" [class.loading]="isVampireProgressAnimating">
+    @if (isVampireProgressVisible) {
+    <div class="vampire-progress-panel" [class.loading]="isVampireProgressAnimating">
       <div class="vampire-progress-header">
         <span>{{ vampireProgressLabel }}</span>
         <span class="vampire-progress-percent">{{ vampireProgressPercent }}%</span>
@@ -273,32 +328,44 @@
         <span>Proofs: {{ vampireProgressProofCount ?? 0 }}</span>
       </div>
     </div>
-    <div *ngIf="hasTimingInfo" class="processing-timing">
+    }
+    @if (hasTimingInfo) {
+    <div class="processing-timing">
       <!-- One line per span: the summary keeps line breaks (pre-line). -->
-      <div class="processing-timing-summary">{{ processingTimingSummary }}<span *ngIf="inferenceFailures.length" class="run-warning"> · inference failed for {{ inferenceFailures.length }} item{{ inferenceFailures.length === 1 ? '' : 's' }}</span></div>
+      <div class="processing-timing-summary">{{ processingTimingSummary }}@if (inferenceFailures.length) {
+      <span class="run-warning"> · inference failed for {{ inferenceFailures.length }} item{{ inferenceFailures.length === 1 ? '' : 's' }}</span>
+}</div>
       <app-pill badge="i" variant="content" minimizedColor="#1565c0">
         <div class="run-report">
           <ng-container *ngTemplateOutlet="reportTablesTemplate; context: { $implicit: runReport }"></ng-container>
-          <ng-container *ngIf="rerunReport as rerun">
+          @if (rerunReport; as rerun) {
+
             <div class="run-report-heading">Last rerun</div>
             <ng-container *ngTemplateOutlet="reportTablesTemplate; context: { $implicit: rerun }"></ng-container>
-          </ng-container>
-          <table *ngIf="inferenceFailures.length" class="run-report-failures">
+          
+          }
+          @if (inferenceFailures.length) {
+          <table class="run-report-failures">
             <caption>Inference failed for {{ inferenceFailures.length }}
               item{{ inferenceFailures.length === 1 ? '' : 's' }}</caption>
-            <tr *ngFor="let failed of inferenceFailures">
+            @for (failed of inferenceFailures; track failed.id) {
+            <tr>
               <th class="run-report-id">{{ failed.id }}</th>
               <td>{{ failed.sentences }}</td>
               <td>{{ failed.reason }}</td>
             </tr>
+            }
           </table>
+          }
         </div>
       </app-pill>
     </div>
+    }
   </div>
 
   <ng-template #reportTablesTemplate let-report>
-    <table *ngIf="report.timings.length" class="run-report-timings">
+    @if (report.timings.length) {
+    <table class="run-report-timings">
       <thead>
         <tr>
           <th></th><th>Started</th><th>Duration</th><th>Per</th><th>Count</th>
@@ -306,21 +373,32 @@
         </tr>
       </thead>
       <tbody>
-        <tr *ngFor="let row of report.timings" [class.run-report-phase]="row.phase" [class.run-report-part]="row.part">
+        @for (row of report.timings; track $index) {
+        <tr [class.run-report-phase]="row.phase" [class.run-report-part]="row.part">
           <td>{{ row.label }}</td><td>{{ row.started }}</td><td>{{ row.duration }}</td>
           <td>{{ row.per }}</td><td>{{ row.count }}</td><td>{{ row.average }}</td>
-          <td><ng-container *ngIf="row.fastest">{{ row.fastest.duration }}
-            <span class="run-report-id">({{ row.fastest.id }})</span></ng-container></td>
-          <td><ng-container *ngIf="row.slowest">{{ row.slowest.duration }}
-            <span class="run-report-id">({{ row.slowest.id }})</span></ng-container></td>
+          <td>@if (row.fastest) {
+          {{ row.fastest.duration }}
+            <span class="run-report-id">({{ row.fastest.id }})</span>
+}</td>
+          <td>@if (row.slowest) {
+          {{ row.slowest.duration }}
+            <span class="run-report-id">({{ row.slowest.id }})</span>
+}</td>
         </tr>
+        }
       </tbody>
     </table>
-    <table *ngIf="report.outcomes.length" class="run-report-outcomes">
-      <tr *ngFor="let outcome of report.outcomes">
+    }
+    @if (report.outcomes.length) {
+    <table class="run-report-outcomes">
+      @for (outcome of report.outcomes; track $index) {
+      <tr>
         <th>{{ outcome[0] }}</th><td>{{ outcome[1] }}</td>
       </tr>
+      }
     </table>
+    }
   </ng-template>
 
   <app-semvis-dialog #semvisDialog (selectionChange)="onSemvisSelectionChange($event)"
@@ -334,7 +412,8 @@
       <h3>Parsing report ({{ parseResultCount }} of {{ expectedParseCount }}):</h3>
       <app-toggle-display type="liger" showText="Show parsing results" hideText="Hide parsing results">
         <div>
-          <div *ngIf="regressionTestResults.length" class="report-selection-bar">
+          @if (regressionTestResults.length) {
+          <div class="report-selection-bar">
             <button type="button" (click)="toggleAllParseSentences()" [disabled]="runLocked">
               {{ allParseSentencesSelected ? 'Select none' : 'Select all' }}
             </button>
@@ -345,10 +424,13 @@
               <input type="checkbox" [(ngModel)]="hideParsedSentences"> Hide correct
             </label>
           </div>
+          }
           <div class="results-list">
-            <ng-container *ngFor="let element of regressionTestResults; let i = index; trackBy: trackBySentenceId">
+            @for (element of regressionTestResults; track trackBySentenceId(i, element); let i = $index) {
+
+             @if (isParseRowShown(element)) {
              <div class="result-container"
-                 *ngIf="isParseRowShown(element)"
+                
                  [class.in-selected-item]="isSentenceOfSelectedNliItem(element.sentence_id)"
                  [attr.title]="isSentenceOfSelectedNliItem(element.sentence_id) ? 'Part of an inference item selected for the next run' : null">
               <label class="report-row-select" title="Reparse this sentence with the next Parse">
@@ -362,7 +444,9 @@
                 (openSemVis)="openSemVisDialog($event)">
               </app-test-result>
             </div>
-            </ng-container>
+             }
+            
+            }
           </div>
         </div>
       </app-toggle-display>
@@ -372,7 +456,8 @@
       <h3>Inference report ({{ inferenceResultCount }} of {{ expectedInferenceCount }}):</h3>
       <app-toggle-display type="liger" showText="Show inference results" hideText="Hide inference results">
         <div>
-          <div *ngIf="inferenceReportRows.length" class="report-selection-bar">
+          @if (inferenceReportRows.length) {
+          <div class="report-selection-bar">
             <button type="button" (click)="toggleAllNliItems()">
               {{ allSelectableNliItemsSelected ? 'Select none' : 'Select all' }}
             </button>
@@ -386,10 +471,13 @@
               <input type="checkbox" [(ngModel)]="hideCorrectItems"> Hide correct
             </label>
           </div>
+          }
           <div class="results-list">
-            <ng-container *ngFor="let row of inferenceReportRows; let i = index; trackBy: trackByInferenceId">
+            @for (row of inferenceReportRows; track trackByInferenceId(i, row); let i = $index) {
+
+            @if (isInferenceRowShown(row)) {
             <div class="result-container"
-                 *ngIf="isInferenceRowShown(row)"
+                
                  [class.highlight]="selectedIds.has(row.id)"
                  [class.unparsed-row]="row.status === 'unparsed'">
               <label class="report-row-select"
@@ -403,19 +491,29 @@
                                     [readingCount]="nextRunReadingCount(row.id)"
                                     [ambiguousSentences]="ambiguousSentencesOf(row.id)">
               </app-inference-result>
-              <button type="button" class="report-row-discourses" *ngIf="hasDiscourses(row.id)"
+              @if (hasDiscourses(row.id)) {
+              <button type="button" class="report-row-discourses"
                       (click)="openDiscourseDialog(row.id)">
                 Open discourses
               </button>
-              <div *ngIf="row.status === 'unparsed'" class="report-row-note">
+              }
+              @if (row.status === 'unparsed') {
+              <div class="report-row-note">
                 No reading for: {{ row.unparsedSentences.join(' / ') }}
               </div>
-              <div *ngIf="row.status === 'failed'" class="report-row-note">{{ row.reason }}</div>
-              <div *ngIf="row.data.readingSelection && !row.data.readingSelection.applied && (row.data.readingSelection.k !== null || row.data.readingSelection.filters.length)" class="report-row-note">
+              }
+              @if (row.status === 'failed') {
+              <div class="report-row-note">{{ row.reason }}</div>
+              }
+              @if (row.data.readingSelection && !row.data.readingSelection.applied && (row.data.readingSelection.k !== null || row.data.readingSelection.filters.length)) {
+              <div class="report-row-note">
                 No LM ranking in time: all {{ row.data.readingSelection.total }} readings sent to Vampire
               </div>
+              }
             </div>
-            </ng-container>
+            }
+            
+            }
           </div>
         </div>
       </app-toggle-display>
@@ -431,20 +529,24 @@
     <thead>
     <tr>
       <th>Gold \ Pred</th>
-      <th *ngFor="let p of labels">
+      @for (p of labels; track $index) {
+      <th>
         {{ labelName[p] }}<br /><small>{{ p }}</small>
       </th>
+      }
     </tr>
     </thead>
 
     <tbody>
-    <tr *ngFor="let r of cmView; let i = index">
+    @for (r of cmView; track $index; let i = $index) {
+    <tr>
       <th>
         {{ labelName[r.gold] }}<br /><small>{{ r.gold }}</small>
       </th>
 
+      @for (c of r.rows; track $index; let j = $index) {
       <td
-        *ngFor="let c of r.rows; let j = index"
+       
         (click)="selectCell(i, j)"
         [class.selected]="i === selectedGoldIdx && j === selectedPredIdx"
         class="hm-cell"
@@ -455,7 +557,9 @@
         <div class="count">{{ c.v }}</div>
         <div class="pct">{{ c.pct }}%</div>
       </td>
+      }
     </tr>
+    }
     </tbody>
   </table>
 

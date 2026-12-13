@@ -55,9 +55,10 @@ type DiscRow = { kind: 'item'; disc: DiscView } | { kind: 'separator'; key: stri
 type ChoicePointView = { kind: 'ANAPHORA' | 'PRESUPPOSITION'; point: string; label: string; chips: PragmaticChip[] };
 
 @Component({
-  selector: 'app-sem-vis',
-  templateUrl: './sem-vis.component.html',
-  styleUrls: ['./sem-vis.component.css']
+    selector: 'app-sem-vis',
+    templateUrl: './sem-vis.component.html',
+    styleUrls: ['./sem-vis.component.css'],
+    standalone: false
 })
 
 
@@ -461,6 +462,8 @@ export class SemVisComponent implements AfterViewInit {
   highlightCurrent = true; // default on (set false if you want off by default)
 
   scope_rows: DiscRow[] = [];
+  /** Rows are rebuilt with every selection; their discriminants stay the same ones. */
+  readonly trackDiscRow = (row: DiscRow) => row.kind === 'item' ? row.disc.id : row.key;
   mc_rows: DiscRow[] = [];
 
   // ---- collapsed view ----

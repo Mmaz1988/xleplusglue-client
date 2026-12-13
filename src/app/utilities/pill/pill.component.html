@@ -25,36 +25,50 @@
       &times;
     </button>
 
-    <ng-container [ngSwitch]="variant">
-      <div *ngSwitchCase="'glyph-grid'" class="glyph-grid"
+    
+@switch (variant) {
+      @case ('glyph-grid') {
+      <div class="glyph-grid"
            [style.gridTemplateColumns]="'repeat(' + gridSize + ', 1fr)'">
-        <div class="glyph-cell" *ngFor="let g of glyphs; trackBy: trackByIdx" [innerHTML]="g"></div>
+        @for (g of glyphs; track $index) {
+        <div class="glyph-cell" [innerHTML]="g"></div>
+        }
       </div>
+      }
 
-      <div *ngSwitchCase="'content'" class="content-body">
+      @case ('content') {
+      <div class="content-body">
         <ng-content></ng-content>
       </div>
+      }
 
       <!-- Inside the overlay template, like sem-vis: the TPTP editor exists only while the
            pill is open, not once per chat message or report row. -->
-      <div *ngSwitchCase="'proof-files'" class="proof-files-body">
+      @case ('proof-files') {
+      <div class="proof-files-body">
         <app-proof-files [readings]="proofReadings"></app-proof-files>
       </div>
+      }
 
-      <div *ngSwitchCase="'text'" class="detail-body">
+      @case ('text') {
+      <div class="detail-body">
         <pre> {{ text }} </pre>
       </div>
+      }
 
-      <div *ngSwitchCase="'editor'" class="editor-body">
+      @case ('editor') {
+      <div class="editor-body">
         <div class="editor-restr">
         <app-editor #glue [mode]="'glue'">  </app-editor>
         </div>
       </div>
+      }
 
       <!-- Lives inside the overlay template on purpose: it is only instantiated while the
            pill is open, and app-sem-vis renders one solution at a time, so a long branch
            list costs a single SVG render. -->
-      <div *ngSwitchCase="'sem-vis'" class="sem-vis-body">
+      @case ('sem-vis') {
+      <div class="sem-vis-body">
         <app-sem-vis [items]="items" [itemLabels]="itemLabels" [itemRankings]="itemRankings" [svgSolutions]="true" [collapsible]="collapsible" [readingOrder]="readingOrder"
                      [orderOnly]="orderOnly" [discriminants]="discriminants" [selectableIds]="selectableIds"
                      [readingSelection]="readingSelection" [selectedDiscriminants]="selectedDiscriminants"
@@ -62,7 +76,9 @@
                      (readingSelectionChange)="readingSelectionChange.emit($event)"
                      (selectionChange)="discriminantSelectionChange.emit({ scopeIds: $event.selectedScopeIds, mcIds: $event.selectedMcIds })"></app-sem-vis>
       </div>
+      }
 
-    </ng-container>
+    }
+
   </div>
 </ng-template>

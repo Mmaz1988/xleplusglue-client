@@ -39,6 +39,29 @@ describe('derivationEntries', () => {
     expect(derivationEntries(failed, reading('S0')).map(e => e.label)).toEqual(['S0 · no reading', 'S1 · no reading']);
   });
 
+  describe('with the proofs as trees', () => {
+    const tree = (meaning: string) => ({ rule: null, glue: 'f', meaning, shortMeaning: meaning, premises: [] });
+    const treed = (derivations: GswbDerivation[]) => [
+      { ...derivations[0], proofTrees: { 'S0-s0': tree('p0'), 'S0-s1': tree('p1') } },
+      { ...derivations[1], proofTrees: {}, partialProofTrees: [tree('a'), tree('b')] },
+    ];
+
+    it('draws a Hepple proof, and adds the partial proofs to why a set failed', () => {
+      expect(derivationEntries(treed(hepple), reading('S0-s1'))).toEqual([
+        { label: 'S0 · S0-s1', proofs: [tree('p1')] },
+        { label: 'S1 · no reading', text: 'why S1 fails' },
+        { label: 'S1 · partial proofs', proofs: [tree('a'), tree('b')] },
+      ]);
+    });
+
+    it('gives Lev both its graph and its proof, to choose from', () => {
+      expect(derivationEntries(treed(lev), reading('S0-s0'))).toEqual([
+        { label: 'S0 · S0-s0', graph: { graphElements: ['g0'] }, proofs: [tree('p0')] },
+        { label: 'S1 · no reading', graph: { graphElements: ['g1'] }, proofs: [tree('a'), tree('b')] },
+      ]);
+    });
+  });
+
   it('shows nothing without derivations (explain off)', () => {
     expect(derivationEntries(null, reading('S0-s0'))).toEqual([]);
     expect(derivationEntries([], reading('S0-s0'))).toEqual([]);

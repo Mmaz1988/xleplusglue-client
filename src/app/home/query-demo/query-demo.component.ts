@@ -10,9 +10,10 @@ import { DEMO_QUERIES, DEMO_SENTENCE, DEMO_STRUCTURE, DemoQuery } from './demo-s
  *  the matches highlighted on the graph. Queries run on the live LiGER service, the same
  *  endpoint the graph inspector uses. */
 @Component({
-  selector: 'app-query-demo',
-  templateUrl: './query-demo.component.html',
-  styleUrls: ['./query-demo.component.css']
+    selector: 'app-query-demo',
+    templateUrl: './query-demo.component.html',
+    styleUrls: ['./query-demo.component.css'],
+    standalone: false
 })
 export class QueryDemoComponent implements OnInit {
   readonly sentence = DEMO_SENTENCE;

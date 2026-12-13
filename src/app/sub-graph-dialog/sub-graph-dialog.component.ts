@@ -2,9 +2,10 @@ import {Component, ElementRef, Input, ViewChild} from '@angular/core';
 import {SubGraphComponent} from "../sub-graph/sub-graph.component";
 
 @Component({
-  selector: 'app-sub-graph-dialog',
-  templateUrl: './sub-graph-dialog.component.html',
-  styleUrls: ['./sub-graph-dialog.component.css']
+    selector: 'app-sub-graph-dialog',
+    templateUrl: './sub-graph-dialog.component.html',
+    styleUrls: ['./sub-graph-dialog.component.css'],
+    standalone: false
 })
 export class SubGraphDialogComponent {
   @ViewChild('subgraphVis') subgraphVis: SubGraphComponent;

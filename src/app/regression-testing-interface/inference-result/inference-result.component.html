@@ -1,18 +1,26 @@
 <div class="inf-block" [attr.title]="readingCountTitle"
      [ngClass]="tints">
-  <span *ngIf="displayIndex !== null" class="index-badge">{{ displayIndex }}</span>
+  @if (displayIndex !== null) {
+  <span class="index-badge">{{ displayIndex }}</span>
+  }
   <div class="row">
     <span class="title">Premises:</span>
   </div>
 
-  <div *ngIf="premises?.length; else noPremises">
+  @if (premises?.length) {
+  <div>
     <ol class="premises">
-      <li *ngFor="let p of premises">{{ p }}</li>
+      @for (p of premises; track $index) {
+      <li>{{ p }}</li>
+      }
     </ol>
   </div>
-  <ng-template #noPremises>
+  } @else {
+
     <div class="empty">(none)</div>
-  </ng-template>
+
+  }
+
 
   <div class="row">
     <span class="title">Conclusion:</span>
@@ -29,16 +37,23 @@
 
     <div class="label-row">
       <span class="title">Pred:</span>
-      <span *ngIf="hasPrediction" [ngClass]="[labelClass(predictedLabel), mismatch ? 'mismatch' : '']">
+      @if (hasPrediction) {
+      <span [ngClass]="[labelClass(predictedLabel), mismatch ? 'mismatch' : '']">
         {{ labelName(predictedLabel) }} ({{ predictedLabel }})
       </span>
-      <span *ngIf="!hasPrediction" class="label-awaiting">{{ statusText }}</span>
+      }
+      @if (!hasPrediction) {
+      <span class="label-awaiting">{{ statusText }}</span>
+      }
 
-      <span *ngIf="mismatch" class="mismatch-note">— mismatch</span>
+      @if (mismatch) {
+      <span class="mismatch-note">— mismatch</span>
+      }
     </div>
   </div>
 
-  <div class="pill-container" *ngIf="hasPrediction">
+  @if (hasPrediction) {
+  <div class="pill-container">
     <app-pill
       badge="V"
       variant="glyph-grid"
@@ -46,15 +61,18 @@
       [gridSize]="glyphGridSize"
       [minimizedColor]="'#2e7d32'">
     </app-pill>
+    @if (proofReadings.length) {
     <app-pill
-      *ngIf="proofReadings.length"
+
       badge="TPTP"
       variant="proof-files"
       [proofReadings]="proofReadings"
       [minimizedColor]="'#1565c0'"
       [closeOnly]="true">
     </app-pill>
+    }
   </div>
+  }
 
   <!-- Glyph pills bottom-right
   <div class="pill-container" *ngIf="glyphs?.length">

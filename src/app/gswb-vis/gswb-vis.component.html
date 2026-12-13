@@ -1,16 +1,20 @@
 <h3>
   Meaning constructors:
 </h3>
-<div *ngIf="proofInputs.length" class="solution-nav">
+@if (proofInputs.length) {
+<div class="solution-nav">
   <button type="button" (click)="previousProofInput()" [disabled]="proofInputs.length < 2">&#9664; Prev proof</button>
   <span>
     Proof {{ selectedProofInputIndex + 1 }} / {{ proofInputs.length }}
-    <span *ngIf="proofInputs[selectedProofInputIndex]?.solutionKey">
+    @if (proofInputs[selectedProofInputIndex]?.solutionKey) {
+    <span>
       ({{ proofInputs[selectedProofInputIndex]?.solutionKey }})
     </span>
+    }
   </span>
   <button type="button" (click)="nextProofInput()" [disabled]="proofInputs.length < 2">Next proof &#9654;</button>
 </div>
+}
 <div class="editor-restr">
 <app-editor #edit1 [mode]="'glue'" [initialContent]="initialPremises" (contentChange)="onMeaningConstructorsEdited($event)">
 </app-editor>
@@ -19,9 +23,15 @@
 <app-gswb-settings #gswbPrefs></app-gswb-settings>
 <div class="analysis-actions">
   <button (click)="calculateSemantics()">
-    <span *ngIf="!loading">Calculate semantics</span>
-    <span *ngIf="loading" class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
-    <span *ngIf="loading">Loading...</span>
+    @if (!loading) {
+    <span>Calculate semantics</span>
+    }
+    @if (loading) {
+    <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+    }
+    @if (loading) {
+    <span>Loading...</span>
+    }
   </button>
   <select [(ngModel)]="postProcessingMode" [disabled]="!canPostProcess || !!postProcessingBlockedReason || postProcessingLoading" aria-label="Post-processing destination">
     <option value="inline">Show below in Analysis</option>
@@ -30,11 +40,17 @@
   <button type="button" (click)="requestPostProcessing(postProcessingMode)"
           [disabled]="!canPostProcess || !!postProcessingBlockedReason || postProcessingLoading"
           [title]="postProcessingBlockedReason ?? ''">
-    <span *ngIf="!postProcessingLoading">Post processing</span>
-    <span *ngIf="postProcessingLoading">Merging...</span>
+    @if (!postProcessingLoading) {
+    <span>Post processing</span>
+    }
+    @if (postProcessingLoading) {
+    <span>Merging...</span>
+    }
   </button>
 </div>
-<p *ngIf="postProcessingBlockedReason" class="post-processing-blocked" role="status">{{ postProcessingBlockedReason }}</p>
+@if (postProcessingBlockedReason) {
+<p class="post-processing-blocked" role="status">{{ postProcessingBlockedReason }}</p>
+}
 
 <div class="errorhandling" #errorhandle></div>
 
@@ -57,9 +73,9 @@
   <app-editor #log1 [mode]="'glue'">  </app-editor>
 </div>
 
-<app-derivation-container #derivation (shown)="dialog.setContent($event)">
+<app-derivation-container #derivation [(ndStyle)]="ndStyle" (shown)="dialog.setContent($event)">
 
 </app-derivation-container>
-<app-dialog #dialog></app-dialog>
+<app-dialog #dialog [(ndStyle)]="ndStyle"></app-dialog>
 
 </div>

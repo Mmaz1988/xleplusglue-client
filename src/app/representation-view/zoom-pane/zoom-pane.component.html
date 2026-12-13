@@ -1,0 +1,11 @@
+<div class="frame" #frame [class.enlarged]="enlarged" (keydown.escape)="closeEnlarged($event)">
+  <div class="viewport" #viewport>
+    <div class="content" #content><ng-content></ng-content></div>
+  </div>
+  <div class="controls">
+    <ng-content select="[pane-actions]"></ng-content>
+    <button type="button" class="enlarge" (click)="toggleEnlarged()"
+            [attr.aria-label]="enlarged ? 'Close full window' : 'Full window'"
+            [title]="enlarged ? 'Close full window' : 'Full window. Wheel: zoom; drag: move; double-click: show all'">{{ enlarged ? '✕' : '⤢' }}</button>
+  </div>
+</div>

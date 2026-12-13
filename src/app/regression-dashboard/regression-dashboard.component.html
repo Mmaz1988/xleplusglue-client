@@ -19,18 +19,22 @@
 
   <input #importInput type="file" accept="application/json,.json" class="hidden-file-input" (change)="onImportSessionFile($event)" />
 
-  <div *ngIf="selectionMode" class="selection-hint">
+  @if (selectionMode) {
+  <div class="selection-hint">
     Selection mode is on. Click cards to select them, then use the delete button. Double-click still opens a bank when you are not selecting.
   </div>
+  }
 
   <div class="status-line" [class.loading]="loading">
     {{ statusMessage }}
   </div>
 
-  <div *ngIf="sessions.length > 0; else emptyState" class="session-grid">
+  @if (sessions.length > 0) {
+  <div class="session-grid">
+    @for (session of sessions; track trackBySessionKey($index, session)) {
     <article
       class="session-card"
-      *ngFor="let session of sessions; trackBy: trackBySessionKey"
+
       [class.selected]="isSelected(session.sessionKey)"
       [class.selection-mode]="selectionMode"
       (click)="toggleSessionSelection(session.sessionKey)"
@@ -42,13 +46,15 @@
           <div class="card-key">{{ session.sessionKey }}</div>
         </div>
 
-        <label class="select-toggle" *ngIf="selectionMode" (click)="$event.stopPropagation()">
+        @if (selectionMode) {
+        <label class="select-toggle" (click)="$event.stopPropagation()">
           <input
             type="checkbox"
             [checked]="isSelected(session.sessionKey)"
             (change)="toggleSessionSelection(session.sessionKey, $any($event.target).checked)" />
           Select
         </label>
+        }
       </div>
 
       <div class="card-metrics">
@@ -74,11 +80,15 @@
         <button type="button" [disabled]="exportingSessionKey === session.sessionKey" (click)="$event.stopPropagation(); downloadSessionAsJson(session.sessionKey)">Download JSON</button>
       </div>
     </article>
+    }
   </div>
+  } @else {
 
-  <ng-template #emptyState>
     <div class="empty-state">
       No inference banks are stored yet.
     </div>
-  </ng-template>
+
+  }
+
+
 </div>

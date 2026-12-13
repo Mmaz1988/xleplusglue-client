@@ -1,7 +1,8 @@
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 
 import { RedisGrammarFileService } from './redis-grammar-file.service';
+import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
 
 const STORE = 'http://localhost:8083/grammar_store/grammars';
 
@@ -14,9 +15,9 @@ describe('RedisGrammarFileService', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
-      providers: [RedisGrammarFileService],
-    });
+    imports: [],
+    providers: [RedisGrammarFileService, provideHttpClient(withInterceptorsFromDi()), provideHttpClientTesting()]
+});
     service = TestBed.inject(RedisGrammarFileService);
     http = TestBed.inject(HttpTestingController);
   });

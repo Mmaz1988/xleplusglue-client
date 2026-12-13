@@ -12,7 +12,9 @@
   <div>
     <label for="outputstyle">Output Style:</label>
     <select formControlName="outputstyle" id="outputstyle" name="outputstyle">
-      <option *ngFor="let style of outputStyleOptions" [value]="style.value">{{ style.label }}</option>
+      @for (style of outputStyleOptions; track style) {
+      <option [value]="style.value">{{ style.label }}</option>
+      }
     </select>
   </div>
 
@@ -30,12 +32,14 @@
     </label>
   </div>
 
-  <div *ngIf="showResolveDrs">
+  @if (showResolveDrs) {
+  <div>
     <label for="resolveDrs">
       <input type="checkbox" formControlName="resolveDrs" id="resolveDrs" name="resolveDrs">
       Resolve DRS
     </label>
   </div>
+  }
 
 
   <div>
@@ -50,15 +54,6 @@
       <input type="checkbox" formControlName="debugging" id="debugging" name="debugging">
       Debugging
     </label>
-  </div>
-
-  <div>
-    <label for="ndstyle">Natural deduction style:</label>
-    <select formControlName="ndstyle" id="ndstyle" name="ndstyle">
-      <option value="0">Full semantics</option>
-      <option value="1">Reduced semantics</option>
-      <option value="2">No semantics</option>
-    </select>
   </div>
 
 </form>

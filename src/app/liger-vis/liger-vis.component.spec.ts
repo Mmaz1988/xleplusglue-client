@@ -1,8 +1,9 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
-import { of } from 'rxjs';
+import { BehaviorSubject, of } from 'rxjs';
 
 import { LigerVisComponent } from './liger-vis.component';
+import { XlePrologStore } from '../representation-view/xle-prolog-store.service';
 import { DataService } from '../data.service';
 import { AnalysisWorkspaceStateService } from '../analysis-workspace-state.service';
 import { LigerWorkspaceService } from '../liger-workspace/liger-workspace.service';
@@ -43,6 +44,33 @@ describe('LigerVisComponent', () => {
     parse.click();
 
     expect(analyze).toHaveBeenCalledWith(jasmine.any(String), 'EDITED SEMANTICS');
+  });
+
+  it('parses the sentence it was opened for once its grammar and rule set are there', () => {
+    const states = new BehaviorSubject<{ loading: string | null }>({ loading: 'toy.yaml' });
+    (workspace as any).state$ = states;
+    const opened = () => {
+      const other = TestBed.createComponent(LigerVisComponent);
+      other.componentRef.setInput('link', { sentence: 'It ran.', grammar: 'store:grammars/dev/toy.lfg@r3' });
+      other.detectChanges();
+      return { vis: other.componentInstance, analyze: spyOn(other.componentInstance, 'analyzeSentence') };
+    };
+    const { vis, analyze } = opened();
+    expect(vis.sharedGrammar).toBe('store:grammars/dev/toy.lfg');
+    vis.onGrammarSettled(true);
+    vis.parseLinked();
+    expect(analyze).not.toHaveBeenCalled();
+    workspace.semantics = 'TOY RULES';
+    states.next({ loading: null });
+    expect(analyze).toHaveBeenCalledOnceWith('It ran.', 'TOY RULES');
+    vis.parseLinked(); // another grammar picked later
+    expect(analyze).toHaveBeenCalledTimes(1);
+
+    const failed = opened();
+    failed.vis.onGrammarSettled(false);
+    failed.vis.parseLinked();
+    expect(failed.analyze).not.toHaveBeenCalled();
+    localStorage.removeItem('xleplusglue.shared-grammar');
   });
 
   it('parses without rules while no rule set is loaded', () => {
@@ -212,5 +240,66 @@ describe('LigerVisComponent', () => {
       expect(changeDetectorEmissions).toEqual(['']);
       expect(component.cy1.renderGraph).toHaveBeenCalledWith([]);
     });
+  });
+});
+
+describe('LigerVisComponent representations', () => {
+  const solution = (synId: string) => ({ solutionKey: `sequence-1-${synId}`, graph: { graphElements: [{}] }, appliedRules: [], meaningConstructors: 'm',
+    structureJson: { id: 'assembled' }, sequenceAnalysis: { sentences: [{ syntax: [{ synId, structure: { id: synId } }] }] } });
+  let component: LigerVisComponent;
+  let fixture: ComponentFixture<LigerVisComponent>;
+  let answer: any;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      declarations: [LigerVisComponent],
+      providers: [
+        { provide: DataService, useValue: { ligerSequence: () => of(answer) } },
+        { provide: AnalysisWorkspaceStateService, useValue: { getState: () => ({ liger: null }) } },
+        { provide: LigerWorkspaceService, useValue: { semantics: '' } },
+      ],
+      schemas: [NO_ERRORS_SCHEMA]
+    });
+    fixture = TestBed.createComponent(LigerVisComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+    component.cy1 = { renderGraph: () => {} } as any;
+    component.rulelist1 = { clearList: () => {}, addElement: () => {} } as any;
+  });
+
+  it('follow the analysis shown, with XLE\'s output kept beside the solutions', () => {
+    const store = TestBed.inject(XlePrologStore);
+    answer = { solutions: [solution('S0'), solution('S1')], xleProlog: { S0: 'first', S1: 'second' } };
+    component.analyzeSentence('A dog barked.', '');
+    expect(component.sentenceSyntax).toEqual([{ sentenceId: 'sentence-1', synId: 'S0', structure: { id: 'S0' } as any }]);
+    component.nextSolution();
+    expect(component.sentenceSyntax[0].synId).toBe('S1');
+    expect(store.get('sentence-1', 'S1')).toBe('second');
+
+    component.semanticSolutionReady = true;
+    answer = { solutions: [solution('S0')], xleProlog: { S0: 'next' } };
+    component.addSentence('It barked.', '');
+    expect(component.sentenceSyntax[0].sentenceId).toBe('sentence-2');
+    expect([store.get('sentence-1', 'S0'), store.get('sentence-2', 'S0')]).toEqual(['first', 'next']);
+    expect(JSON.stringify(component.captureState())).not.toContain('next');
+
+    component.resetForNewDiscourse();
+    expect(component.sentenceSyntax).toEqual([]);
+    expect(store.get('sentence-1', 'S0')).toBeUndefined();
+  });
+
+  it('go to the parse of a reading without touching the meaning constructors', () => {
+    answer = { solutions: [solution('S0'), solution('S1')], xleProlog: {} };
+    component.analyzeSentence('A dog barked.', '');
+    const emitted = jasmine.createSpy('emitted');
+    component.changeDetector.subscribe(emitted);
+    component.proofInputChange.subscribe(emitted);
+
+    component.showParse({ sentenceId: 'sentence-1', synId: 'S1', structure: null });
+    expect(component.selectedSolutionIndex).toBe(1);
+    expect(component.representations.sentences[0].synId).toBe('S1');
+    component.showParse({ sentenceId: 'sentence-9', synId: 'S0', structure: null });
+    expect(component.selectedSolutionIndex).toBe(1);
+    expect(emitted).not.toHaveBeenCalled();
   });
 });

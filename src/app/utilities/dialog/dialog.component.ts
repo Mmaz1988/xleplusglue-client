@@ -1,4 +1,6 @@
-import {Component, ViewChild, ElementRef} from '@angular/core';
+import {Component, EventEmitter, Input, Output, ViewChild, ElementRef} from '@angular/core';
+import { GswbProofNode } from "../../models/models";
+import { NdStyle } from "../../representation-view/nd-proof/nd-layout";
 import { GswbGraphVisComponent } from "../../gswb-vis/gswb-graph-vis/gswb-graph-vis.component";
 import { EditorComponent } from "../../editor/editor.component";
 import { SemVisComponent } from "../../sem-vis/sem-vis.component"; // <-- adjust path
@@ -6,14 +8,20 @@ import { SemVisComponent } from "../../sem-vis/sem-vis.component"; // <-- adjust
 type DialogContent =
   | string
   | { kind: 'graph', graph: any }
+  | { kind: 'proof', proofs: GswbProofNode[] }
   | { kind: 'semvis', items: any[], discriminants?: any[], startIndex?: number, meaningConstructors?: string, svgSolutions?: boolean };
 
 @Component({
-  selector: 'app-dialog',
-  templateUrl: './dialog.component.html',
-  styleUrls: ['./dialog.component.css']
+    selector: 'app-dialog',
+    templateUrl: './dialog.component.html',
+    styleUrls: ['./dialog.component.css'],
+    standalone: false
 })
 export class DialogComponent {
+  /** How much of the meanings a proof shows. */
+  @Input() ndStyle: NdStyle = 'full';
+  @Output() ndStyleChange = new EventEmitter<NdStyle>();
+
   @ViewChild('dialog') dialog!: ElementRef<HTMLDialogElement>;
 
   @ViewChild('graphVis') graphVis?: GswbGraphVisComponent;
@@ -23,6 +31,7 @@ export class DialogComponent {
   showEdit = false;
   showGraph = false;
   showSemVis = false;
+  proofs: GswbProofNode[] | null = null;
 
   private lastContent: any = null;
 
@@ -34,6 +43,7 @@ export class DialogComponent {
     this.showEdit = false;
     this.showGraph = false;
     this.showSemVis = false;
+    this.proofs = null;
   }
 
   setContent(content: DialogContent | any) {
@@ -75,6 +85,12 @@ export class DialogComponent {
         this.semVis.meaningConstructors = meaningConstructors;
       }, 0);
 
+      return;
+    }
+
+    if (content?.kind === 'proof') {
+      this.resetViews();
+      this.proofs = content.proofs;
       return;
     }
 

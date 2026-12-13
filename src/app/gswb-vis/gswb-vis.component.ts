@@ -11,6 +11,7 @@ import { GswbWorkspaceState } from "../analysis-workspace-state.service";
 import { APP_DEFAULTS } from "../app-defaults";
 import { readingDisplay, readingOf, selectedSentenceSemantics, synSemMappingOf } from '../analysis-model';
 import { DocumentBuilderService } from '../document-builder/document-builder.service';
+import { NdStyle } from '../representation-view/nd-proof/nd-layout';
 import { derivationEntries } from './derivation-container/derivation-entries';
 
 
@@ -20,9 +21,10 @@ function noSolutionText(data: { failure?: string }): string {
 }
 
 @Component({
-  selector: 'app-gswb-vis',
-  templateUrl: './gswb-vis.component.html',
-  styleUrls: ['./gswb-vis.component.css']
+    selector: 'app-gswb-vis',
+    templateUrl: './gswb-vis.component.html',
+    styleUrls: ['./gswb-vis.component.css'],
+    standalone: false
 })
 
 
@@ -181,8 +183,8 @@ export class GswbVisComponent implements OnInit, AfterViewInit {
           this.log.updateContent(data.log)
         }
 
-        // GSWB sends them only when asked for (explainFail).
-        this.derivations = data.derivations ?? [];
+        // GSWB always sends the readings' proofs; they are shown only with Explanation on.
+        this.derivations = gswbRequest.gswbPreferences.explainFail ? data.derivations ?? [] : [];
         this.showDerivation();
         this.displayMessage("GSWB deduction completed.", "green");
       },
@@ -200,16 +202,22 @@ export class GswbVisComponent implements OnInit, AfterViewInit {
 
   /** The last deduction's derivations, one per set of meaning constructors. */
   derivations: GswbDerivation[] = [];
-  private currentReading: GswbSolution | null = null;
+  currentReading: GswbSolution | null = null;
+  /** The reading on display or the derivations have changed. */
+  readonly readingShown = new EventEmitter<void>();
 
   onCurrentReadingChange(reading: GswbSolution | null): void {
     this.currentReading = reading;
     this.showDerivation();
   }
 
+  /** Chosen on the proof, shared by the window and its dialog. */
+  ndStyle: NdStyle = 'full';
+
   /** The derivation window follows the reading on display (derivationEntries). */
   private showDerivation(): void {
     this.derivationContainer?.show(derivationEntries(this.derivations, this.currentReading));
+    this.readingShown.emit();
   }
 
   requestPostProcessing(mode: 'inline' | 'standalone'): void {

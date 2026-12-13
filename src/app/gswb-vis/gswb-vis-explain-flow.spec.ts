@@ -24,7 +24,9 @@ describe('GswbVisComponent explain flow', () => {
       synSemMapping: { S0: ['s0'] }, log: 'log', discriminants: [],
       derivations: explain ? [prover === 0
         ? { mcSetId: 'S0', solutionIds: ['s0'], proofs: { s0: 'PROOF-TEXT' } }
-        : { mcSetId: 'S0', solutionIds: ['s0'], proofs: {}, graph: { graphElements: [{ data: { id: 'a', label: 'a' } }] } }] : null,
+        : { mcSetId: 'S0', solutionIds: ['s0'], proofs: {}, graph: { graphElements: [{ data: { id: 'a', label: 'a' } }] } }]
+        // Always sent by GSWB, not shown without Explanation.
+        : [{ mcSetId: 'S0', solutionIds: ['s0'], proofs: {}, proofTrees: { s0: { rule: null, glue: 'g', meaning: 'm', shortMeaning: 'm', premises: [] } } }],
     });
     const deduce = jasmine.createSpy('gswbDeduce').and.callFake((req: any) =>
       of(output(req.gswbPreferences.explainFail, Number(req.gswbPreferences.prover))));

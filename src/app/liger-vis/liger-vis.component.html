@@ -6,37 +6,61 @@
     <h4 id="sequence-history-title">Sequence history</h4>
     <span class="sequence-count">{{ sequenceSentences.length }} sentence{{ sequenceSentences.length === 1 ? '' : 's' }}</span>
   </div>
-  <p class="sequence-empty" *ngIf="!sequenceSentences.length">Parse a sentence to start the sequence.</p>
-  <ol *ngIf="sequenceSentences.length">
-    <li *ngFor="let sequenceSentence of sequenceSentences; let i = index">
+  @if (!sequenceSentences.length) {
+  <p class="sequence-empty">Parse a sentence to start the sequence.</p>
+  }
+  @if (sequenceSentences.length) {
+  <ol>
+    @for (sequenceSentence of sequenceSentences; track sequenceSentence; let i = $index) {
+    <li>
       <span class="sequence-index">{{ i + 1 }}</span>
       <span class="sequence-text">{{ sequenceSentence }}</span>
     </li>
+    }
   </ol>
+  }
 </section>
 <div class="errorhandling" #errorhandle></div>
 <button (click)="analyzeSentence(textareaElement.value, semanticsRules())">
-  <span *ngIf="!loading">Parse and rewrite</span>
-  <span *ngIf="loading" class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
-  <span *ngIf="loading">Loading...</span>
+  @if (!loading) {
+  <span>Parse and rewrite</span>
+  }
+  @if (loading) {
+  <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+  }
+  @if (loading) {
+  <span>Loading...</span>
+  }
 </button>
 <app-analysis-limit></app-analysis-limit>
 <button class="button beta" (click)="addSentence(textareaElement.value, semanticsRules())"
         [disabled]="loading || !canAppendSentence()">
-  <span *ngIf="!loading">Add sentence</span>
-  <span *ngIf="loading">Appending...</span>
+  @if (!loading) {
+  <span>Add sentence</span>
+  }
+  @if (loading) {
+  <span>Appending...</span>
+  }
 </button>
 <button class="button beta" (click)="parseSentence(textareaElement.value, semanticsRules())">
-  <span *ngIf="!loading">Extract multi-stage</span>
-  <span *ngIf="loading" class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
-  <span *ngIf="loading">Loading...</span>
+  @if (!loading) {
+  <span>Extract multi-stage</span>
+  }
+  @if (loading) {
+  <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+  }
+  @if (loading) {
+  <span>Loading...</span>
+  }
 </button>
 <br>
 <app-grammar-loader
   #grammarLoader
   [loadedPath]="loadedGrammarPath"
   [defaultGrammar]="sharedGrammar"
-  (grammarLoaded)="onGrammarLoaded($event)">
+  (grammarLoaded)="onGrammarLoaded($event)"
+  (grammarSettled)="onGrammarSettled($event.copy !== null)"
+  (configChosen)="parseLinked()">
 </app-grammar-loader>
 <app-liger-config-loader></app-liger-config-loader>
 <app-toggle-display type="liger" showText="Show rule set" hideText="Hide rule set">
@@ -47,24 +71,32 @@
 <app-toggle-display showText="Show graph vis" hideText="Hide graph vis">
 <h3> Graph visualization: </h3>
 
-<div *ngIf="solutions.length > 0" class="solution-nav">
+@if (solutions.length > 0) {
+<div class="solution-nav">
   <button type="button" (click)="previousSolution()" [disabled]="solutions.length < 2">◀ Prev solution</button>
   <span>
     Solution {{ selectedSolutionIndex + 1 }} / {{ solutions.length }}
-    <span *ngIf="solutions[selectedSolutionIndex]?.solutionKey"> ({{ solutions[selectedSolutionIndex]?.solutionKey }})</span>
-    <span *ngIf="solutions[selectedSolutionIndex]?.numberOfMCsets !== undefined"> - MC sets: {{ solutions[selectedSolutionIndex]?.numberOfMCsets }}</span>
+    @if (solutions[selectedSolutionIndex]?.solutionKey) {
+    <span> ({{ solutions[selectedSolutionIndex]?.solutionKey }})</span>
+    }
+    @if (solutions[selectedSolutionIndex]?.numberOfMCsets !== undefined) {
+    <span> - MC sets: {{ solutions[selectedSolutionIndex]?.numberOfMCsets }}</span>
+    }
   </span>
   <button type="button" (click)="nextSolution()" [disabled]="solutions.length < 2">Next solution ▶</button>
   <button type="button" (click)="toggleResultScope()">
     {{ useAllResults ? 'Use selected result' : 'Use all results' }}
   </button>
 </div>
+}
 
 <div class="ligergraphcontainer">
-  <app-graph-vis #cy1 [graphID]="'liger-graph'"></app-graph-vis>
-  <div class="graph-actions">
-    <button (click)="showDialog()">Show dialog</button>
-  </div>
+  <app-graph-representations [representations]="representations">
+    <app-graph-vis #cy1 [graphID]="'liger-graph'"></app-graph-vis>
+    <div class="graph-actions">
+      <button (click)="showDialog()">Show dialog</button>
+    </div>
+  </app-graph-representations>
 </div><br>
 </app-toggle-display>
 

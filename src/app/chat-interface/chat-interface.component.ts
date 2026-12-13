@@ -14,9 +14,10 @@ import { SyntaxSourceService } from '../syntax-source/syntax-source.service';
 import { Subscription } from 'rxjs';
 
 @Component({
-  selector: 'app-inference-vis',
-  templateUrl: './chat-interface.component.html',
-  styleUrls: ['./chat-interface.component.css']
+    selector: 'app-inference-vis',
+    templateUrl: './chat-interface.component.html',
+    styleUrls: ['./chat-interface.component.css'],
+    standalone: false
 })
 export class ChatInterfaceComponent implements OnInit, AfterViewInit, OnDestroy {
 

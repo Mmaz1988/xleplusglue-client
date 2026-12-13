@@ -3,10 +3,11 @@ import { EventEmitter, NO_ERRORS_SCHEMA } from '@angular/core';
 import { Router } from '@angular/router';
 import { of, Subject, throwError } from 'rxjs';
 import { DataService } from '../data.service';
-import { MISSING_PRAGMATICS_MESSAGE, SentenceAnalysis, SequenceAnalysis } from '../models/models';
+import { GswbSolution, MISSING_PRAGMATICS_MESSAGE, SentenceAnalysis, SequenceAnalysis } from '../models/models';
 import { LigerWorkspaceService } from '../liger-workspace/liger-workspace.service';
 import { SyntaxSourceService } from '../syntax-source/syntax-source.service';
 import { AnalysisWorkspaceStateService } from '../analysis-workspace-state.service';
+import { NO_REPRESENTATIONS } from '../representation-view/representations';
 
 import { GlueInterfaceComponent } from './glue-interface.component';
 
@@ -754,6 +755,9 @@ describe('GlueInterfaceComponent', () => {
         proofInputChange: new EventEmitter(),
         displaySequenceAnalysis: jasmine.createSpy('displaySequenceAnalysis'),
         discourseReset,
+        syntaxShown: new EventEmitter(),
+        sentenceSyntax: [],
+        showParse: jasmine.createSpy('showParse'),
         resetForNewDiscourse: jasmine.createSpy('resetForNewDiscourse'),
       } as any;
       component.glue = {
@@ -762,6 +766,9 @@ describe('GlueInterfaceComponent', () => {
         setProofInputs: jasmine.createSpy('setProofInputs'),
         sequenceAnalysisChange,
         sentenceAnalysisChange,
+        readingShown: new EventEmitter(),
+        currentReading: null,
+        derivations: [],
       } as any;
       // The subscriptions this feature relies on are only wired up inside ngAfterViewInit,
       // which already ran once during the outer beforeEach's fixture.detectChanges() (before
@@ -769,6 +776,90 @@ describe('GlueInterfaceComponent', () => {
       // doubles are in place so the real sentenceAnalysisChange/sequenceAnalysisChange
       // subscriptions attach to them.
       (component as any).ngAfterViewInit();
+    });
+
+    describe('representations', () => {
+      const proof = (glue: string) => ({ rule: null, glue, meaning: '', shortMeaning: '', premises: [] });
+      const reading = (semId: string, synId: string) => ({ syntacticOrigin: synId, semId, semString: semId, semType: 'prolog', prologRender: semId });
+      const sentence = {
+        id: 's1', text: 'Ambiguous.', syntax: ['S0', 'S1'].map(synId => ({ synId, structure, graph: { graphElements: [] } })),
+        semantics: [reading('a', 'S0'), reading('b', 'S1'), reading('c', 'S1')], synSemMapping: { S0: ['a'], S1: ['b', 'c'] },
+      } as SentenceAnalysis;
+      const solution = (index: number) => ({ id: sentence.semantics[index].semId, semanticAnalysis: sentence.semantics[index], sentenceAnalysis: sentence }) as GswbSolution;
+      const shown = () => component.liger.representations;
+
+      beforeEach(() => {
+        jasmine.clock().install();
+        const liger = component.liger as any;
+        const show = (item: any) => { liger.sentenceSyntax = [{ ...item, structure }]; liger.syntaxShown.emit(liger.sentenceSyntax); };
+        liger.representations = NO_REPRESENTATIONS;
+        liger.showParse.and.callFake(show);
+        liger.goTo = (synId: string) => show({ sentenceId: 's1', synId });
+        sentenceAnalysisChange.emit([sentence]);
+        component.glue.derivations = [{ mcSetId: 'm', solutionKey: 'S1', solutionIds: ['b', 'c'], proofTrees: { b: proof('b'), c: proof('c') } }] as any;
+        liger.goTo('S0');
+        jasmine.clock().tick(1);
+      });
+      afterEach(() => jasmine.clock().uninstall());
+
+      it('follow the reading on display, the parse graph with it', () => {
+        expect(shown().semantics).toBe('a');
+        expect(shown().proofs).toBeNull();
+        component.glue.currentReading = solution(2);
+        component.glue.readingShown.emit();
+        jasmine.clock().tick(1);
+        expect(component.liger.sentenceSyntax[0].synId).toBe('S1');
+        expect(shown().semantics).toBe('c');
+        expect(shown().proofs!.map(item => item.glue)).toEqual(['c']);
+      });
+
+      it('show a parse\'s first reading when the user goes there, and stay on it', () => {
+        component.glue.currentReading = solution(0);
+        (component.liger as any).goTo('S1');
+        jasmine.clock().tick(10);
+        expect(component.liger.sentenceSyntax[0].synId).toBe('S1');
+        expect(shown().semantics).toBe('b');
+      });
+
+      it('still know the sentences after the page was left, until a new discourse starts', () => {
+        (component as any).saveWorkspaceState();
+        (component as any).resetDocumentForNewDiscourse();
+        const shownAfter = () => {
+          component.postProcessingResults = [{ semanticSolution: {
+            id: 'm', semanticAnalysis: reading('m', 'S1'),
+            sequenceAnalysis: { ...sequenceAnalysisOf('seq-1', ['s1']), syntax: [] },
+          } as any, structureContent: '', graphElements: [], ruleAnnotations: [], rulesApplied: false }];
+          component.selectPostProcessingResult(0);
+          jasmine.clock().tick(1);
+          return component.mergedRepresentations!.sentences[0].structure;
+        };
+        expect(shownAfter()).toBeNull();
+        (component as any).restoreWorkspaceState();
+        expect(shownAfter()).toEqual(structure);
+      });
+
+      it('of the merged graph show its reading, then the PCDRS on display, which takes the graph along', () => {
+        const inspector = { showStructure: jasmine.createSpy('showStructure') };
+        component.inlineGraphInspector = inspector as any;
+        component.postProcessingResults = [0, 1].map(index => ({
+          semanticSolution: solution(index), structureContent: `graph ${index}`, graphElements: [], ruleAnnotations: [], rulesApplied: false,
+        }));
+        component.selectPostProcessingResult(0);
+        jasmine.clock().tick(1);
+        expect(component.mergedRepresentations!.semantics).toBe('a');
+
+        component.pcdrsSolutions = ['a-graph-1-rule-1-m1', 'b-graph-2-rule-1-m1', 'b-graph-2-rule-1-m2'].map(id => ({ id, solution: `P ${id}` }));
+        component.onPcdrsShown(component.pcdrsSolutions[2]);
+        jasmine.clock().tick(10);
+        expect(component.selectedPostProcessingIndex).toBe(1);
+        expect(component.mergedRepresentations!.sentences[0].synId).toBe('S1');
+        expect(component.mergedRepresentations!.semantics).toBe('P b-graph-2-rule-1-m2');
+        expect(component.pcdrsSolutions.length).toBe(3);
+
+        component.selectPostProcessingResult(0);
+        jasmine.clock().tick(10);
+        expect(component.mergedRepresentations!.semantics).toBe('a');
+      });
     });
 
     it('registers the very first sentence on its first emission (chicken-and-egg regression)', () => {

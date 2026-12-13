@@ -34,9 +34,10 @@ const EDITOR_MODES: Record<LigerConfigField, string> = {
  *  nothing (EDITOR_WORKSPACE_PLAN.md). State lives in LigerWorkspaceService, so every view
  *  showing a workspace shows the same rule set and the same in-memory edits. */
 @Component({
-  selector: 'app-liger-workspace',
-  templateUrl: './liger-workspace.component.html',
-  styleUrls: ['./liger-workspace.component.css'],
+    selector: 'app-liger-workspace',
+    templateUrl: './liger-workspace.component.html',
+    styleUrls: ['./liger-workspace.component.css'],
+    standalone: false
 })
 export class LigerWorkspaceComponent implements OnInit, AfterViewInit, OnDestroy {
 

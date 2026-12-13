@@ -5,9 +5,10 @@ import {GswbPreferences, withSupportedGswbProver} from "../../models/models";
 import {GSWB_OUTPUT_STYLES} from "../../app-defaults";
 
 @Component({
-  selector: 'app-gswb-settings',
-  templateUrl: './gswb-settings.component.html',
-  styleUrls: ['./gswb-settings.component.css']
+    selector: 'app-gswb-settings',
+    templateUrl: './gswb-settings.component.html',
+    styleUrls: ['./gswb-settings.component.css'],
+    standalone: false
 })
 export class GswbSettingsComponent {
 
@@ -47,8 +48,7 @@ export class GswbSettingsComponent {
       //Resolve drs should be true if outputstyle is 4 (DRT)
       resolveDrs: [false],
       explain: [false], // Default value is false
-      debugging: [false],
-      ndstyle: [0, Validators.required]// Default value is false
+      debugging: [false]
     });
 
 
@@ -94,7 +94,7 @@ export class GswbSettingsComponent {
       meaningOnly: false,
       explainFail: this.gswbPreferencesForm.value.explain,
       debugging: this.gswbPreferencesForm.value.debugging,
-      naturalDeductionStyle: this.gswbPreferencesForm.value.ndstyle
+      naturalDeductionStyle: 0  // only for GSWB's proofs as text; the view draws its trees
     };
 
     this.gswbPreferences = gswbPreferences;
@@ -117,8 +117,7 @@ export class GswbSettingsComponent {
       betaReduce: prefs.betaReduce,
       resolveDrs: prefs.resolveDrs,
       explain: prefs.explainFail,
-      debugging: prefs.debugging,
-      ndstyle: prefs.naturalDeductionStyle
+      debugging: prefs.debugging
     }, { emitEvent: false });
 
     if (prefs.outputstyle === 4 || prefs.outputstyle === 5) {

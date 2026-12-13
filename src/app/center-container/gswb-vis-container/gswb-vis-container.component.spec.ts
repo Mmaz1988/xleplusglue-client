@@ -10,7 +10,10 @@ import { DocumentBuilderService } from '../../document-builder/document-builder.
 import { APP_DEFAULTS } from '../../app-defaults';
 
 /** gswb-vis writes the default preferences into its settings form after view init. */
-@Component({ selector: 'app-gswb-settings', template: '' })
+@Component({
+    selector: 'app-gswb-settings', template: '',
+    standalone: false
+})
 class GswbSettingsStubComponent {
   gswbPreferences: any;
   updateFormFromPreferences(_: any) {}

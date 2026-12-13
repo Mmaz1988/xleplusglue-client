@@ -5,17 +5,21 @@
   </div>
   <div class="used-readings-group">
     <span [title]="orderHint">Order by:</span>
-    <label *ngFor="let criterion of criteria" [title]="criterionHints[criterion]">
+    @for (criterion of criteria; track criterion) {
+    <label [title]="criterionHints[criterion]">
       <input type="checkbox" [checked]="selection.criteria.includes(criterion)" (change)="toggleCriterion(criterion)">
       {{ criterionLabels[criterion] }}
     </label>
+    }
   </div>
   <div class="used-readings-group">
     <span>Hide:</span>
-    <label *ngFor="let filter of hideFilters" [title]="filterHints[filter]">
+    @for (filter of hideFilters; track filter) {
+    <label [title]="filterHints[filter]">
       <input type="checkbox" [checked]="selection.filters.includes(filter)" (change)="toggleFilter(filter)">
       {{ filterLabels[filter] }}
     </label>
+    }
   </div>
   <div class="used-readings-group">
     <label [title]="filterHints.names">
@@ -31,13 +35,17 @@
         <option value="top">the first k places</option>
       </select>
     </label>
-    <label *ngIf="selection.k !== null">
+    @if (selection.k !== null) {
+    <label>
       k:
       <input type="number" min="1" step="1" [value]="selection.k" (change)="setTopK($any($event.target).value)">
     </label>
+    }
   </div>
-  <app-anaphora-ranker-settings *ngIf="usesLm" class="used-readings-rankers"
+  @if (usesLm) {
+  <app-anaphora-ranker-settings class="used-readings-rankers"
     [rankers]="rankers"
     [averager]="averager"
     (selectionChange)="rankersChange.emit($event)"></app-anaphora-ranker-settings>
+  }
 </div>

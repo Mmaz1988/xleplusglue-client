@@ -44,10 +44,12 @@
     </label>
   </div>
 
-  <app-used-readings-settings *ngIf="showReadingSelection" class="reading-selection"
+  @if (showReadingSelection) {
+  <app-used-readings-settings class="reading-selection"
     [selection]="readingSelection"
     [rankers]="vampirePreferencesForm.value.anaphora_rankers"
     [averager]="vampirePreferencesForm.value.anaphora_averager"
     (selectionChange)="setReadingSelection($event)"
     (rankersChange)="onRankerSelectionChange($event)"></app-used-readings-settings>
+  }
 </form>
