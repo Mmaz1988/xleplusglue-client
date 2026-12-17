@@ -41,7 +41,8 @@ describe('GrammarLoaderComponent, the grammar\'s LiGER config', () => {
     spyOn(workspace, 'open').and.callThrough();
     syntaxSource = TestBed.inject(SyntaxSourceService);
     dataService = {
-      storeGrammars: jasmine.createSpy('storeGrammars').and.returnValue(of({ revision: 3, paths: [] })),
+      storeGrammars: jasmine.createSpy('storeGrammars').and.returnValue(of({ revision: 3,
+        paths: ['dev/lfgxdrt_inference_grammar/main_lfgxdrt_inference_grammar.lfg.glue'] })),
       useStoredGrammar: jasmine.createSpy('useStoredGrammar').and.callFake(
         ({ store, path, revision }: any) => of({ grammar: copyOf(path, revision ?? 3), store, revision: revision ?? 3,
           currentRevision: 3 })),
@@ -332,6 +333,33 @@ describe('GrammarLoaderComponent, the grammar\'s LiGER config', () => {
       expect(dataService.useStoredGrammar).toHaveBeenCalledWith(
         req('./grammars/dev/lfgxdrt_inference_grammar/main_lfgxdrt_inference_grammar.lfg.glue'));
       loader.ngOnDestroy();
+    });
+
+    it('asks LiGER for no default grammar the store does not have, as in a new installation', () => {
+      for (const [paths, message] of [[[], 'Upload a grammar folder'], [['mine/a.lfg'], 'pick one']] as const) {
+        dataService.storeGrammars.and.returnValue(of({ revision: 0, paths: [...paths] }));
+        const settled: unknown[] = [];
+        const view = new GrammarLoaderComponent(dataService as any, { detectChanges: () => {} } as any, files,
+          workspace, syntaxSource, new GrammarMemoryService(), storeCopy);
+        view.grammarSettled.subscribe(load => settled.push(load));
+        view.ngOnInit();
+        expect(dataService.useStoredGrammar).not.toHaveBeenCalled();
+        expect(view.currentStatusMessage).toContain(message);
+        expect(settled).toEqual([{ path: '', copy: null }]);
+        view.ngOnDestroy();
+      }
+    });
+
+    it('loads a grammar handed in while the store was being listed, not the default', () => {
+      const listed = new Subject<any>();
+      dataService.storeGrammars.and.returnValue(listed);
+      const view = new GrammarLoaderComponent(dataService as any, { detectChanges: () => {} } as any, files,
+        workspace, syntaxSource, new GrammarMemoryService(), storeCopy);
+      view.ngOnInit();
+      view.restoreSessionGrammar(SESSION);
+      listed.next({ revision: 3, paths: ['dev/lfgxdrt_inference_grammar/main_lfgxdrt_inference_grammar.lfg.glue'] });
+      expect(dataService.useStoredGrammar.calls.allArgs()).toEqual([[req(SESSION)]]);
+      view.ngOnDestroy();
     });
 
     it('loads the session\'s grammar on LiGER without opening its config or reporting a change', () => {

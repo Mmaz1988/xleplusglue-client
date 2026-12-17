@@ -21,6 +21,11 @@ describe('service addresses', () => {
     expect(await answer('<!doctype html><html></html>')).toEqual(defaults);
   });
 
+  it('takes the token of an installation\'s launcher', () => {
+    expect(serviceConfig({ services: {}, launcher: { token: 'abc' } }).launcherToken).toBe('abc');
+    expect(serviceConfig({ services: {} }).launcherToken).toBeUndefined();
+  });
+
   it('says what it could not use', async () => {
     for (const body of ['{"services": {', '{}', 'null', '{"services": []}']) {
       const config = await answer(body);

@@ -25,7 +25,6 @@ import { RegressionTestingInterfaceComponent } from './regression-testing-interf
 import {AppRoutingModule} from "./app-routing.module";
 import { AppliedRulesGraphComponent } from './regression-testing-interface/applied-rules-graph/applied-rules-graph.component';
 import { HomeComponent } from './home/home.component';
-import { ServiceStatusComponent } from './service-status/service-status.component';
 import { QueryDemoComponent } from './home/query-demo/query-demo.component';
 import { RegressionDashboardComponent } from './regression-dashboard/regression-dashboard.component';
 import { ToggleDisplayComponent } from './utilities/toggle-display/toggle-display.component';
@@ -86,7 +85,6 @@ import { NdProofComponent } from './representation-view/nd-proof/nd-proof.compon
     RegressionDashboardComponent,
     AppliedRulesGraphComponent,
     HomeComponent,
-    ServiceStatusComponent,
     QueryDemoComponent,
     ToggleDisplayComponent,
     GswbSettingsComponent,

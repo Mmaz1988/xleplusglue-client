@@ -91,7 +91,6 @@ export class GrammarLoaderComponent implements OnInit,AfterViewInit, OnChanges, 
               private shownGrammar: ShownGrammarService = new ShownGrammarService()) {}
 
   ngOnInit() {
-    this.loadStoreTree();
     if (!this.loadedPath && this.rememberAs && !this.syntaxSource.isUd) {
       this.loadedPath = this.memory.get(this.rememberAs) ?? '';
     }
@@ -104,6 +103,15 @@ export class GrammarLoaderComponent implements OnInit,AfterViewInit, OnChanges, 
 
     // Shown after a switch made elsewhere: the open config may still be the other parser's.
     const forceConfig = !this.openConfigFitsParser();
+    const loadsDefault = !this.loadedPath && this.loadOnInit && this.syntaxSource.source.kind !== 'ud';
+    const before = this.loads;
+    this.loadStoreTree(loadsDefault ? paths => {
+      // Not over a session's grammar handed in, or one picked, meanwhile.
+      if (this.loads === before && this.selectedPath === this.defaultGrammar) this.loadDefault(paths, forceConfig);
+    } : undefined);
+    if (loadsDefault) {
+      return;
+    }
     if (this.loadedPath) {
       // The grammar this view shows is loaded on LiGER now: another view may have loaded a
       // different one since, and the status line must not claim what LiGER does not have.
@@ -112,9 +120,21 @@ export class GrammarLoaderComponent implements OnInit,AfterViewInit, OnChanges, 
       this.refreshStatusMessage();
     } else if (this.syntaxSource.source.kind === 'ud') {
       this.loadUdModel(this.syntaxSource.source.model, forceConfig);
-    } else {
-      this.updateGrammar(forceConfig);
     }
+  }
+
+  /** The default grammar is one of ours: a store without it (a new installation's is empty) is not
+   *  asked for it. `paths`: the store's grammars, null when they could not be listed. */
+  private loadDefault(paths: string[] | null, forceConfig: boolean): void {
+    const path = parseStoreRef(this.defaultGrammar)?.path;
+    if (!paths || !path || paths.includes(path)) {
+      this.updateGrammar(forceConfig);
+      return;
+    }
+    this.selectedPath = '';
+    this.currentStatusMessage = paths.length ? 'No grammar loaded: pick one under Select grammar.'
+      : 'No grammar loaded: the grammar store is empty. Upload a grammar folder in the Grammar explorer.';
+    this.grammarSettled.emit({ path: '', copy: null });
   }
 
   ngOnDestroy(): void {
@@ -190,7 +210,7 @@ export class GrammarLoaderComponent implements OnInit,AfterViewInit, OnChanges, 
     }
   }
 
-  loadStoreTree(): void {
+  loadStoreTree(listed?: (paths: string[] | null) => void): void {
     this.storeError = '';
     this.dataService.storeGrammars(this.storeName).subscribe({
       next: ({ revision, paths }) => {
@@ -198,10 +218,14 @@ export class GrammarLoaderComponent implements OnInit,AfterViewInit, OnChanges, 
         this.storeTree = pathTree(paths);
         if (!this.storeTree.length) {
           this.storeError = `The store '${this.storeName}' holds no grammar. Upload a grammar folder in the `
-            + 'Grammar explorer, or fill the store from the checkout with python3 tools/grammar_sync.py sync.';
+            + 'Grammar explorer.';
         }
+        listed?.(paths);
       },
-      error: () => this.storeError = 'The grammar store is not reachable; see the Services page.',
+      error: () => {
+        this.storeError = 'The grammar store is not reachable; see the Services page.';
+        listed?.(null);
+      },
     });
   }
 

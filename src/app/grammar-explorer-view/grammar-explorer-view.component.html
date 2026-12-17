@@ -43,16 +43,17 @@
 }
 @if (!error && !loading && !stores.length) {
 <p class="message">
-  The grammar store is empty. Fill it from the checkout with <code>{{ syncCommand }}</code>.
+  There is no grammar store yet. Restart the storage service, which makes one.
 </p>
 }
 @if (selectedSummary && selectedSummary.fileCount === 0) {
 <p class="message">
-  The store <strong>{{ store }}</strong> holds no files. Fill it with <code>{{ syncCommand }}</code>.
+  The store <strong>{{ store }}</strong> is empty. Upload the folder of a grammar, with its LiGER files, with
+  <b>Upload folder…</b> above. (In a checkout, <code>{{ syncCommand }}</code> uploads all of <code>grammars/</code>.)
 </p>
 }
 
-@if (!error && stores.length && !tree.length && !loading) {
+@if (!error && selectedSummary?.fileCount && !tree.length && !loading) {
 <p class="message">
   The store <strong>{{ store }}</strong> holds no grammar (no <code>.lfg.glue</code>, and no <code>.lfg</code> without one).
 </p>

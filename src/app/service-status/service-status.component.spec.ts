@@ -13,7 +13,7 @@ describe('ServiceStatusComponent', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      declarations: [ServiceStatusComponent],
+      imports: [ServiceStatusComponent],
       providers: [provideHttpClient(), provideHttpClientTesting()],
     });
     http = TestBed.inject(HttpTestingController);
@@ -55,7 +55,7 @@ describe('ServiceStatusComponent', () => {
     fixture.destroy();
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
-      declarations: [ServiceStatusComponent],
+      imports: [ServiceStatusComponent],
       providers: [provideHttpClient(), provideHttpClientTesting(), { provide: SERVICE_CONFIG, useValue: {
         addresses: { ...DEFAULT_ADDRESSES, liger: '/liger' }, problems: ['An unknown service.'] } }],
     });

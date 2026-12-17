@@ -1,0 +1,120 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed, discardPeriodicTasks, fakeAsync, tick } from '@angular/core/testing';
+import { DEFAULT_ADDRESSES, SERVICE_CONFIG } from '../service-addresses';
+import { LauncherPanelComponent } from './launcher-panel.component';
+import { LauncherState } from './launcher.service';
+import { ServiceStatusComponent } from './service-status.component';
+
+const SETTINGS = { javaMemoryMb: 1536, logLevel: 'INFO', keepProofFiles: false };
+const STATE: LauncherState = {
+  programs: [{ name: 'storage', services: ['storage'], state: 'running', message: null },
+             { name: 'liger-gswb', services: ['liger', 'gswb'], state: 'failed', message: 'ended with code 1' }],
+  settings: SETTINGS, applied: SETTINGS, choices: { logLevel: ['INFO', 'DEBUG'], javaMemoryMb: [512, 16384] },
+  dataFolder: '/data folder', dataFolderBytes: 12_300_000,
+};
+
+describe('LauncherPanelComponent', () => {
+  let fixture: ComponentFixture<LauncherPanelComponent>;
+  let http: HttpTestingController;
+
+  const configure = (launcherToken?: string) => {
+    TestBed.configureTestingModule({
+      imports: [LauncherPanelComponent, ServiceStatusComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: SERVICE_CONFIG,
+        useValue: { addresses: DEFAULT_ADDRESSES, problems: [], launcherToken } }],
+    });
+    http = TestBed.inject(HttpTestingController);
+  };
+  const render = () => { fixture.detectChanges(); tick(0); fixture.detectChanges(); };
+  const open = () => {
+    configure('abc');
+    fixture = TestBed.createComponent(LauncherPanelComponent);
+    render();
+    const request = http.expectOne('/launcher/state');
+    expect(request.request.headers.get('X-Launcher-Token')).toBe('abc');
+    request.flush(STATE);
+    render();
+  };
+  const close = () => { fixture.destroy(); discardPeriodicTasks(); };
+  const text = () => fixture.nativeElement.textContent.replace(/\s+/g, ' ');
+  const click = (label: string) => {
+    ([...fixture.nativeElement.querySelectorAll('button')] as HTMLButtonElement[])
+      .find(button => button.textContent!.trim() === label)!.click();
+    render();
+  };
+  const setMemory = (value: string) => {
+    const input = fixture.nativeElement.querySelector('input[type=number]');
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+    render();
+  };
+
+  it('shows what failed, the data folder, and a log when asked', fakeAsync(() => {
+    open();
+    expect(text()).toContain('liger and gswb: ended with code 1.');
+    expect(text()).toContain('/data folder (12 MB)');
+    click('storage');
+    http.expectOne('/launcher/log?name=storage').flush({ text: 'a line', path: '/l/storage.log', cut: true });
+    render();
+    expect(text()).toContain('the end of /l/storage.log');
+    expect(fixture.nativeElement.querySelector('pre').textContent).toBe('a line');
+    close();
+  }));
+
+  it('saves settings for the next start, and polling leaves an unsaved change alone', fakeAsync(() => {
+    open();
+    const save = () => fixture.nativeElement.querySelector('button.save') as HTMLButtonElement;
+    expect(save().disabled).toBeTrue();
+    setMemory('2048');
+    tick(10_000);
+    http.expectOne('/launcher/state').flush(STATE);
+    render();
+    expect(fixture.nativeElement.querySelector('input[type=number]').value).toBe('2048');
+    click('Save');
+    const request = http.expectOne('/launcher/settings');
+    expect(request.request.body).toEqual({ ...SETTINGS, javaMemoryMb: 2048 });
+    request.flush({ ...STATE, settings: { ...SETTINGS, javaMemoryMb: 2048 } });
+    render();
+    expect(save().disabled).toBeTrue();
+    expect(text()).toContain('apply when XLE+Glue is started the next time');
+    close();
+  }));
+
+  it('says why settings were refused', fakeAsync(() => {
+    open();
+    setMemory('5');
+    click('Save');
+    http.expectOne('/launcher/settings').flush({ message: 'Too little.' }, { status: 422, statusText: 'x' });
+    render();
+    expect(text()).toContain('Too little.');
+    close();
+  }));
+
+  it('quits only after asking', fakeAsync(() => {
+    open();
+    click('Quit XLE+Glue…');
+    http.expectNone('/launcher/quit');
+    click('Quit');
+    http.expectOne('/launcher/quit').flush({});
+    render();
+    expect(text()).toContain('XLE+Glue has been quit');
+    tick(20_000);
+    http.expectNone('/launcher/state');
+    close();
+  }));
+
+  it('is on the Services page only with a launcher', () => {
+    const shown = (token?: string) => {
+      TestBed.resetTestingModule();
+      configure(token);
+      const page = TestBed.createComponent(ServiceStatusComponent);
+      page.detectChanges();
+      const panel = page.nativeElement.querySelector('app-launcher-panel');
+      page.destroy();
+      return !!panel;
+    };
+    expect(shown()).toBeFalse();
+    expect(shown('abc')).toBeTrue();
+  });
+});

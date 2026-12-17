@@ -3,6 +3,8 @@ import { Subscription, catchError, exhaustMap, forkJoin, map, of, tap, timeout, 
 import { DataService } from '../data.service';
 import { LigerHealth, XleCheck } from '../models/models';
 import { SERVICE_CONFIG, ServiceId } from '../service-addresses';
+import { LauncherPanelComponent } from './launcher-panel.component';
+import { LauncherService } from './launcher.service';
 import { CHECKING, SERVICES, STATE_LABELS, ServiceDescription, ServiceReport, grammarLine, reportOf,
          reportOfError } from './service-status';
 
@@ -15,11 +17,13 @@ const ANSWER_WITHIN_MS = 5_000;
     selector: 'app-service-status',
     templateUrl: './service-status.component.html',
     styleUrls: ['./service-status.component.css'],
-    standalone: false
+    imports: [LauncherPanelComponent],
 })
 export class ServiceStatusComponent implements OnInit, OnDestroy {
   readonly services = SERVICES;
   readonly labels = STATE_LABELS;
+  /** Whether this is an installation, whose launcher the page can ask. */
+  readonly installed = inject(LauncherService).available;
   readonly configProblems = inject(SERVICE_CONFIG).problems;
   readonly addresses: Record<ServiceId, string>;
   reports: Record<ServiceId, ServiceReport>;

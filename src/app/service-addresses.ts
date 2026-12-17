@@ -17,6 +17,8 @@ export interface ServiceConfig {
   addresses: ServiceAddresses;
   /** What in config.json could not be used; the Services page shows it. */
   problems: string[];
+  /** Given by the launcher of an installation to its own client (launcher.service.ts). */
+  launcherToken?: string;
 }
 
 /** The addresses in config.json, read in main.ts before the application starts. */
@@ -49,6 +51,8 @@ export async function loadServiceConfig(read: typeof fetch = fetch): Promise<Ser
 export function serviceConfig(file: unknown): ServiceConfig {
   const config: ServiceConfig = { addresses: { ...DEFAULT_ADDRESSES }, problems: [] };
   if (file === undefined) return config;
+  const token = (file as { launcher?: { token?: unknown } } | null)?.launcher?.token;
+  if (typeof token === 'string' && token) config.launcherToken = token;
   const services = (file as { services?: unknown } | null)?.services;
   if (!services || typeof services !== 'object' || Array.isArray(services)) {
     return unusable('config.json has no "services" with addresses');

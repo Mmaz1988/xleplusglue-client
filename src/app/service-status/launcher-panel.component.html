@@ -1,0 +1,75 @@
+@if (ended) {
+<p class="ended" role="status">XLE+Glue has been quit. You can close this page.</p>
+} @else {
+<section>
+  <h2>This installation</h2>
+  @if (unreachable) {
+  <p class="message" role="status">The launcher does not answer. If XLE+Glue was quit, start it again.</p>
+  }
+  @if (state; as state) {
+  @for (program of failed; track program.name) {
+  <p class="message failed">{{ program.services.join(' and ') }}: {{ program.message }}.
+    <button type="button" (click)="showLog(program.name)">Show log</button>
+    It is not started again by itself: quit and start XLE+Glue.</p>
+  }
+
+  <h3>Settings</h3>
+  @if (form) {
+  <div class="settings">
+    <label>Memory for LiGER and GSWB (MB)
+      <input type="number" name="javaMemoryMb" step="256" [min]="state.choices.javaMemoryMb[0]"
+             [max]="state.choices.javaMemoryMb[1]" [(ngModel)]="form.javaMemoryMb"></label>
+    <label>Log level
+      <select name="logLevel" [(ngModel)]="form.logLevel">
+        @for (level of state.choices.logLevel; track level) {
+        <option [value]="level">{{ level }}</option>
+        }
+      </select></label>
+    <label title="The TPTP files of every Vampire check, in the data folder's tmp. They are never deleted.">
+      <input type="checkbox" name="keepProofFiles" [(ngModel)]="form.keepProofFiles">Keep Vampire's proof files</label>
+    <button type="button" class="save" [disabled]="!changed || saving" (click)="save()">Save</button>
+  </div>
+  }
+  @if (saveError) {
+  <p class="message save-error">{{ saveError }}</p>
+  }
+  @if (pending) {
+  <p class="pending" role="status">Saved. The changes apply when XLE+Glue is started the next time.</p>
+  }
+
+  <h3>Logs and data</h3>
+  <p>Data folder: <code>{{ state.dataFolder }}</code> ({{ size }})</p>
+  <p class="logs">
+    @for (program of state.programs; track program.name) {
+    <button type="button" [class.on]="logName === program.name" (click)="showLog(program.name)">{{ program.name }}</button>
+    }
+  </p>
+  @if (logName) {
+  <div class="log">
+    <p><b>{{ logName }}</b>@if (log) {<span>: {{ log.cut ? 'the end of ' : '' }}<code>{{ log.path }}</code></span>}
+      <button type="button" (click)="showLog(logName)">Read again</button>
+      <button type="button" (click)="closeLog()">Close</button></p>
+    @if (logError) {
+    <p class="message">{{ logError }}</p>
+    }
+    @if (log) {
+    <pre>{{ log.text || 'The log is empty.' }}</pre>
+    }
+  </div>
+  }
+
+  <h3>Quit</h3>
+  @if (askedToQuit) {
+  <p class="quit">Quit XLE+Glue? A parse or a run that is going on is stopped.
+    <button type="button" class="really" (click)="quit()">Quit</button>
+    <button type="button" (click)="askedToQuit = false">Cancel</button></p>
+  } @else {
+  <p class="quit"><button type="button" (click)="askedToQuit = true">Quit XLE+Glue…</button>
+    Closing this page leaves it running.</p>
+  }
+  @if (quitError) {
+  <p class="message">{{ quitError }}</p>
+  }
+  }
+</section>
+}
