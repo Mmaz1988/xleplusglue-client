@@ -46,8 +46,8 @@ export async function readPickedFolder(files: ArrayLike<File>): Promise<PickedFo
 
 /** Where a folder named `name` goes: the store folder of that name if there is exactly
  *  one ("lfgxdrt_inference_grammar" -> "dev/lfgxdrt_inference_grammar"), else a new
- *  top-level folder of that name. */
-export function guessDestination(name: string, storePaths: string[]): string {
+ *  top-level folder of that name. `files`: the folder's, relative to it. */
+export function guessDestination(name: string, storePaths: string[], files: string[] = []): string {
   const folders = new Set<string>();
   for (const path of storePaths) {
     const parts = path.split('/');
@@ -55,7 +55,12 @@ export function guessDestination(name: string, storePaths: string[]): string {
       if (parts[i - 1] === name) folders.add(parts.slice(0, i).join('/'));
     }
   }
-  return folders.size === 1 ? [...folders][0] : name;
+  if (folders.size === 1) return [...folders][0];
+  // LiGER rules without a grammar, in a folder named for a language: a UD model's, whose place is
+  // ud/<model>.
+  const udModel = /^[a-z]{2,3}(-[a-z]+)?$/i.test(name) && files.some(path => /^liger\/[^/]+\.liger\.ya?ml$/i.test(path))
+    && !files.some(path => /\.lfg(\.glue)?$/.test(path));
+  return udModel ? `ud/${name}` : name;
 }
 
 /** A store folder as the API accepts it: relative, `/`-separated, no `.`/`..`; '' if not. */

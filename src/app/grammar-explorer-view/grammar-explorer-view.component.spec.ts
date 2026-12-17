@@ -38,11 +38,13 @@ describe('GrammarExplorerViewComponent', () => {
   afterEach(() => { localStorage.removeItem(LAST_GRAMMAR_KEY); localStorage.removeItem(UPLOAD_KEY); });
 
   async function create(stores: Observable<{ stores: GrammarStoreSummary[] }>,
-                        grammars: string[] = [DEFAULT, FRACAS]): Promise<HTMLElement> {
+                        grammars: string[] = [DEFAULT, FRACAS],
+                        manifest: Observable<any> = of({ files: {} })): Promise<HTMLElement> {
     data = jasmine.createSpyObj<DataService>('DataService',
       ['grammarStores', 'storeGrammars', 'grammarStoreManifest', 'uploadGrammarFolder']);
     data.grammarStores.and.returnValue(stores);
     data.storeGrammars.and.returnValue(of({ revision: 9, paths: grammars }));
+    data.grammarStoreManifest.and.returnValue(manifest);
     await TestBed.configureTestingModule({
     declarations: [GrammarExplorerViewComponent, FakeExplorerComponent],
     schemas: [NO_ERRORS_SCHEMA],
@@ -102,20 +104,51 @@ describe('GrammarExplorerViewComponent', () => {
     expect(explorers()[0].componentInstance.directory).toBe(`store:grammars/${DEFAULT}`);
   });
 
-  it('says that grammars do not affect parsing while the session parses with UD, and only then', async () => {
-    const element = await create(ONE_STORE);
-    const notice = () => element.querySelector('.ud-notice');
-    expect(notice()).toBeNull();
+  describe('with rules for a UD model in the store', () => {
+    const UD = 'ud/en/liger/ud-lfgxdrt.liger.yaml';
+    const settle = async () => { await new Promise(resolve => setTimeout(resolve)); fixture.detectChanges(); };
+    const leaves = (nodes = view.tree): string[] => nodes.flatMap(n => n.isDirectory ? leaves(n.children) : [n.path]);
+    const manifest = (paths: string[]) => of({ store: 'grammars', revision: 9,
+      files: Object.fromEntries(paths.map(path => [path, { sha256: 'x', kind: 'text', revision: 1 }])) } as any);
 
-    const source = TestBed.inject(SyntaxSourceService);
-    source.select({ kind: 'ud', model: 'en' });
-    fixture.detectChanges();
-    expect(notice()?.textContent).toContain('no effect on parsing');
-    expect(explorers().length).toBe(1, 'the grammar can still be edited');
+    it('lists them beside the grammars, whose own configs are not listed', async () => {
+      await create(ONE_STORE, [DEFAULT], manifest([DEFAULT, 'dev/lfgxdrt_inference_grammar/liger/lfgxdrt.liger.yaml', UD]));
+      expect(leaves()).toEqual([DEFAULT, UD]);
+      view.chooseGrammar(UD);
+      fixture.detectChanges();
+      expect(explorers()[0].componentInstance.directory).toBe(`store:grammars/${UD}`);
+      expect(fixture.nativeElement.querySelector('.store-bar .grammar').textContent).toContain('LiGER rules');
+      expect(localStorage.getItem(LAST_GRAMMAR_KEY)).toBeNull();
+    });
 
-    source.select(XLE_SOURCE);
-    fixture.detectChanges();
-    expect(notice()).toBeNull();
+    it('shows only them while the session parses with UD, and the grammar again afterwards', async () => {
+      await create(ONE_STORE, [DEFAULT], manifest([DEFAULT, UD]));
+      const source = TestBed.inject(SyntaxSourceService);
+      source.select({ kind: 'ud', model: 'en' });
+      await settle();
+      expect(leaves()).toEqual([UD]);
+      expect(explorers()[0].componentInstance.directory).toBe(`store:grammars/${UD}`);
+      source.select(XLE_SOURCE);
+      await settle();
+      expect(explorers()[0].componentInstance.directory).toBe(`store:grammars/${DEFAULT}`);
+    });
+
+    it('keeps a grammar with unsaved changes on screen when the session switches to UD', async () => {
+      const element = await create(ONE_STORE, [DEFAULT], manifest([DEFAULT, UD]));
+      view.explorer = { dirtyPanes: [{}] } as any;
+      TestBed.inject(SyntaxSourceService).select({ kind: 'ud', model: 'en' });
+      await settle();
+      expect(view.grammar).toBe(DEFAULT);
+      expect(element.querySelector('.ud-notice')?.textContent).toContain('unsaved changes');
+    });
+
+    it('says what to upload where there are none', async () => {
+      const element = await create(ONE_STORE, [DEFAULT], manifest([DEFAULT]));
+      TestBed.inject(SyntaxSourceService).select({ kind: 'ud', model: 'en' });
+      await settle();
+      expect(explorers().length).toBe(0);
+      expect(element.querySelector('.message')?.textContent).toContain('ud/en');
+    });
   });
 
   it('gives the explorer LiGER as its XLE', async () => {
@@ -281,6 +314,14 @@ describe('GrammarExplorerViewComponent', () => {
       expect(normalizeFolder('/abs')).toBe('');
       expect(normalizeFolder('a/../b')).toBe('');
     });
+  });
+
+  it('places rules without a grammar, in a folder named for a language, under ud/', () => {
+    const rules = ['liger/ud.liger.yaml', 'liger/a.liger'];
+    expect(guessDestination('en', [], rules)).toBe('ud/en');
+    expect(guessDestination('en', ['ud/en/liger/x.liger.yaml'], rules)).toBe('ud/en');
+    expect(guessDestination('ud', [], rules.map(path => `en/${path}`))).toBe('ud');
+    expect(guessDestination('en', [], [...rules, 'main.lfg.glue'])).toBe('en');
   });
 
   it('opens a sentence in a new analysis tab, with the shown grammar', async () => {

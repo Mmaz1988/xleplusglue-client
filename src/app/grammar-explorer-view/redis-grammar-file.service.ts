@@ -1,11 +1,12 @@
 import { Injectable } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Observable, firstValueFrom } from 'rxjs';
-import { GrammarFileService, type PickedGrammar } from 'xle-grammar-explorer';
+import { GrammarFileService, type PickedGrammar, type RuleSet } from 'xle-grammar-explorer';
 
 import { DataService } from '../data.service';
 import { GrammarStoreManifest } from '../models/models';
 import { formatStoreRef, parseStoreRef } from '../liger-workspace/grammar-store-ref';
+import { configsOfGrammar, isLigerConfig, ligerRuleSet } from './liger-rule-sets';
 
 /** The files the explorer indexes, as its own local service lists them. */
 const EXPLORER_FILE = /\.(lfg|lfg\.glue|lfg\.NOENCRYPT)$/;
@@ -22,6 +23,11 @@ const EXPLORER_FILE = /\.(lfg|lfg\.glue|lfg\.NOENCRYPT)$/;
  * the sha256 of the text it replaces, so a file changed meanwhile (by tools/grammar_sync.py
  * pulling a disk edit up, or another tab) is refused rather than overwritten.
  */
+/** The store's files as they are now: not the deleted ones, which a manifest keeps. */
+export function liveFiles(manifest: GrammarStoreManifest | undefined): string[] {
+  return Object.entries(manifest?.files ?? {}).filter(([, entry]) => !entry.deleted).map(([path]) => path);
+}
+
 @Injectable()
 export class RedisGrammarFileService extends GrammarFileService {
   available = false;
@@ -32,6 +38,8 @@ export class RedisGrammarFileService extends GrammarFileService {
 
   store = '';
   manifest?: GrammarStoreManifest;
+  /** The opened grammar's main file, or the config of a rule set opened without a grammar. */
+  private grammar = '';
   private files: string[] = [];
   private cache = new Map<string, string>();
   /** The sha256 of each file's text as last read or saved here: the base of the next save. */
@@ -67,7 +75,10 @@ export class RedisGrammarFileService extends GrammarFileService {
         && path.startsWith(folder))
       .map(([path]) => path)
       .sort();
-    if (grammar && !this.files.includes(grammar.path)) {
+    this.grammar = grammar?.path ?? '';
+    const ruleSet = isLigerConfig(this.grammar);
+    if (ruleSet) this.files = [];  // rules without a grammar: nothing to index
+    if (grammar && !(ruleSet ? this.live : this.files).includes(grammar.path)) {
       throw new Error(`${grammar.path} is not in the grammar store '${store}'.`);
     }
     this.cache.clear();
@@ -80,6 +91,22 @@ export class RedisGrammarFileService extends GrammarFileService {
       opened: grammar?.path,
       source: { listFiles: () => this.listFiles(), readFile: (path) => this.readFile(path) },
     };
+  }
+
+  /** The LiGER rule sets of the opened grammar, or the opened rule set itself. */
+  override async ruleSets(): Promise<RuleSet[]> {
+    const live = this.live;
+    const configs = isLigerConfig(this.grammar) ? [this.grammar] : configsOfGrammar(this.grammar, live);
+    const present = new Set(live);
+    const sets: RuleSet[] = [];
+    for (const config of this.grammar ? configs : []) {
+      sets.push(ligerRuleSet(config, await this.readFile(config), path => present.has(path)));
+    }
+    return sets;
+  }
+
+  private get live(): string[] {
+    return liveFiles(this.manifest);
   }
 
   async listFiles(): Promise<string[]> {

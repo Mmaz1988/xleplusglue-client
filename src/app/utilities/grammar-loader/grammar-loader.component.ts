@@ -352,7 +352,7 @@ export class GrammarLoaderComponent implements OnInit,AfterViewInit, OnChanges, 
         console.error('[GrammarLoader] store grammar request failed', error);
         this.storeNote = '';
         this.storeWarning = ud && error instanceof HttpErrorResponse && error.status === 404
-          ? `The store has no LiGER files for this UD model (${ref.path}): pick a LiGER config by hand.` : '';
+          ? `The store has no LiGER rules for this UD model (${ref.path}). Upload the folder with them in the Grammar explorer.` : '';
         this.fail(ud && !restoring);
       },
     });

@@ -61,6 +61,41 @@ describe('RedisGrammarFileService', () => {
     expect(service.store).toBe('grammars');
   });
 
+  describe('with LiGER rules', () => {
+    const text = (path: string, content: string) => ({ [path]: { text: content, sha256: `sha-${path}`, revision: 1 } });
+    const FILES = Object.fromEntries(['g/main.lfg.glue', 'g/liger/g.liger.yaml', 'g/liger/a.liger', 'g/sub/other.liger.yaml',
+      'ud/en/liger/ud.liger.yaml', 'ud/en/liger/b.liger'].map(path => [path, { sha256: 'x', kind: 'text', revision: 1 }]));
+    const openAs = async (path: string) => {
+      const opening = service.useWorkspace(`store:grammars/${path}`);
+      http.expectOne(`${STORE}/manifest`).flush({ store: 'grammars', revision: 7, files: FILES });
+      return opening;
+    };
+    const ruleSets = async (files: object) => {
+      const reading = service.ruleSets();
+      await tick();
+      http.expectOne(`${STORE}/read`).flush({ files });
+      return reading;
+    };
+
+    it('names the grammar\'s own: its config, sections and files, and what is missing', async () => {
+      await openAs('g/main.lfg.glue');
+      const sets = await ruleSets(text('g/liger/g.liger.yaml', 'semantics:\n  - a.liger\nlexica:\n  - ../dicts/d.txt\n'));
+      expect(sets.map(set => [set.kind, set.path])).toEqual([['LiGER', 'g/liger/g.liger.yaml']]);
+      expect(sets[0].sections).toEqual([
+        { name: 'semantics', language: 'liger', files: [{ path: 'g/liger/a.liger', missing: false }] },
+        { name: 'lexica', language: 'text', files: [{ path: 'g/dicts/d.txt', missing: true }] }]);
+    });
+
+    it('opens a rule set without a grammar, as a UD model\'s: nothing to index, and its own rules only', async () => {
+      const picked = await openAs('ud/en/liger/ud.liger.yaml');
+      expect(picked.opened).toBe('ud/en/liger/ud.liger.yaml');
+      expect(await service.listFiles()).toEqual([]);
+      const sets = await ruleSets(text('ud/en/liger/ud.liger.yaml', 'semantics: [b.liger]'));
+      expect(sets.map(set => set.path)).toEqual(['ud/en/liger/ud.liger.yaml']);
+      expect(sets[0].sections[0].files).toEqual([{ path: 'ud/en/liger/b.liger', missing: false }]);
+    });
+  });
+
   it('refuses a grammar the store does not have', async () => {
     const opening = service.useWorkspace('store:grammars/g/gone.lfg.glue');
     http.expectOne(`${STORE}/manifest`).flush({ store: 'grammars', revision: 7, files: {} });

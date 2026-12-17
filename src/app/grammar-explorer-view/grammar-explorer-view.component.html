@@ -18,8 +18,8 @@
   }
   @if (tree.length) {
   <span class="grammar">
-    Grammar <strong [title]="grammar">{{ grammar || 'none' }}</strong>
-    <button type="button" (click)="togglePicker()" [class.on]="pickerOpen">{{ pickerOpen ? 'Hide grammars' : 'Choose grammar' }}</button>
+    {{ isRuleSet ? 'LiGER rules' : 'Grammar' }} <strong [title]="grammar">{{ grammar || 'none' }}</strong>
+    <button type="button" (click)="togglePicker()" [class.on]="pickerOpen">{{ pickerOpen ? 'Hide list' : 'Choose other' }}</button>
   </span>
   }
   <button type="button" (click)="reload()" [disabled]="loading"
@@ -29,13 +29,14 @@
   <input #folderInput type="file" class="folder-input" webkitdirectory multiple
          (change)="pickFolder(folderInput)">
   <span class="hint">
-    Saves go to the Redis store. <code>{{ syncCommand }}</code> brings them to <code>grammars/</code> and disk edits up.
+    Saves go to the store. <code>{{ syncCommand }}</code> brings them to <code>grammars/</code> and disk edits up.
   </span>
 </div>
 
-@if (syntaxSource.isUd) {
+@if (syntaxSource.isUd && grammar && !isRuleSet) {
 <p class="message ud-notice" role="status">
-  You are parsing with UD, which uses no XLE grammar: changes made here have no effect on parsing until you switch back to XLE.
+  You are parsing with UD, which uses no XLE grammar: changes to this one have no effect until you switch back to XLE.
+  It is still shown because it has unsaved changes.
 </p>
 }
 @if (error) {
@@ -55,7 +56,12 @@
 
 @if (!error && selectedSummary?.fileCount && !tree.length && !loading) {
 <p class="message">
+  @if (syntaxSource.isUd) {
+  You are parsing with UD, and the store <strong>{{ store }}</strong> has no LiGER rules for it yet. Upload the folder
+  of a UD model's rules with <b>Upload folder…</b> above, to <code>ud/</code> and the model's name, such as <code>ud/en</code>.
+  } @else {
   The store <strong>{{ store }}</strong> holds no grammar (no <code>.lfg.glue</code>, and no <code>.lfg</code> without one).
+  }
 </p>
 }
 

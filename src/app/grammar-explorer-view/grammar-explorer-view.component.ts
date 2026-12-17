@@ -1,8 +1,8 @@
-import { Component, OnInit, ViewChild } from '@angular/core';
+import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Location } from '@angular/common';
 import { Router } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
+import { Subscription, firstValueFrom, skip } from 'rxjs';
 import {
   GrammarExplorerComponent, GrammarFileService, WORKSPACE_STORAGE_PREFIX, WorkspaceStore, XleOracle,
 } from 'xle-grammar-explorer';
@@ -15,7 +15,8 @@ import { formatStoreRef, parseStoreRef, pathTree } from '../liger-workspace/gram
 import { GrammarMemoryService, SHARED_GRAMMAR } from '../utilities/grammar-loader/grammar-memory.service';
 import { SyntaxSourceService } from '../syntax-source/syntax-source.service';
 import { LigerXleOracle } from './liger-xle-oracle';
-import { RedisGrammarFileService } from './redis-grammar-file.service';
+import { configsWithoutGrammar, isLigerConfig } from './liger-rule-sets';
+import { RedisGrammarFileService, liveFiles } from './redis-grammar-file.service';
 import {
   PickedFolder, guessDestination, normalizeFolder, readPickedFolder, rememberUploadBase, uploadBase,
 } from './grammar-upload';
@@ -40,6 +41,9 @@ export interface FolderUpload {
  * A grammar is picked from the store's folder tree (as in the grammar loader); the explorer then opens that grammar's folder and shows that grammar. It is
  * rebuilt when another grammar or store is chosen or the store is reloaded, so it never
  * shows one grammar's files under another's name.
+ *
+ * A grammar's LiGER rules are shown with it. Rules without a grammar, as a UD model's, are
+ * picked and opened like a grammar; while the session parses with UD, only those are offered.
  */
 @Component({
     selector: 'app-grammar-explorer-view',
@@ -56,7 +60,7 @@ export interface FolderUpload {
     ],
     standalone: false
 })
-export class GrammarExplorerViewComponent implements OnInit {
+export class GrammarExplorerViewComponent implements OnInit, OnDestroy {
   @ViewChild(GrammarExplorerComponent) explorer?: GrammarExplorerComponent;
 
   static readonly DEFAULT_STORE = 'grammars';
@@ -64,7 +68,8 @@ export class GrammarExplorerViewComponent implements OnInit {
 
   stores: GrammarStoreSummary[] = [];
   store = '';
-  /** The shown grammar's main file, as a path in the store ('' until one is picked). */
+  /** The shown grammar's main file, or the config of a LiGER rule set without a grammar, as a
+   *  path in the store ('' until one is picked). */
   grammar = '';
   tree: FileTree[] = [];
   pickerOpen = false;
@@ -81,7 +86,33 @@ export class GrammarExplorerViewComponent implements OnInit {
               private memory: GrammarMemoryService, readonly syntaxSource: SyntaxSourceService,
               private router: Router, private location: Location) {}
 
+  private parser?: Subscription;
+
+  ngOnDestroy(): void {
+    this.parser?.unsubscribe();
+  }
+
+  /** The session changed to the other parser, whose files are others. Unsaved edits stay shown. */
+  private async parserChanged(): Promise<void> {
+    await this.refreshTree();
+    if (this.explorer?.dirtyPanes?.length) return;
+    this.showInitial();
+    this.generation++;
+  }
+
+  private showInitial(): void {
+    this.grammar = this.initialGrammar();
+    this.pickerOpen = !this.grammar && this.tree.length > 0;
+    this.selected = '';
+  }
+
+  /** Whether what is shown is a rule set without a grammar. */
+  get isRuleSet(): boolean {
+    return isLigerConfig(this.grammar);
+  }
+
   async ngOnInit(): Promise<void> {
+    this.parser = this.syntaxSource.kind$.pipe(skip(1)).subscribe(() => void this.parserChanged());
     await this.refreshStores();
     if (!this.store) {
       const shared = parseStoreRef(this.memory.get(SHARED_GRAMMAR))?.store;
@@ -90,8 +121,7 @@ export class GrammarExplorerViewComponent implements OnInit {
       this.store = (preferred ?? this.stores[0])?.store ?? '';
     }
     await this.refreshTree();
-    this.grammar = this.initialGrammar();
-    this.pickerOpen = !this.grammar && this.tree.length > 0;
+    this.showInitial();
   }
 
   /** One element per explorer to build: a new key rebuilds it. */
@@ -131,7 +161,11 @@ export class GrammarExplorerViewComponent implements OnInit {
       return;
     }
     try {
-      this.tree = pathTree((await firstValueFrom(this.data.storeGrammars(this.store))).paths);
+      const grammars = (await firstValueFrom(this.data.storeGrammars(this.store))).paths;
+      const files = liveFiles(await firstValueFrom(this.data.grammarStoreManifest(this.store)));
+      const ruleSets = configsWithoutGrammar(files, grammars);
+      this.tree = pathTree(this.syntaxSource.isUd ? ruleSets.filter(path => path.startsWith('ud/'))
+        : [...grammars, ...ruleSets]);
     } catch {
       this.tree = [];
     }
@@ -155,9 +189,7 @@ export class GrammarExplorerViewComponent implements OnInit {
     }
     this.store = store;
     await this.refreshTree();
-    this.grammar = this.initialGrammar();
-    this.pickerOpen = !this.grammar && this.tree.length > 0;
-    this.selected = '';
+    this.showInitial();
     this.generation++;
   }
 
@@ -208,7 +240,7 @@ export class GrammarExplorerViewComponent implements OnInit {
       // A new store: the folder goes to the top.
     }
     this.upload = {
-      folder, destination: guessDestination(folder.name, paths), preview: null,
+      folder, destination: guessDestination(folder.name, paths, Object.keys(folder.files)), preview: null,
       overwrite: new Set(), busy: false, error: '', done: null,
     };
     await this.previewUpload();
@@ -303,8 +335,10 @@ export class GrammarExplorerViewComponent implements OnInit {
       : n.path.startsWith(folder + '/') ? [n.path] : []);
   }
 
-  /** The grammar shared with analysis, else the app's default grammar, if this store has it. */
+  /** With UD, its model's rules. Otherwise the grammar shared with analysis, else the app's default grammar, if this store has it. */
   private initialGrammar(): string {
+    const source = this.syntaxSource.source;
+    if (source.kind === 'ud') return this.grammarsUnder(`ud/${source.model}`)[0] ?? '';
     const shared = parseStoreRef(this.memory.get(SHARED_GRAMMAR));
     if (shared?.store === this.store && this.inTree(shared.path)) return shared.path;
     const fallback = parseStoreRef(APP_DEFAULTS.grammar.ligerPath)?.path ?? '';
@@ -316,6 +350,7 @@ export class GrammarExplorerViewComponent implements OnInit {
   }
 
   private remember(path: string): void {
+    if (isLigerConfig(path)) return;  // not a grammar that analysis could load
     this.memory.set(SHARED_GRAMMAR, formatStoreRef({ store: this.store, path, revision: null }));
   }
 }
