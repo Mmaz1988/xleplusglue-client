@@ -13,6 +13,49 @@
     It is not started again by itself: quit and start XLE+Glue.</p>
   }
 
+  @if (state.components.length) {
+  <h3>Optional components</h3>
+  @for (component of state.components; track component.name) {
+  <div class="component" [attr.data-component]="component.name">
+    <p><b>{{ title(component) }}</b> {{ role(component) }}.
+      @switch (component.state) {
+        @case ('installed') {
+          Installed, {{ bytes(component.size) }}.
+          @if (askedToRemove === component.name) {
+          Remove it? Installing it again means downloading it again.
+          <button type="button" class="really" (click)="remove(component)">Remove</button>
+          <button type="button" (click)="askedToRemove = ''">Keep</button>
+          } @else {
+          <button type="button" [disabled]="!!busy" (click)="askedToRemove = component.name">Remove…</button>
+          }
+        }
+        @case ('absent') {
+          Not installed: {{ bytes(component.download) }} to download, {{ bytes(component.size) }} on the disk.
+          <button type="button" [disabled]="!!busy" (click)="install(component)">Install</button>
+        }
+        @case ('outdated') {
+          Needs an update for this version of XLE+Glue: {{ bytes(component.download) }} to download.
+          <button type="button" [disabled]="!!busy" (click)="install(component)">Update</button>
+        }
+        @default {
+          <span role="status">{{ progress(component) }}</span>
+          @if (component.state === 'downloading' || component.state === 'unpacking') {
+          <button type="button" [disabled]="cancelling" (click)="cancelInstall()">{{ cancelling ? 'Cancelling…' : 'Cancel' }}</button>
+          <progress [attr.value]="component.total ? component.done : null" [attr.max]="component.total || 1"></progress>
+          }
+        }
+      }
+    </p>
+    @if (component.error) {
+    <p class="message">{{ component.error }}</p>
+    }
+  </div>
+  }
+  @if (componentError) {
+  <p class="message">{{ componentError }}</p>
+  }
+  }
+
   <h3>Settings</h3>
   @if (form) {
   <div class="settings">
@@ -38,7 +81,7 @@
   }
 
   <h3>Logs and data</h3>
-  <p>Data folder: <code>{{ state.dataFolder }}</code> ({{ size }})</p>
+  <p>Data folder: <code>{{ state.dataFolder }}</code> ({{ bytes(state.dataFolderBytes) }})</p>
   <p class="log-names">
     @for (program of state.programs; track program.name) {
     <button type="button" [class.on]="logName === program.name" (click)="showLog(program.name)">{{ program.name }}</button>

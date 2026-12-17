@@ -47,7 +47,7 @@ export class NavigationComponent implements OnInit, OnDestroy {
       return 'Parse with UD (Stanza) instead of XLE. Switching starts a new session.';
     }
     return this.syntaxSource.udError
-      ?? 'No Stanza model is installed (run Stanza/setup_stanza.sh and start the stanza service).';
+      ?? 'No Stanza model is installed (install Stanza on the Services page; in a checkout, run Stanza/setup_stanza.sh and start the stanza service).';
   }
 
   /** Asks LiGER which Stanza models answer: at start and whenever the navigation opens. */

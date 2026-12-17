@@ -1,9 +1,16 @@
 import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { EMPTY, Subscription, catchError, exhaustMap, timer } from 'rxjs';
-import { LauncherLog, LauncherProgram, LauncherService, LauncherSettings, LauncherState } from './launcher.service';
+import { Observable, Subscription, catchError, defer, of, repeat, timer } from 'rxjs';
+import { LauncherComponent, LauncherLog, LauncherProgram, LauncherService, LauncherSettings, LauncherState } from './launcher.service';
 
 const EVERY_MS = 10_000;
+/** While a component is being installed or removed. */
+const BUSY_EVERY_MS = 1_000;
+
+const COMPONENT_TITLES: Record<string, { title: string; role: string }> = {
+  lm: { title: 'LM', role: 'ranks the readings of pronouns' },
+  stanza: { title: 'Stanza', role: 'parses English with UD instead of XLE' },
+};
 
 /** What only an installation has: its settings, logs, data folder and Quit. */
 @Component({
@@ -25,6 +32,11 @@ export class LauncherPanelComponent implements OnInit, OnDestroy {
   log: LauncherLog | null = null;
   logError = '';
 
+  /** The component whose removal is to be confirmed. */
+  askedToRemove = '';
+  cancelling = false;
+  componentError = '';
+
   askedToQuit = false;
   quitError = '';
   ended = false;
@@ -34,16 +46,27 @@ export class LauncherPanelComponent implements OnInit, OnDestroy {
   private logRequest?: Subscription;
 
   ngOnInit(): void {
-    this.polling = timer(0, EVERY_MS).pipe(
-      exhaustMap(() => this.launcher.state().pipe(catchError(() => {
-        this.unreachable = true;
-        return EMPTY;
-      }))),
-    ).subscribe(state => {
-      this.unreachable = false;
-      this.state = state;
-      this.form ??= { ...state.settings };
+    this.poll(0);
+  }
+
+  /** Asks after `wait` and then again and again, more often while a component is being installed. */
+  private poll(wait: number): void {
+    this.polling?.unsubscribe();
+    this.polling = timer(wait).subscribe(() => {
+      this.polling = defer(() => this.launcher.state()).pipe(
+        catchError(() => of(null)),
+        repeat({ delay: () => timer(this.busy ? BUSY_EVERY_MS : EVERY_MS) }),
+      ).subscribe(state => {
+        this.unreachable = !state;
+        if (state) this.show(state);
+      });
     });
+  }
+
+  private show(state: LauncherState): void {
+    this.state = state;
+    this.form ??= { ...state.settings };
+    if (!this.busy) this.cancelling = false;
   }
 
   ngOnDestroy(): void {
@@ -55,6 +78,58 @@ export class LauncherPanelComponent implements OnInit, OnDestroy {
     return this.state?.programs.filter(program => program.state === 'failed') ?? [];
   }
 
+  /** The component that is being installed or removed. */
+  get busy(): LauncherComponent | undefined {
+    return this.state?.components.find(component => !['absent', 'outdated', 'installed'].includes(component.state));
+  }
+
+  title(component: LauncherComponent): string {
+    return COMPONENT_TITLES[component.name]?.title ?? component.name;
+  }
+
+  role(component: LauncherComponent): string {
+    return COMPONENT_TITLES[component.name]?.role ?? '';
+  }
+
+  progress(component: LauncherComponent): string {
+    switch (component.state) {
+      case 'downloading': return component.total
+        ? `Downloading: ${bytes(component.done)} of ${bytes(component.total)}` : 'Preparing the download…';
+      case 'unpacking': return `Unpacking: ${component.done} of ${component.total}`;
+      case 'starting': return 'Starting…';
+      case 'removing': return 'Removing…';
+      default: return '';
+    }
+  }
+
+  install(component: LauncherComponent): void {
+    this.act(this.launcher.install(component.name));
+  }
+
+  cancelInstall(): void {
+    this.cancelling = true;
+    this.act(this.launcher.cancelInstall());
+  }
+
+  remove(component: LauncherComponent): void {
+    this.askedToRemove = '';
+    this.act(this.launcher.remove(component.name));
+  }
+
+  private act(request: Observable<LauncherState>): void {
+    this.componentError = '';
+    request.subscribe({
+      next: state => {
+        this.show(state);
+        this.poll(BUSY_EVERY_MS);
+      },
+      error: error => {
+        this.cancelling = false;
+        this.componentError = error?.error?.message ?? 'The launcher did not answer.';
+      },
+    });
+  }
+
   get changed(): boolean {
     return !!this.state && !!this.form && !same(this.form, this.state.settings);
   }
@@ -64,10 +139,7 @@ export class LauncherPanelComponent implements OnInit, OnDestroy {
     return !!this.state && !same(this.state.settings, this.state.applied);
   }
 
-  get size(): string {
-    const mb = (this.state?.dataFolderBytes ?? 0) / 1e6;
-    return mb >= 1000 ? `${(mb / 1000).toFixed(1)} GB` : `${mb.toFixed(mb < 10 ? 1 : 0)} MB`;
-  }
+  readonly bytes = bytes;
 
   save(): void {
     if (!this.form) return;
@@ -110,6 +182,11 @@ export class LauncherPanelComponent implements OnInit, OnDestroy {
       error: () => this.quitError = 'The launcher did not answer.',
     });
   }
+}
+
+function bytes(size: number): string {
+  const mb = size / 1e6;
+  return mb >= 1000 ? `${(mb / 1000).toFixed(1)} GB` : `${mb.toFixed(mb < 10 ? 1 : 0)} MB`;
 }
 
 function same(a: LauncherSettings, b: LauncherSettings): boolean {

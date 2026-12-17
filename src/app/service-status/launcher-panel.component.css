@@ -11,6 +11,12 @@ h3 { margin: 1.5rem 0 0.5rem; }
 
 input[type=number] { width: 6em; }
 
+progress {
+  display: block;
+  width: min(480px, 100%);
+  margin-top: 6px;
+}
+
 .message { color: #8a4b00; }
 
 .pending { color: #2e6b47; }

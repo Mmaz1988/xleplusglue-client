@@ -17,8 +17,25 @@ export interface LauncherProgram {
   message: string | null;
 }
 
+/** An optional download, LM or Stanza (xleplusglue launcher/components.py). */
+export interface LauncherComponent {
+  name: string;
+  /** `outdated`: installed for another version of XLE+Glue, and not running. */
+  state: 'absent' | 'outdated' | 'downloading' | 'unpacking' | 'starting' | 'removing' | 'installed';
+  /** Of the present step: bytes while downloading, files while unpacking. */
+  done: number;
+  total: number;
+  /** Bytes that installing it would download now. */
+  download: number;
+  /** Bytes it takes on the disk. */
+  size: number;
+  error: string | null;
+}
+
 export interface LauncherState {
   programs: LauncherProgram[];
+  /** Empty where none are offered for the system. */
+  components: LauncherComponent[];
   /** As saved, for the next start. */
   settings: LauncherSettings;
   /** What the running services were started with. */
@@ -53,6 +70,19 @@ export class LauncherService {
 
   save(settings: LauncherSettings): Observable<LauncherState> {
     return this.http.put<LauncherState>('/launcher/settings', settings, this.options);
+  }
+
+  install(name: string): Observable<LauncherState> {
+    return this.http.post<LauncherState>('/launcher/install', null, { ...this.options, params: { name } });
+  }
+
+  /** Cancels the installation that is going on. */
+  cancelInstall(): Observable<LauncherState> {
+    return this.http.post<LauncherState>('/launcher/cancel', null, this.options);
+  }
+
+  remove(name: string): Observable<LauncherState> {
+    return this.http.post<LauncherState>('/launcher/remove', null, { ...this.options, params: { name } });
   }
 
   quit(): Observable<unknown> {

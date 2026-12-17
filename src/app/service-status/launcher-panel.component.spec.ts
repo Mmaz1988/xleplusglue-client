@@ -3,13 +3,14 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed, discardPeriodicTasks, fakeAsync, tick } from '@angular/core/testing';
 import { DEFAULT_ADDRESSES, SERVICE_CONFIG } from '../service-addresses';
 import { LauncherPanelComponent } from './launcher-panel.component';
-import { LauncherState } from './launcher.service';
+import { LauncherComponent, LauncherState } from './launcher.service';
 import { ServiceStatusComponent } from './service-status.component';
 
 const SETTINGS = { javaMemoryMb: 1536, logLevel: 'INFO', keepProofFiles: false };
 const STATE: LauncherState = {
   programs: [{ name: 'storage', services: ['storage'], state: 'running', message: null },
              { name: 'liger-gswb', services: ['liger', 'gswb'], state: 'failed', message: 'ended with code 1' }],
+  components: [],
   settings: SETTINGS, applied: SETTINGS, choices: { logLevel: ['INFO', 'DEBUG'], javaMemoryMb: [512, 16384] },
   dataFolder: '/data folder', dataFolderBytes: 12_300_000,
 };
@@ -78,6 +79,43 @@ describe('LauncherPanelComponent', () => {
     render();
     expect(save().disabled).toBeTrue();
     expect(text()).toContain('apply when XLE+Glue is started the next time');
+    close();
+  }));
+
+  it('installs a component with its progress, cancels, and removes only after asking', fakeAsync(() => {
+    const component = (more: Partial<LauncherComponent> = {}): LauncherState => ({ ...STATE, components: [
+      { name: 'lm', state: 'absent', done: 0, total: 0, download: 1_550_000_000, size: 1_900_000_000, error: null, ...more }] });
+    const polled = (state: LauncherState) => { http.expectOne('/launcher/state').flush(state); render(); };
+    open();
+    expect(text()).not.toContain('Optional components');
+    tick(10_000);
+    polled(component());
+    expect(text()).toContain('Not installed: 1.6 GB to download, 1.9 GB on the disk.');
+
+    click('Install');
+    http.expectOne('/launcher/install?name=lm').flush(component({ state: 'downloading' }));
+    tick(1_000);
+    polled(component({ state: 'downloading', done: 500_000_000, total: 1_550_000_000 }));
+    expect(text()).toContain('Downloading: 500 MB of 1.6 GB');
+    expect(fixture.nativeElement.querySelector('progress').value).toBe(500_000_000);
+    click('Cancel');
+    http.expectOne('/launcher/cancel').flush(component({ state: 'downloading', done: 500_000_000, total: 1_550_000_000 }));
+    render();
+    expect(text()).toContain('Cancelling…');
+    tick(1_000);
+    polled(component({ error: 'The download failed.' }));
+    expect(text()).toContain('The download failed.');
+
+    tick(1_000);
+    http.expectNone('/launcher/state');  // calm again
+    tick(9_000);
+    polled(component({ state: 'installed' }));
+    click('Remove…');
+    http.expectNone('/launcher/remove?name=lm');
+    click('Remove');
+    http.expectOne('/launcher/remove?name=lm').flush({ message: 'Busy.' }, { status: 409, statusText: 'x' });
+    render();
+    expect(text()).toContain('Busy.');
     close();
   }));
 
