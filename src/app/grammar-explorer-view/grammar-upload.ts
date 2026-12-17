@@ -46,8 +46,17 @@ export async function readPickedFolder(files: ArrayLike<File>): Promise<PickedFo
 
 /** Where a folder named `name` goes: the store folder of that name if there is exactly
  *  one ("lfgxdrt_inference_grammar" -> "dev/lfgxdrt_inference_grammar"), else a new
- *  top-level folder of that name. `files`: the folder's, relative to it. */
-export function guessDestination(name: string, storePaths: string[], files: string[] = []): string {
+ *  top-level folder of that name. `files`: the folder's, relative to it. `udModel`: the one the
+ *  session parses with. '' where only the user can say. */
+export function guessDestination(name: string, storePaths: string[], files: string[] = [], udModel = ''): string {
+  if (isRulesFolder(files)) {
+    // Its name ("liger") says nothing of whose rules they are; the same config in the store does.
+    const configs = files.filter(path => CONFIG_AT_TOP.test(path));
+    const known = new Set(storePaths.filter(path => configs.some(config => path.endsWith(`/${name}/${config}`)))
+      .map(path => path.slice(0, path.lastIndexOf('/'))));
+    if (known.size === 1) return [...known][0];
+    return udModel ? `ud/${udModel}/liger` : '';
+  }
   const folders = new Set<string>();
   for (const path of storePaths) {
     const parts = path.split('/');
@@ -58,9 +67,17 @@ export function guessDestination(name: string, storePaths: string[], files: stri
   if (folders.size === 1) return [...folders][0];
   // LiGER rules without a grammar, in a folder named for a language: a UD model's, whose place is
   // ud/<model>.
-  const udModel = /^[a-z]{2,3}(-[a-z]+)?$/i.test(name) && files.some(path => /^liger\/[^/]+\.liger\.ya?ml$/i.test(path))
+  const isUdModel = /^[a-z]{2,3}(-[a-z]+)?$/i.test(name) && files.some(path => /^liger\/[^/]+\.liger\.ya?ml$/i.test(path))
     && !files.some(path => /\.lfg(\.glue)?$/.test(path));
-  return udModel ? `ud/${name}` : name;
+  return isUdModel ? `ud/${name}` : name;
+}
+
+const CONFIG_AT_TOP = /^[^/]+\.liger\.ya?ml$/i;
+
+/** Whether the folder is a grammar's or a UD model's liger/ folder by itself: a LiGER config at its
+ *  top, and no grammar. */
+export function isRulesFolder(files: string[]): boolean {
+  return files.some(path => CONFIG_AT_TOP.test(path)) && !files.some(path => /\.lfg(\.glue)?$/.test(path));
 }
 
 /** A store folder as the API accepts it: relative, `/`-separated, no `.`/`..`; '' if not. */

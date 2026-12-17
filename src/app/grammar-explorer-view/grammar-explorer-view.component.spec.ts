@@ -424,6 +424,24 @@ describe('GrammarExplorerViewComponent', () => {
     expect(guessDestination('en', [], [...rules, 'main.lfg.glue'])).toBe('en');
   });
 
+  it('places a liger/ folder by itself where the store has its config, else with the UD model in use, else asks', async () => {
+    const rules = ['ud.liger.yaml', 'semantics/a.liger'];
+    const other = ['g/main.lfg', 'g/liger/g.liger.yaml'];
+    expect(guessDestination('liger', other, rules)).toBe('');
+    expect(guessDestination('liger', other, rules, 'en')).toBe('ud/en/liger');
+    expect(guessDestination('liger', other, ['g.liger.yaml'], 'en')).toBe('g/liger');
+    // A copy at the top of the store, where UD does not look, is not its place.
+    expect(guessDestination('liger', ['liger/ud.liger.yaml'], rules, 'en')).toBe('ud/en/liger');
+    expect(guessDestination('liger', ['liger/ud.liger.yaml', 'ud/en/liger/ud.liger.yaml'], rules)).toBe('ud/en/liger');
+
+    await create(ONE_STORE);
+    const file = new File(['x'], 'ud.liger.yaml');
+    Object.defineProperty(file, 'webkitRelativePath', { value: 'liger/ud.liger.yaml' });
+    await view.pickFolder({ files: [file], value: 'x' } as unknown as HTMLInputElement);
+    expect(data.uploadGrammarFolder).not.toHaveBeenCalled();
+    expect(view.upload!.error).toContain('ud/en/liger');
+  });
+
   it('opens a sentence in a new analysis tab, with the shown grammar', async () => {
     await create(of({ stores: [] }));
     view.store = 'grammars';

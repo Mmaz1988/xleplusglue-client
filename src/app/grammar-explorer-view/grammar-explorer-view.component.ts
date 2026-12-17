@@ -20,7 +20,7 @@ import { bytesOf, folderFiles, folderOfGrammar, zipOf } from './grammar-folder';
 import { configsWithoutGrammar, isLigerConfig } from './liger-rule-sets';
 import { RedisGrammarFileService, liveFiles } from './redis-grammar-file.service';
 import {
-  PickedFolder, forgetUploaded, guessDestination, normalizeFolder, readPickedFolder, rememberUploadBase, uploadBase,
+  PickedFolder, forgetUploaded, guessDestination, isRulesFolder, normalizeFolder, readPickedFolder, rememberUploadBase, uploadBase,
 } from './grammar-upload';
 
 /** A folder upload under way: picked, previewed (a dry run), then applied. */
@@ -390,8 +390,10 @@ export class GrammarExplorerViewComponent implements OnInit, OnDestroy {
     } catch {
       // A new store: the folder goes to the top.
     }
+    const source = this.syntaxSource.source;
     this.upload = {
-      folder, destination: guessDestination(folder.name, paths, Object.keys(folder.files)), preview: null,
+      folder, preview: null,
+      destination: guessDestination(folder.name, paths, Object.keys(folder.files), source.kind === 'ud' ? source.model : ''),
       overwrite: new Set(), busy: false, error: '', done: null,
     };
     await this.previewUpload();
@@ -463,7 +465,10 @@ export class GrammarExplorerViewComponent implements OnInit, OnDestroy {
     const folder = normalizeFolder(upload.destination);
     upload.error = '';
     if (!folder) {
-      upload.error = 'Give the store folder to upload to, e.g. dev/my_grammar.';
+      upload.error = isRulesFolder(Object.keys(upload.folder.files))
+        ? 'This folder holds LiGER rules without saying whose. Give the store folder to upload to: ud/en/liger for the '
+          + 'UD model "en", or a grammar\'s own, such as my_grammar/liger.'
+        : 'Give the store folder to upload to, e.g. dev/my_grammar.';
       return null;
     }
     upload.busy = true;
