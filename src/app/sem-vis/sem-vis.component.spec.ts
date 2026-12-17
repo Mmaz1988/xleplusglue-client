@@ -586,6 +586,13 @@ describe('SemVisComponent', () => {
       expect(shown()).toEqual(['s1', 's0']);
     });
 
+    it('keeps GSWB\'s order of semantic readings that carry its counts', () => {
+      component.setItems([{ id: 's0', surfaceOrderViolations: 1 }, { id: 's1', surfaceOrderViolations: 2 }, { id: 's2', surfaceOrderViolations: 1 }] as any);
+      component.setDiscriminants([{ id: 'a', type: 'scope', identifier: 'A', associatedSolutions: ['s0'], surfaceAligned: false }]);
+      expect(shown()).toEqual(['s0', 's1', 's2']);
+      expect(component.index).toBe(0);
+    });
+
     it('explains every offered option', () => {
       component.readingOrder = context({ method: 'm', methods: ['m'], branches: [], relations: [], warnings: [] });
       fixture.detectChanges();

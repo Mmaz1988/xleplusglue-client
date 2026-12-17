@@ -323,7 +323,8 @@ export class SemVisComponent implements AfterViewInit {
   }
 
   /** The context the order is computed in: the owner's, or -- for semantic readings -- one
-   *  built from this view's scope discriminants, where only surface alignment applies. */
+   *  built from this view's scope discriminants, where only surface alignment applies: the
+   *  order GSWB sent them in. */
   private orderContext(): ReadingOrderContext | null {
     if (this.readingOrderContext) return this.readingOrderContext;
     if (!this.scope_discriminants.length) return null;
@@ -336,6 +337,8 @@ export class SemVisComponent implements AfterViewInit {
         } as DiscourseAnalysis)),
       }],
       discriminants: this.scope_discriminants,
+      ...(this.inputItems.every(item => item.surfaceOrderViolations != null)
+        ? { violations: new Map(this.inputItems.map((item, place) => [item.id, place])) } : {}),
       averager: 'borda',
     };
   }

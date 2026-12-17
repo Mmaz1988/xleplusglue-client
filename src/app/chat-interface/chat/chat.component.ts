@@ -66,6 +66,7 @@ import {
   sameReadingSelection,
   selectionNeedsRanking,
   selectionUsesRanking,
+  surfaceOrderOf,
 } from '../../reading-order';
 import { AnaphoraRankingService } from '../../reasoning/anaphora-ranking.service';
 import {
@@ -1670,7 +1671,7 @@ export class ChatComponent {
   private messageView(message: ChatMessage, updates: DiscourseUpdate[]): ChatMessageView {
     const readingOrder: ReadingOrderContext = {
       updates,
-      discriminants: this.chatDocument.sentences.flatMap(sentence => sentence.discriminants ?? []),
+      ...surfaceOrderOf(this.chatDocument.sentences),
       averager: this.anaphoraRankers().averager,
     };
     const turn = this.turns.get(message);

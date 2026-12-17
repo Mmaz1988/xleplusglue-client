@@ -41,6 +41,7 @@ import {
   normalizedReadingSelection,
   selectedReadingIds,
   selectionNeedsRanking,
+  surfaceOrderOf,
 } from './reading-order';
 import { pragmaticSurvivors } from './pragmatic-discriminants';
 import type { ReadingAssignment } from './reasoning/reasoning-pipeline.service';
@@ -252,6 +253,16 @@ export function readingOf(solution: GswbSolution): SemanticAnalysis {
     throw new Error(`GSWB solution ${solution.id} carries no semanticAnalysis: not a derived or merged reading.`);
   }
   return solution.semanticAnalysis;
+}
+
+/** A sentence reading as the document keeps it: with GSWB's counts of its scope violations. */
+export function storedReadingOf(solution: GswbSolution): SemanticAnalysis {
+  const { insituViolations, surfaceOrderViolations } = solution;
+  return {
+    ...readingOf(solution),
+    ...(insituViolations != null ? { insituViolations } : {}),
+    ...(surfaceOrderViolations != null ? { surfaceOrderViolations } : {}),
+  };
 }
 
 /** The syntax -> semantics mapping of GSWB readings: the union of the mapping GSWB sends with
@@ -778,7 +789,7 @@ export function discourseOrderContext(
 ): ReadingOrderContext {
   return {
     updates,
-    discriminants: document.sentences.flatMap(sentence => sentence.discriminants ?? []),
+    ...surfaceOrderOf(document.sentences),
     averager,
   };
 }

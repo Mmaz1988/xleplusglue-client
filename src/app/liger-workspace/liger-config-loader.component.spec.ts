@@ -74,6 +74,13 @@ describe('LigerConfigLoaderComponent', () => {
     fresh.ngOnDestroy();
   });
 
+  it('names the files that differ from the loaded ones, until they are loaded again', () => {
+    workspace.open(RULE_SET.source, { '/res/axioms/x.p': 'fof(z, axiom, r).' });
+    expect(loader.statusMessage).toContain('(modified: x.p differs from the files)');
+    workspace.open(RULE_SET.source);
+    expect(loader.statusMessage).not.toContain('modified');
+  });
+
   it('lists the UD models\' configs in UD mode', () => {
     TestBed.inject(SyntaxSourceService).restore({ kind: 'ud', model: 'en' });
     expect(paths(loader.fileTree)).toContain(`${COPY}/ud/en/liger/ud.liger.yaml`);

@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { Observable, catchError, concatMap, defer, forkJoin, from, map, of, toArray } from 'rxjs';
 import { DataService } from '../data.service';
 import { SyntaxSourceService } from '../syntax-source/syntax-source.service';
-import { compositeAnalysisId, isEmptyMovePart, mergeSynSemMapping, readingOf, synSemMappingOf } from '../analysis-model';
+import { compositeAnalysisId, isEmptyMovePart, mergeSynSemMapping, readingOf, storedReadingOf, synSemMappingOf } from '../analysis-model';
 import { proofInputsFrom } from './proof-inputs';
 import { MappingWithStructure, PcdrsRuleBranch, distinctPcdrsMappings } from './pcdrs-readings';
 import {
@@ -304,7 +304,7 @@ export class DocumentBuilderService {
             throw new Error(`GSWB returned reading ${solution.id} of ${sentence.id} stamped with `
               + `"${origin ?? '<none>'}", none of its parses (${syntax.map(parse => parse.synId).join(', ')}).`);
           }
-          return { ...readingOf(solution), syntacticOrigin: origin! };
+          return { ...storedReadingOf(solution), syntacticOrigin: origin! };
         });
         return {
           analysis: { id: sentence.id, text: sentence.text, syntax, semantics, synSemMapping: synSemMappingOf(solutions) },

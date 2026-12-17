@@ -4,6 +4,8 @@
  *  xleplusglue's tests/test_config_tree.py checks the same rules against a live LiGER, and
  *  liger-assembly.spec.ts pins them here. */
 
+import { storeRefOfCopy, storeRefOfDiskPath } from './grammar-store-ref';
+
 /** LexiconDirectives.DIRECTIVE. The blanks around a directive are part of the match. */
 const LEXICON_DIRECTIVE = /^[ \t]*--lexicon\(([^)\n]*)\)[ \t]*/gm;
 
@@ -17,6 +19,15 @@ export function absolutizeLexiconDirectives(ruleText: string, ruleFile: string):
     const path = raw.trim();
     return `--lexicon(${isAbsolute(path) ? path : `${baseDir}/${path}`})`;
   });
+}
+
+/** Assembled text with the paths it names written as store paths, so that the same rules read
+ *  from another revision's copy, or from the checkout's grammars/, compare equal. */
+export function withStorePaths(assembled: string): string {
+  const inStore = (path: string) => (storeRefOfCopy(path) ?? storeRefOfDiskPath(path))?.path ?? path;
+  return assembled
+    .replace(/^(\/\/|%) ===== (.+) =====$/gm, (_match, comment: string, path: string) => `${comment} ===== ${inStore(path)} =====`)
+    .replace(LEXICON_DIRECTIVE, (_match, path: string) => `--lexicon(${inStore(path.trim())})`);
 }
 
 export interface AssemblyFile {

@@ -9,7 +9,7 @@ import {GswbSettingsComponent} from "./gswb-settings/gswb-settings.component";
 import {SemVisComponent} from "../sem-vis/sem-vis.component";
 import { GswbWorkspaceState } from "../analysis-workspace-state.service";
 import { APP_DEFAULTS } from "../app-defaults";
-import { readingDisplay, readingOf, selectedSentenceSemantics, synSemMappingOf } from '../analysis-model';
+import { readingDisplay, readingOf, selectedSentenceSemantics, storedReadingOf, synSemMappingOf } from '../analysis-model';
 import { DocumentBuilderService } from '../document-builder/document-builder.service';
 import { NdStyle } from '../representation-view/nd-proof/nd-layout';
 import { derivationEntries } from './derivation-container/derivation-entries';
@@ -449,7 +449,7 @@ export class GswbVisComponent implements OnInit, AfterViewInit {
         if (!template) return null;
         // The reading as GSWB stamped it: its syntacticOrigin is the proof's solutionKey,
         // which is what GSWB's synSemMapping maps it from.
-        const sentenceSemantic = readingOf(solution);
+        const sentenceSemantic = storedReadingOf(solution);
         const analysis = {
           ...template,
           semantics: [sentenceSemantic],

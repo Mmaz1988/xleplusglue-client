@@ -74,6 +74,7 @@ import {
   majorityVerdict,
   parseReasoningAssignmentId,
   readingOf,
+  storedReadingOf,
   readingSelectionOf,
   readingsAllowedByDiscriminants,
   readingsForReasoning,
@@ -90,7 +91,8 @@ import {
   mergeSynSemMapping,
   synSemMappingOf,
 } from '../analysis-model';
-import { ALL_READINGS, ReadingSelection, describeReadingSelection, normalizedReadingSelection, sameReadingSelection, selectionNeedsRanking, selectionUsesRanking } from '../reading-order';
+import { withStorePaths } from '../liger-workspace/liger-assembly';
+import { ALL_READINGS, ReadingSelection, describeReadingSelection, normalizedReadingSelection, sameReadingSelection, selectionNeedsRanking, selectionUsesRanking, surfaceOrderOf } from '../reading-order';
 import {
   PreparedReasoningPair, ReadingAssignment, ReasoningPipelineService,
 } from '../reasoning/reasoning-pipeline.service';
@@ -746,7 +748,7 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
     }
     const stored = this.currentInputTexts();
     const differing = (['semantics', 'pragmatics', 'axioms'] as const)
-      .filter(key => output[key] !== stored[key])
+      .filter(key => withStorePaths(output[key]) !== withStorePaths(stored[key]))
       .map(key => INPUT_LABELS[key]);
     if (differing.length) {
       // The stored text is the ground truth; it could not be rebuilt file by file (a session
@@ -755,6 +757,10 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
       this.ruleSetNotice = `The stored ${differing.join(', ')} differ from ${path} as reopened`
         + `${state.error ? ` (${state.error})` : ''}. Runs use the stored text until the rule set `
         + 'is edited or another is opened, which replaces it.';
+      return;
+    }
+    if ((['semantics', 'pragmatics', 'axioms'] as const).some(key => output[key] !== stored[key])) {
+      // The same rules from another place: nothing to report, and the stored text stays.
       return;
     }
     // Reopened exactly: take the per-file text too (a session from before the workspace
@@ -3715,7 +3721,7 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
     const syntaxOf = this.batchSyntaxFor(sentenceId, solutions);
     const entries = solutions.map(solution => {
       const syntax = syntaxOf.get(solution)!;
-      const semantic: SemanticAnalysis = { ...readingOf(solution), syntacticOrigin: syntax.synId };
+      const semantic: SemanticAnalysis = { ...storedReadingOf(solution), syntacticOrigin: syntax.synId };
       return { syntax, semantic, solution };
     });
 
@@ -5245,7 +5251,7 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
       collapsible: true,
       readingOrder: {
         updates: update ? [update] : document.discourseUpdates ?? [],
-        discriminants: document.sentences.flatMap(sentence => sentence.discriminants ?? []),
+        ...surfaceOrderOf(document.sentences),
         averager: this.anaphoraRankers().averager,
       },
       // The item's selection, which the next "Run inference" sends; what the last run sent is

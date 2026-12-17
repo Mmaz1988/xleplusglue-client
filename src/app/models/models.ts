@@ -329,6 +329,10 @@ export interface SemanticAnalysis {
   semType: string;
   svg?: string;
   prologRender?: string;
+  /** GSWB's counts for a sentence reading, kept with it (`storedReadingOf`): they order the
+   *  discourse readings built from it. Absent on merged readings and old documents. */
+  insituViolations?: number;
+  surfaceOrderViolations?: number;
 }
 
 export interface SentenceAnalysis {

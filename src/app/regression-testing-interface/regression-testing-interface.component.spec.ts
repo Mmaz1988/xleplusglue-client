@@ -466,10 +466,13 @@ describe('RegressionTestingInterfaceComponent', () => {
     mockChainEndpoints(dataServiceSpy);
     const scoping = [{ id: 'sc0', type: 'scope', surfaceAligned: true, associatedSolutions: ['S2-sol-1'] }];
     (component.session.lastGswbOutputs as any).S2.discriminants = scoping;
+    (component.session.lastGswbOutputs as any).S2.solutions
+      .forEach((solution: any) => Object.assign(solution, { insituViolations: 0, surfaceOrderViolations: 2 }));
 
     (component as any).buildItemDiscourse(itemBuild(), component.session.lastGswbOutputs).subscribe(() => {
       const sentences = component.session.analysisDocuments['n1'].sentences;
       expect(sentences.map(sentence => sentence.discriminants)).toEqual([[], scoping as any, []]);
+      expect(sentences[1].semantics.map(semantic => semantic.surfaceOrderViolations)).toEqual(sentences[1].semantics.map(() => 2));
       done();
     });
   });
@@ -978,6 +981,17 @@ describe('RegressionTestingInterfaceComponent', () => {
       expect(component.session.rulesText).toBe('edited semantics');
       expect(component.ruleSetNotice).toContain('semantics rules');
       expect(saves.every(saved => saved.semantics === 'edited semantics')).toBeTrue();
+    });
+
+    it('says nothing when only the store revision in the stored text differs, and keeps that text', () => {
+      const { texts } = savedRuleSet();
+      const from = (revision: number) => `// ===== /l/./grammar_store_cache/grammars/r${revision}/ud/a.liger =====\nSAME RULES\n\n`;
+      ligerFiles.loadRuleSet.and.returnValue(of({ ...RULE_SET, semantics: from(92) }));
+
+      (component as any).hydrateSession(storedSession({ ...texts, pragmatics: workspace.pragmatics!, semantics: from(5) }, null));
+
+      expect(component.ruleSetNotice).toBe('');
+      expect(component.session.rulesText).toBe(from(5));
     });
 
     it('keeps the stored rules when the rule set cannot be reopened', () => {

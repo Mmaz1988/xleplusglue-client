@@ -11,6 +11,7 @@ import {
   selectedReadingIds,
   surfaceAgainst,
   surfaceAgainstCounts,
+  surfaceOrderOf,
 } from './reading-order';
 
 const profile = (pronouns: number[], binding = [0, 0, 0], accommodation = [0, 0, 0]): PragmaticProfile =>
@@ -94,6 +95,45 @@ describe('reading order', () => {
       ]);
       expect(surfaceAgainst('a-s0+b-s1', counts)).toBe(3);
       expect(surfaceAgainst('a-s1+b-s0', counts)).toBe(0);
+    });
+
+    describe('by GSWB\'s counts', () => {
+      const sentence = (id: string, surface: (number | undefined)[], insitu: number[] = [], discriminants: GswbDiscriminant[] = []) => ({
+        id, text: '', syntax: [], synSemMapping: {}, discriminants,
+        semantics: surface.map((surfaceOrderViolations, i) => ({ syntacticOrigin: 'S', semId: `${id}-s${i}`, semString: '', semType: 'lfgxdrt',
+          ...(surfaceOrderViolations != null ? { surfaceOrderViolations, insituViolations: insitu[i] ?? 0 } : {}) })),
+      });
+      const ordered = (origins: string[], sentences: any[]) => globalReadingOrder({
+        updates: [update(origins.map(origin => reading(origin, origin)))], ...surfaceOrderOf(sentences), criteria: ['surface'], averager: 'borda',
+      }).map(entry => [entry.id, entry.place]);
+
+      // "every man saw the woman on the table": GSWB lists one discriminant per set of readings,
+      // so "the table > every man", which names s5 alone like "every man > the woman", is missing.
+      const listed = [
+        scope(['a-s0', 'a-s1', 'a-s2', 'a-s3'], false), scope(['a-s0', 'a-s1'], false), scope(['a-s2', 'a-s3'], false),
+        scope(['a-s4', 'a-s5'], false), scope(['a-s4', 'a-s6'], false), scope(['a-s3'], false), scope(['a-s5'], true),
+        scope(['a-s1'], false), scope(['a-s6'], false), scope(['a-s4'], true),
+      ];
+      const ids = [0, 1, 2, 3, 4, 5, 6].map(i => `a-s${i}`);
+
+      it('counts every scoping, also one no discriminant lists', () => {
+        expect(ordered(ids, [sentence('a', [1, 2, 3, 3, 1, 2, 3], [], listed)])).toEqual(
+          [['a-s0', 1], ['a-s4', 1], ['a-s1', 2], ['a-s5', 2], ['a-s2', 3], ['a-s3', 3], ['a-s6', 3]]);
+      });
+
+      it('adds them up over the sentences, an empty move adding none', () => {
+        expect(ordered(['a-s1+b-s0', 'a-s0+b-s1', 'a-s0+b~empty'], [sentence('a', [0, 1]), sentence('b', [1, 3])]))
+          .toEqual([['a-s0+b~empty', 1], ['a-s1+b-s0', 2], ['a-s0+b-s1', 3]]);
+      });
+
+      it('puts insitu violations before any number of scopings, as GSWB does', () => {
+        expect(ordered(['a-s0', 'a-s1'], [sentence('a', [0, 5], [1, 0])])).toEqual([['a-s1', 1], ['a-s0', 2]]);
+      });
+
+      it('goes by the discriminants when a sentence was stored without counts', () => {
+        expect(ordered(['a-s0+b-s0', 'a-s1+b-s0'], [sentence('a', [0, 1], [], [scope(['a-s0'], false)]), sentence('b', [undefined])]))
+          .toEqual([['a-s1+b-s0', 1], ['a-s0+b-s0', 2]]);
+      });
     });
   });
 

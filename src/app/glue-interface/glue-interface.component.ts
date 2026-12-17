@@ -15,7 +15,7 @@ import { AnaphoraRankingTable, anaphoraRankerSelection, anaphoraRankingCaption, 
 import { AnaphoraRankingService } from '../reasoning/anaphora-ranking.service';
 import { DocumentBuilderService } from '../document-builder/document-builder.service';
 import { discourseUpdateOf } from '../document-builder/pcdrs-readings';
-import { DEFAULT_READING_SELECTION, ReadingOrderContext, ReadingSelection, normalizedReadingSelection, selectionUsesRanking } from '../reading-order';
+import { DEFAULT_READING_SELECTION, ReadingOrderContext, ReadingSelection, normalizedReadingSelection, selectionUsesRanking, surfaceOrderOf } from '../reading-order';
 import { firstReadingOf, NO_REPRESENTATIONS, proofsOf, Representations, sameSyntax, sentencesOfReading, updated } from '../representation-view/representations';
 import { NO_PRAGMATIC_SELECTION } from '../pragmatic-discriminants';
 import { SemVisComponent } from '../sem-vis/sem-vis.component';
@@ -909,7 +909,7 @@ export class GlueInterfaceComponent implements AfterViewInit, OnDestroy {
     this.pcdrsDisplayRankings = this.pcdrsSolutions.map(solution => update ? anaphoraRankingTable(update, solution.id) : null);
     this.pcdrsReadingOrder = update ? {
       updates: [update],
-      discriminants: this.analysisDocument.sentences.flatMap(sentence => sentence.discriminants ?? []),
+      ...surfaceOrderOf(this.analysisDocument.sentences),
       averager: this.anaphoraRankers().averager,
     } : null;
     this.pcdrsReadingSelection = update ? this.readingSelectionOf(update) : null;

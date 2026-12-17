@@ -3,8 +3,8 @@ import { Subscription, combineLatest, from } from 'rxjs';
 import { concatMap, distinctUntilChanged, map, switchMap, toArray } from 'rxjs/operators';
 import { FileTree } from '../models/models';
 import { LigerFileSource } from './liger-file-source.service';
-import { LigerWorkspaceService, RuleSetOrigin } from './liger-workspace.service';
-import { isUdEntry } from './grammar-store-ref';
+import { LigerWorkspaceService, RuleSetOrigin, isEdited } from './liger-workspace.service';
+import { isUdEntry, storeFileOf } from './grammar-store-ref';
 import { serverRelative } from './liger-paths';
 import { StoreCopyService, StoreFiles } from './store-copy.service';
 import { SyntaxSourceService } from '../syntax-source/syntax-source.service';
@@ -103,9 +103,18 @@ export class LigerConfigLoaderComponent implements OnInit, OnDestroy {
     if (state.ruleSet) {
       const kind = state.ruleSet.kind === 'rules' ? 'rule file' : 'config';
       const origin = state.origin ? ` (${ORIGIN_LABELS[state.origin]})` : '';
-      return `Currently loaded LiGER ${kind}: ${state.ruleSet.source}${origin}`;
+      return `Currently loaded LiGER ${kind}: ${state.ruleSet.source}${origin}${this.modified}`;
     }
     return 'No LiGER config loaded.';
+  }
+
+  /** The files whose text is not the loaded one: edited here, or restored with a session that
+   *  ran other rules. Loading the config again drops those texts. */
+  private get modified(): string {
+    const edited = Object.values(this.workspace.state.documents).filter(isEdited);
+    if (!edited.length) return '';
+    const where = edited.every(doc => storeFileOf(doc.path)) ? 'the store' : 'the files';
+    return ` (modified: ${edited.map(doc => doc.name).join(', ')} ${edited.length === 1 ? 'differs' : 'differ'} from ${where})`;
   }
 
   get canLoad(): boolean {

@@ -1,4 +1,4 @@
-import { absolutizeLexiconDirectives, assembleFiles } from './liger-assembly';
+import { absolutizeLexiconDirectives, assembleFiles, withStorePaths } from './liger-assembly';
 
 /** The format is LiGER's (LigerConfigLoader.assemble, LexiconDirectives.absolutize);
  *  xleplusglue's tests/test_config_tree.py checks the same rules against a live LiGER. */
@@ -19,6 +19,13 @@ describe('liger-assembly', () => {
     const assembled = assembleFiles([{ path: '/ax/a.p', text: '--lexicon(x)\nfof(a, axiom, p).\n' }], 'axioms');
 
     expect(assembled).toBe('% ===== /ax/a.p =====\n--lexicon(x)\nfof(a, axiom, p).\n\n');
+  });
+
+  it('compares equal across store revisions and the checkout, but not with other rules', () => {
+    const at = (dir: string, rule = '#a X #b ==> 0.') => withStorePaths(assembleFiles([{ path: `${dir}/ud/en/a.liger`, text: `--lexicon(d.txt)\n${rule}` }], 'rules'));
+    expect(at('/l/./grammar_store_cache/grammars/r5')).toBe(at('/l/./grammar_store_cache/grammars/r92'));
+    expect(at('/l/./grammars')).toBe(at('/l/./grammar_store_cache/grammars/r92'));
+    expect(at('/l/./grammars', '#a X #c ==> 0.')).not.toBe(at('/l/./grammars'));
   });
 
   it('assembles nothing to the empty string', () => {

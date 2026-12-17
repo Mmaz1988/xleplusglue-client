@@ -6,7 +6,9 @@ import {
   GswbDiscriminant,
   PragmaticChoice,
   PragmaticProfile,
+  SentenceAnalysis,
 } from './models/models';
+import { isEmptyMovePart } from './analysis-model';
 
 /** The criteria a discourse's readings can be ordered by (N4): surface alignment, the rows of the
  *  pragmatic profile matrix in their fixed priority, the LM ranking, and a random order. Random
@@ -24,7 +26,24 @@ type MatrixRow = typeof MATRIX_ROWS[number];
 export interface ReadingOrderContext {
   updates: DiscourseUpdate[];
   discriminants: GswbDiscriminant[];
+  /** GSWB's violations per sentence reading (`surfaceOrderOf`): the surface criterion. Without
+   *  them (old documents) it counts the scope discriminants against the surface instead. */
+  violations?: Map<string, number>;
   averager: AnaphoraAverager;
+}
+
+/** One number per reading that compares, and adds up over sentences, as GSWB orders its
+ *  solutions: insitu violations first, then scopings against the surface order. */
+const INSITU_WEIGHT = 1e6;
+
+/** What a context takes from its sentences for the surface criterion. */
+export function surfaceOrderOf(sentences: SentenceAnalysis[]): Pick<ReadingOrderContext, 'discriminants' | 'violations'> {
+  return {
+    discriminants: sentences.flatMap(sentence => sentence.discriminants ?? []),
+    violations: new Map(sentences.flatMap(sentence => sentence.semantics ?? [])
+      .filter(reading => reading.surfaceOrderViolations != null)
+      .map(reading => [reading.semId, (reading.insituViolations ?? 0) * INSITU_WEIGHT + reading.surfaceOrderViolations!])),
+  };
 }
 
 /** The reading filters (N4): they hide readings; a hidden reading is never in the top k
@@ -161,8 +180,9 @@ export interface ReadingPlace {
 const RRF_K = 60;
 const EPSILON = 1e-9;
 
-/** Per semantic reading id: how many scope discriminants it belongs to take scope against the
- *  surface order. Unknown alignment (`surfaceAligned` absent or null) is not counted. */
+/** For documents without GSWB's counts, per semantic reading id: how many scope discriminants
+ *  it belongs to take scope against the surface order. An approximation: GSWB lists one
+ *  discriminant per set of readings, so a scoping may be missing. Unknown alignment (`surfaceAligned` absent or null) is not counted. */
 export function surfaceAgainstCounts(discriminants: GswbDiscriminant[]): Map<string, number> {
   const counts = new Map<string, number>();
   discriminants
@@ -170,6 +190,16 @@ export function surfaceAgainstCounts(discriminants: GswbDiscriminant[]): Map<str
     .forEach(discriminant => (discriminant.associatedSolutions ?? [])
       .forEach(id => counts.set(id, (counts.get(id) ?? 0) + 1)));
   return counts;
+}
+
+/** The counts the surface criterion uses: GSWB's where every sentence reading has one, so no
+ *  two readings are compared by different counts. */
+function surfaceCounts(context: Pick<ReadingOrderContext, 'discriminants' | 'violations'>, readings: DiscourseAnalysis[]): Map<string, number> {
+  const violations = context.violations;
+  // An empty move (chat) has no reading of its own, so nothing against the surface.
+  const known = !!violations && readings.every(reading =>
+    reading.semanticOrigin.split('+').every(part => isEmptyMovePart(part) || violations.has(part)));
+  return known ? violations! : surfaceAgainstCounts(context.discriminants);
 }
 
 /** A reading's scopings against the surface: a merged reading's id is the composite of its
@@ -302,7 +332,7 @@ export function globalReadingOrder(request: ReadingOrderContext & {
   const rankings: number[][] = [];
 
   if (checked.includes('surface')) {
-    const counts = surfaceAgainstCounts(request.discriminants);
+    const counts = surfaceCounts(request, readings);
     const against = readings.map(reading => surfaceAgainst(reading.semanticOrigin, counts));
     rankings.push(competitionRanks(readings.map((_, i) => i), (a, b) => against[a] - against[b]));
   }
