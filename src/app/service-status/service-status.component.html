@@ -1,0 +1,50 @@
+<div class="service-status">
+  <header>
+    <h1>Services</h1>
+    <button type="button" (click)="refresh()">Check now</button>
+  </header>
+
+  <table>
+    <thead>
+      <tr><th>Service</th><th>State</th><th>Version</th><th>Address</th></tr>
+    </thead>
+    <tbody>
+      @for (service of services; track service.id) {
+      @let report = reports[service.id];
+      <tr [attr.data-service]="service.id">
+        <td>
+          <b>{{ service.name }}</b>@if (service.optional) {<span class="optional"> (optional)</span>}
+          <div class="role">{{ service.role }}</div>
+        </td>
+        <td>
+          <span class="state" [class]="'state ' + report.state">{{ labels[report.state] }}</span>
+          @if (report.message) {
+          <div class="message">{{ report.message }}</div>
+          }
+          @if (service.id === 'liger' && grammar) {
+          <div class="grammar">Grammar: {{ grammar }}</div>
+          }
+          @if (service.id === 'liger' && report.state !== 'down' && report.state !== 'checking') {
+          <div class="xle">
+            <button type="button" [disabled]="xleRunning" (click)="checkXle()"
+                    title="Starts XLE once, without a grammar">{{ xleRunning ? 'Starting XLE…' : 'Test XLE' }}</button>
+            @if (xleCheck?.works) {
+            <span class="xle-result">XLE works ({{ (xleCheck!.elapsedMs / 1000).toFixed(1) }} s).</span>
+            }
+            @if (xleCheck && !xleCheck.works) {
+            <span class="xle-result message">XLE does not run:</span>
+            <pre>{{ xleCheck.output }}</pre>
+            }
+            @if (xleError) {
+            <span class="xle-result message">{{ xleError }}</span>
+            }
+          </div>
+          }
+        </td>
+        <td>{{ report.version || '–' }}</td>
+        <td><code>{{ addresses[service.id] }}</code></td>
+      </tr>
+      }
+    </tbody>
+  </table>
+</div>

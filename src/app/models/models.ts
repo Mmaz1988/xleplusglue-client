@@ -237,11 +237,27 @@ export interface LigerStoredGrammar {
   currentRevision: number;
 }
 
-/** /health: `xle` is null when LiGER cannot tell; `message` says why it is false. `grammar`:
+/** /health, in the one shape every service answers with (xleplusglue Redis/service_info.py).
+ *  `needs`: what it depends on, and whether it was found; `message`: what is missing. Services
+ *  older than that give a status only. */
+export interface ServiceHealth {
+  status: string;
+  version?: string;
+  needs?: Record<string, boolean>;
+  message?: string | null;
+}
+
+/** /check_xle: whether XLE runs; `output` is what it printed when it does not. */
+export interface XleCheck {
+  works: boolean;
+  output: string | null;
+  elapsedMs: number;
+}
+
+/** LiGER's /health: `xle` is null when LiGER cannot tell; `message` says why it is false. `grammar`:
  *  the loaded XLE grammar's path, null for none, with the reason in `grammarMessage`; both
  *  absent from a LiGER older than that. */
-export interface LigerHealth {
-  status: string;
+export interface LigerHealth extends ServiceHealth {
   xle: boolean | null;
   message: string | null;
   grammar?: string | null;

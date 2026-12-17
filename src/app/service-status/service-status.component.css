@@ -1,0 +1,59 @@
+.service-status {
+  max-width: 1100px;
+  padding: 0 20px 3rem;
+  font-family: Roboto, sans-serif;
+  color: #243247;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th, td {
+  padding: 10px 12px;
+  border-bottom: 1px solid #d5dde6;
+  text-align: left;
+  vertical-align: top;
+}
+
+.optional, .role {
+  color: #5c6b7c;
+  font-size: 0.9em;
+}
+
+.state::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: #a9b4c0;
+}
+
+.state.ok::before { background: #2e8b57; }
+.state.incomplete::before, .state.outdated::before { background: #d98c00; }
+.state.down::before { background: #c0392b; }
+
+.message, .grammar, .xle {
+  margin-top: 6px;
+  max-width: 560px;
+  overflow-wrap: anywhere;
+}
+
+.message { color: #8a4b00; }
+
+.xle-result { margin-left: 8px; }
+
+pre {
+  max-height: 200px;
+  overflow: auto;
+  white-space: pre-wrap;
+}

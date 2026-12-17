@@ -11,6 +11,7 @@ import {GswbVisComponent} from "./gswb-vis/gswb-vis.component";
 import {GswbVisContainerComponent} from "./center-container/gswb-vis-container/gswb-vis-container.component";
 import {LigerVisContainerComponent} from "./center-container/liger-vis-container/liger-vis-container.component";
 import {RegressionDashboardComponent} from "./regression-dashboard/regression-dashboard.component";
+import {ServiceStatusComponent} from "./service-status/service-status.component";
 import {GraphInspectorComponent} from "./graph-inspector/graph-inspector.component";
 
 
@@ -21,6 +22,7 @@ const routes: Routes = [
   { path: 'regression', component: RegressionTestingInterfaceComponent },
   {path: 'chat', component: ChatInterfaceComponent },
   {path: 'home', component: HomeComponent },
+  {path: 'status', component: ServiceStatusComponent },
   {path: 'glue', component: GswbVisContainerComponent},
   {path: 'liger', component: LigerVisContainerComponent},
   {path: 'graph-inspector', component: GraphInspectorComponent},

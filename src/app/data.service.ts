@@ -1,3 +1,4 @@
+import type { ServiceId } from './service-status/service-status';
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, catchError, concatMap, from, map, of, reduce, switchMap, throwError, timeout } from 'rxjs';
@@ -43,6 +44,7 @@ import {
   LigerStoredGrammarRequest,
   LigerLexicalEdges,
   LigerHealth, LigerLexicalEdgesRequest,
+  ServiceHealth, XleCheck,
   LigerMergeResponse,
   LigerStructure,
   LigerStructureMergeRequest,
@@ -121,6 +123,12 @@ export class DataService {
   private gswbpage = 'http://localhost:8081';
   private ligerpage = 'http://localhost:8080';
   private lmpage = 'http://localhost:8084';
+
+  /** For the status page. Stanza's parses go through LiGER; only its health is asked directly. */
+  readonly serviceAddresses: Record<ServiceId, string> = {
+    liger: this.ligerpage, gswb: this.gswbpage, vampire: this.vampirepage, storage: this.redispage,
+    lm: this.lmpage, stanza: 'http://localhost:8085',
+  };
   constructor(private http: HttpClient, private syntaxSource: SyntaxSourceService,
               private shownGrammar: ShownGrammarService) { }
 
@@ -307,6 +315,15 @@ export class DataService {
    *  files, or a rule set after a save. Pins the revision as `useStoredGrammar` does. */
   copyStoredFiles(request: LigerStoredGrammarRequest): Observable<LigerStoredGrammar> {
     return this.http.post<LigerStoredGrammar>(`${this.ligerpage}/copy_stored_files`, request);
+  }
+
+  serviceHealth(service: ServiceId): Observable<ServiceHealth> {
+    return this.http.get<ServiceHealth>(`${this.serviceAddresses[service]}/health`);
+  }
+
+  /** Starts XLE once, without a grammar, and says whether it runs. */
+  checkXle(): Observable<XleCheck> {
+    return this.http.post<XleCheck>(`${this.ligerpage}/check_xle`, null);
   }
 
   /** Whether LiGER is up and has an XLE to run. */
