@@ -19,7 +19,7 @@
   @if (pickerTree.length) {
   <span class="grammar">
     {{ isRuleSet ? 'LiGER rules' : 'Grammar' }} <strong [title]="grammar">{{ grammar || 'none' }}</strong>
-    <button type="button" (click)="togglePicker()" [class.on]="pickerOpen">{{ pickerOpen ? 'Hide list' : 'Choose other' }}</button>
+    <button type="button" (click)="togglePicker()" [class.on]="pickerOpen" [attr.aria-expanded]="pickerOpen">Grammar list</button>
   </span>
   }
   <button type="button" (click)="reload()" [disabled]="loading"
@@ -180,7 +180,7 @@
 
 <!-- The store's grammars by folder, in the app's file tree, as the grammar loader's Store
      source shows them: click selects, double-click or Open opens. A folder can be selected to
-     download or delete it. -->
+     delete it. -->
 @if (pickerOpen) {
 <div class="picker">
   <app-file-tree [fileTree]="pickerTree" width="100%" [foldersSelectable]="true"
@@ -188,12 +188,11 @@
                  (folderSelected)="selectFolder($event)"
                  (nodeDoubleClicked)="chooseGrammar($event)"></app-file-tree>
   <button type="button" class="open" (click)="chooseGrammar(selected)" [disabled]="!selected">Open</button>
-  <button type="button" class="open download" (click)="downloadFolder(selectedFolder)" [disabled]="!selectedFolder || deletion?.busy">Download folder</button>
   <button type="button" class="open delete" (click)="askDelete(selectedFolder)" [disabled]="!selectedFolder || deletion?.busy">Delete folder…</button>
   <span class="picked">
     @if (selectedFolder) { Folder <code>{{ selectedFolder }}/</code> }
-    @else if (selected) { To download or delete a grammar, select its folder. }
-    @else { Select a grammar to open it, or a folder to download or delete it. }
+    @else if (selected) { To delete a grammar, select its folder. }
+    @else { Select a grammar to open it, or a folder to delete it. }
   </span>
 </div>
 }

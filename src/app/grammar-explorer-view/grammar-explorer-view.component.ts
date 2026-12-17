@@ -87,12 +87,12 @@ export class GrammarExplorerViewComponent implements OnInit, OnDestroy {
    *  path in the store ('' until one is picked). */
   grammar = '';
   tree: FileTree[] = [];
-  /** `tree`, and the store's other top folders: without a grammar, but to be downloaded or deleted. */
+  /** `tree`, and the store's other top folders: without a grammar, but to be deleted. */
   pickerTree: FileTree[] = [];
   pickerOpen = false;
   /** The grammar clicked in the picker, opened with Open (or a double click). */
   selected = '';
-  /** The folder clicked in the picker, for Download and Delete. */
+  /** The folder clicked in the picker, for Delete. */
   selectedFolder = '';
   deletion: FolderDeletion | null = null;
   /** What became of the last download or deletion. */
