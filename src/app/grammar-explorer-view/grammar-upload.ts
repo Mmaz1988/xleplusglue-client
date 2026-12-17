@@ -2,8 +2,8 @@
  * Uploading a local grammar folder into a grammar store (GRAMMAR_STORE_PLAN.md Stage 6).
  *
  * The folder is picked with `<input type="file" webkitdirectory>`, which every current
- * browser supports; it can only be read, so this direction is the browser's and writing
- * store edits back to a folder stays with tools/grammar_sync.py. The Redis API decides per
+ * browser supports; it can only be read, so store edits come back as a zip file (grammar-folder.ts)
+ * or, in a checkout, with tools/grammar_sync.py. The Redis API decides per
  * file what the upload does (which files are stored, text or binary, three-way against the
  * last upload); this side reads the folder, remembers that last upload, and guesses where
  * in the store the folder belongs.
@@ -89,5 +89,21 @@ export function rememberUploadBase(store: string, folder: string, base: Record<s
     localStorage.setItem(BASE_KEY, JSON.stringify(all));
   } catch {
     // Private browsing: the next upload of this folder treats every difference as a conflict.
+  }
+}
+
+/** Deleted files leave every remembered upload: uploading them again is then no conflict with
+ *  their deletion. */
+export function forgetUploaded(store: string, paths: string[]): void {
+  try {
+    const all = JSON.parse(localStorage.getItem(BASE_KEY) ?? '{}') ?? {};
+    for (const key of Object.keys(all)) {
+      if (!key.startsWith(`${store}/`)) continue;
+      for (const path of paths) delete all[key][path];
+      if (!Object.keys(all[key]).length) delete all[key];
+    }
+    localStorage.setItem(BASE_KEY, JSON.stringify(all));
+  } catch {
+    // Private browsing: nothing was remembered.
   }
 }

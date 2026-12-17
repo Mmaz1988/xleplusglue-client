@@ -27,6 +27,17 @@ export class GrammarMemoryService {
     }
   }
 
+  /** The grammar is gone: the view starts with the default again. */
+  forget(view: string): void {
+    this.selected.delete(view);
+    if (view !== SHARED_GRAMMAR) return;
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // Private browsing: nothing was stored.
+    }
+  }
+
   private stored(): string | undefined {
     try {
       return localStorage.getItem(STORAGE_KEY) ?? undefined;

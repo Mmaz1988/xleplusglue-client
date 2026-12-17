@@ -19,6 +19,11 @@
 }
 
 
+.mat-tree-node.selected {
+  background-color: var(--highlight-color, #00a9e0);
+  color: white;
+}
+
 /* Ensure proper spacing and full width for node wrappers */
 .tree-node-wrapper {
   display: block;

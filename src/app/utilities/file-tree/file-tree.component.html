@@ -10,8 +10,8 @@
             'margin-bottom': '10px',
             'width': '100%'
           }">
-        <div class="mat-tree-node">
-          <button mat-icon-button matTreeNodeToggle>
+        <div class="mat-tree-node" [class.selected]="node === selectedNode" (click)="onFolderClick(node)">
+          <button mat-icon-button matTreeNodeToggle (click)="$event.stopPropagation()">
             <mat-icon>
               {{ treeControl.isExpanded(node) ? 'expand_more' : 'chevron_right' }}
             </mat-icon>

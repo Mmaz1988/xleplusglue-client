@@ -11,6 +11,7 @@ import { DataService } from '../data.service';
 import { SyntaxSourceService } from '../syntax-source/syntax-source.service';
 import { GrammarStoreSummary, GrammarUploadResult, XLE_SOURCE } from '../models/models';
 import { guessDestination, normalizeFolder } from './grammar-upload';
+import { SERVICE_CONFIG } from '../service-addresses';
 import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
 
 /** Stands in for the library's explorer: these specs are about the view around it. */
@@ -41,7 +42,7 @@ describe('GrammarExplorerViewComponent', () => {
                         grammars: string[] = [DEFAULT, FRACAS],
                         manifest: Observable<any> = of({ files: {} })): Promise<HTMLElement> {
     data = jasmine.createSpyObj<DataService>('DataService',
-      ['grammarStores', 'storeGrammars', 'grammarStoreManifest', 'uploadGrammarFolder']);
+      ['grammarStores', 'storeGrammars', 'grammarStoreManifest', 'uploadGrammarFolder', 'readGrammarStore']);
     data.grammarStores.and.returnValue(stores);
     data.storeGrammars.and.returnValue(of({ revision: 9, paths: grammars }));
     data.grammarStoreManifest.and.returnValue(manifest);
@@ -314,6 +315,105 @@ describe('GrammarExplorerViewComponent', () => {
       expect(normalizeFolder('/abs')).toBe('');
       expect(normalizeFolder('a/../b')).toBe('');
     });
+  });
+
+  describe('downloading and deleting a folder', () => {
+    const FOLDER = 'dev/lfgxdrt_inference_grammar';
+    const LEX = `${FOLDER}/lex.lfg`;
+    const manifest = (paths: string[]) => of({ store: 'grammars', revision: 9, files: {
+      ...Object.fromEntries(paths.map(path => [path, { sha256: `sha-${path}`, kind: 'text', revision: 1 }])),
+      [`${FOLDER}/gone.lfg`]: { deleted: true, revision: 2 } } } as any);
+    const button = (name: string) => [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')]
+      .find(b => b.textContent!.trim() === name)!;
+    const text = () => (fixture.nativeElement as HTMLElement).textContent!;
+    const settle = async () => { await new Promise(resolve => setTimeout(resolve)); fixture.detectChanges(); };
+    const select = (folder: string) => {
+      if (!view.pickerOpen) view.togglePicker();
+      fixture.detectChanges();
+      fixture.debugElement.query(d => d.name === 'app-file-tree').triggerEventHandler('folderSelected', folder);
+      fixture.detectChanges();
+    };
+
+    beforeEach(async () => {
+      await create(ONE_STORE, [DEFAULT, FRACAS], manifest([DEFAULT, LEX, FRACAS, 'stray/notes.txt']));
+      localStorage.setItem(LAST_GRAMMAR_KEY, `store:grammars/${DEFAULT}`);
+      localStorage.setItem(UPLOAD_KEY, JSON.stringify({ [`grammars/${FOLDER}`]: { [DEFAULT]: 'a', [LEX]: 'b' },
+        'grammars/dev': { [LEX]: 'b', 'dev/other.lfg': 'c' } }));
+    });
+
+    it('downloads the shown grammar\'s folder from the top bar, as saved', async () => {
+      data.readGrammarStore.and.returnValue(of({ files: { [DEFAULT]: { text: 'M' }, [LEX]: { base64: btoa('L') } } } as any));
+      const made = spyOn(URL, 'createObjectURL').and.returnValue('blob:x');
+      let name = '';
+      spyOn(HTMLAnchorElement.prototype, 'click').and.callFake(function (this: HTMLAnchorElement) { name = this.download; });
+      button('Download folder').click();
+      await settle();
+      expect(data.readGrammarStore).toHaveBeenCalledOnceWith('grammars', [LEX, DEFAULT]);
+      expect(name).toBe('lfgxdrt_inference_grammar.zip');
+      expect(await (made.calls.mostRecent().args[0] as Blob).text()).toContain('lfgxdrt_inference_grammar/lex.lfg');
+      expect(text()).toContain('2 files');
+    });
+
+    it('lists a folder without a grammar, too, and opens only files', () => {
+      select('stray');
+      expect(view.pickerTree.map(n => n.name)).toContain('stray');
+      expect(view.tree.map(n => n.name)).not.toContain('stray');
+      expect(button('Open').disabled).toBeTrue();
+      view.selectFile(FRACAS);
+      fixture.detectChanges();
+      expect([button('Open').disabled, button('Delete folder…').disabled]).toEqual([false, true]);
+    });
+
+    it('says what a deletion deletes, and deletes it only when confirmed', async () => {
+      select(FOLDER);
+      button('Delete folder…').click();
+      await settle();
+      expect(data.uploadGrammarFolder).not.toHaveBeenCalled();
+      for (const said of [`${FOLDER}/ (2 files)`, 'main_lfgxdrt_inference_grammar.lfg.glue', 'open in this explorer', 'Analysis page',
+        'grammar_sync.py sync deletes it']) expect(text()).toContain(said);
+
+      data.uploadGrammarFolder.and.returnValue(of({ actions: [DEFAULT, LEX].map(path => ({ path, action: 'delete' })) } as any));
+      data.storeGrammars.and.returnValue(of({ revision: 10, paths: [FRACAS] }));
+      data.grammarStoreManifest.and.returnValue(manifest([FRACAS]));
+      button('Delete').click();
+      await settle();
+      expect(data.uploadGrammarFolder).toHaveBeenCalledOnceWith('grammars', { folder: FOLDER, files: {},
+        base: { [DEFAULT]: `sha-${DEFAULT}`, [LEX]: `sha-${LEX}` }, overwrite: [], dryRun: false });
+      expect(explorers().length).toBe(0);
+      expect(view.pickerTree.map(n => n.name)).toEqual(['demo']);
+      expect(localStorage.getItem(LAST_GRAMMAR_KEY)).toBeNull();
+      // Uploading the folder again is no conflict with its deletion.
+      expect(JSON.parse(localStorage.getItem(UPLOAD_KEY)!)).toEqual({ 'grammars/dev': { 'dev/other.lfg': 'c' } });
+      expect(text()).toContain('was deleted');
+    });
+
+    it('names the files it kept because they changed meanwhile', async () => {
+      select(FOLDER);
+      await view.askDelete(FOLDER);
+      data.uploadGrammarFolder.and.returnValue(of({ actions: [{ path: LEX, action: 'delete' }, { path: DEFAULT, action: 'conflict' }] } as any));
+      await view.confirmDelete();
+      fixture.detectChanges();
+      expect(view.grammar).toBe(DEFAULT);
+      expect(view.notice).toEqual({ text: jasmine.stringContaining(`changed meanwhile: ${DEFAULT}`) as any, failed: true });
+    });
+
+    it('does neither over unsaved changes in the folder', async () => {
+      view.explorer = { dirtyPanes: [{ path: LEX }] } as any;
+      await view.downloadFolder(FOLDER);
+      expect(view.notice!.text).toContain(LEX);
+      await view.askDelete(FOLDER);
+      expect(view.deletion).toBeNull();
+      expect(data.readGrammarStore).not.toHaveBeenCalled();
+      await view.askDelete('demo/fracas');
+      expect(view.deletion).not.toBeNull();
+    });
+  });
+
+  it('speaks of no checkout in an installation', async () => {
+    TestBed.overrideProvider(SERVICE_CONFIG, { useValue: { addresses: {}, problems: [], launcherToken: 't' } });
+    const element = await create(ONE_STORE);
+    expect(element.textContent).not.toContain('grammar_sync');
+    expect(element.querySelector('.hint')!.textContent).toContain('gives you a copy');
   });
 
   it('places rules without a grammar, in a folder named for a language, under ud/', () => {

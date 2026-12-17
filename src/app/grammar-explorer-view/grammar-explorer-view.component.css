@@ -26,11 +26,16 @@
   flex: none; max-height: 45vh; overflow: auto; margin: 6px 14px;
   font-family: 'Open Sans', sans-serif; font-size: 13px;
 }
-.picker button.open {
+.picker button.open, .deletion button.open {
   font: inherit; color: #fff; margin: 4px 0; border: 1px solid var(--box-border-color);
   background: var(--box-border-color); border-radius: 25px; padding: 2px 14px; cursor: pointer;
 }
-.picker button.open:disabled { opacity: 0.6; cursor: not-allowed; }
+.picker button.open:disabled, .deletion button.open:disabled { opacity: 0.6; cursor: not-allowed; }
+.picker button.open + button.open, .deletion button.open + button.open { margin-left: 8px; }
+.picker .picked { margin-left: 12px; color: #5b6b80; }
+.deletion { flex: none; margin: 8px 14px; padding: 8px 12px; border: 2px solid #b3261e; border-radius: 6px; }
+.deletion p { margin: 4px 0; font-size: 13px; }
+.deletion button.open.confirm { background: #b3261e; border-color: #b3261e; }
 
 .message { margin: 10px 14px; font-size: 13px; }
 .message.error { color: #b3261e; }

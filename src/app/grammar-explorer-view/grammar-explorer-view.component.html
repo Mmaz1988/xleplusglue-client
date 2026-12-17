@@ -16,20 +16,26 @@
   @if (revision !== undefined) {
   <span class="revision" title="The store's revision when it was opened here">r{{ revision }}</span>
   }
-  @if (tree.length) {
+  @if (pickerTree.length) {
   <span class="grammar">
     {{ isRuleSet ? 'LiGER rules' : 'Grammar' }} <strong [title]="grammar">{{ grammar || 'none' }}</strong>
     <button type="button" (click)="togglePicker()" [class.on]="pickerOpen">{{ pickerOpen ? 'Hide list' : 'Choose other' }}</button>
   </span>
   }
   <button type="button" (click)="reload()" [disabled]="loading"
-          title="Read the store again (after tools/grammar_sync.py pushed disk edits up)">Reload</button>
+          [title]="isInstallation ? 'Read the store again' : 'Read the store again (after tools/grammar_sync.py pushed disk edits up)'">Reload</button>
   <button type="button" (click)="folderInput.click()" [disabled]="loading || !store || upload?.busy"
           title="Upload a local grammar folder: the store folder is synced to it, store edits since your last upload are kept as conflicts">Upload folder…</button>
   <input #folderInput type="file" class="folder-input" webkitdirectory multiple
          (change)="pickFolder(folderInput)">
+  <button type="button" class="download" (click)="downloadFolder(shownFolder)" [disabled]="loading || !shownFolder"
+          [title]="'The folder of what is shown, as saved, as a zip file' + (shownFolder ? ': ' + shownFolder + '/' : '')">Download folder</button>
   <span class="hint">
+    @if (isInstallation) {
+    Saves go to the store, not to the folder you uploaded: <b>Download folder</b> gives you a copy.
+    } @else {
     Saves go to the store. <code>{{ syncCommand }}</code> brings them to <code>grammars/</code> and disk edits up.
+    }
   </span>
 </div>
 
@@ -50,7 +56,10 @@
 @if (selectedSummary && selectedSummary.fileCount === 0) {
 <p class="message">
   The store <strong>{{ store }}</strong> is empty. Upload the folder of a grammar, with its LiGER files, with
-  <b>Upload folder…</b> above. (In a checkout, <code>{{ syncCommand }}</code> uploads all of <code>grammars/</code>.)
+  <b>Upload folder…</b> above.
+  @if (!isInstallation) {
+  (In a checkout, <code>{{ syncCommand }}</code> uploads all of <code>grammars/</code>.)
+  }
 </p>
 }
 
@@ -81,9 +90,13 @@
 
     @if (uploadCounts(preview); as c) {
     <p class="summary">
+      @if (preview.actions.length && c['unchanged'] === preview.actions.length) {
+      All {{ c['unchanged'] }} files are already in the store, with the same content.
+      } @else {
       {{ c['create'] || 0 }} new · {{ c['update'] || 0 }} changed · {{ c['delete'] || 0 }} deleted ·
       {{ c['unchanged'] || 0 }} unchanged@if (c['conflict']) {
       <span> · <strong>{{ c['conflict'] }} conflicts</strong></span>
+      }
       }
       @if (preview.ignored.length) {
       <span class="ignored" [title]="preview.ignored.join('\n')"> · {{ preview.ignored.length }} not stored (generated or editor files)</span>
@@ -134,14 +147,54 @@
 </div>
 }
 
+@if (notice) {
+<p class="message notice" [class.error]="notice.failed" role="status">{{ notice.text }}</p>
+}
+
+@if (deletion; as d) {
+<div class="deletion" role="alertdialog" aria-label="Delete folder">
+  <p><strong>Delete <code>{{ d.folder }}/</code> ({{ count(d.files) }} files) from the store?</strong> This cannot be undone.</p>
+  @if (d.grammars.length) {
+  <p>It contains: @for (g of d.grammars; track g) { <code>{{ g.slice(d.folder.length + 1) }}</code> }</p>
+  }
+  @if (d.shown) {
+  <p>It is open in this explorer.</p>
+  }
+  @if (d.inAnalysis) {
+  <p>The Analysis page uses a grammar in it, and will start with the default grammar instead.</p>
+  }
+  <p>
+    @if (isInstallation) {
+    The folder you uploaded it from stays as it is. To keep the changes you made here, download it first.
+    } @else {
+    The next <code>{{ syncCommand }}</code> deletes it from <code>grammars/</code> on disk, too.
+    }
+  </p>
+  @if (d.error) {
+  <p class="message error">{{ d.error }}</p>
+  }
+  <button type="button" class="open confirm" (click)="confirmDelete()" [disabled]="d.busy">{{ d.busy ? 'Deleting…' : 'Delete' }}</button>
+  <button type="button" class="open" (click)="deletion = null" [disabled]="d.busy">Cancel</button>
+</div>
+}
+
 <!-- The store's grammars by folder, in the app's file tree, as the grammar loader's Store
-     source shows them: click selects, double-click or Open opens. -->
+     source shows them: click selects, double-click or Open opens. A folder can be selected to
+     download or delete it. -->
 @if (pickerOpen) {
 <div class="picker">
-  <app-file-tree [fileTree]="tree" width="100%"
-                 (nodeSelected)="selected = $event"
+  <app-file-tree [fileTree]="pickerTree" width="100%" [foldersSelectable]="true"
+                 (nodeSelected)="selectFile($event)"
+                 (folderSelected)="selectFolder($event)"
                  (nodeDoubleClicked)="chooseGrammar($event)"></app-file-tree>
   <button type="button" class="open" (click)="chooseGrammar(selected)" [disabled]="!selected">Open</button>
+  <button type="button" class="open download" (click)="downloadFolder(selectedFolder)" [disabled]="!selectedFolder || deletion?.busy">Download folder</button>
+  <button type="button" class="open delete" (click)="askDelete(selectedFolder)" [disabled]="!selectedFolder || deletion?.busy">Delete folder…</button>
+  <span class="picked">
+    @if (selectedFolder) { Folder <code>{{ selectedFolder }}/</code> }
+    @else if (selected) { To download or delete a grammar, select its folder. }
+    @else { Select a grammar to open it, or a folder to download or delete it. }
+  </span>
 </div>
 }
 

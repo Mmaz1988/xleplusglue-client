@@ -17,6 +17,10 @@ export class FileTreeComponent implements OnInit, OnChanges {
   @Output() nodeSelected = new EventEmitter<string>();  // Emit when a node is selected (clicked)
   @Output() nodeDoubleClicked = new EventEmitter<string>();  // Emit when a node is double-clicked
 
+  /** Whether a folder can be selected, too; a click on its name opens or closes it either way. */
+  @Input() foldersSelectable = false;
+  @Output() folderSelected = new EventEmitter<string>();
+
   selectedNode: any = null;
 
   // Use NestedTreeControl for hierarchical data
@@ -60,6 +64,13 @@ export class FileTreeComponent implements OnInit, OnChanges {
       this.selectedNode = node;  // Update selected node only if it's a file
       this.nodeSelected.emit(node.path);  // Emit the selected file path (single click)
     }
+  }
+
+  onFolderClick(node: FileTree) {
+    this.treeControl.toggle(node);
+    if (!this.foldersSelectable) return;
+    this.selectedNode = node;
+    this.folderSelected.emit(node.path);
   }
 
   // Handle double-click events

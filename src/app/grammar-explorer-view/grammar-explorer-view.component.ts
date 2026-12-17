@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { Component, Inject, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Location } from '@angular/common';
 import { Router } from '@angular/router';
@@ -15,10 +15,12 @@ import { formatStoreRef, parseStoreRef, pathTree } from '../liger-workspace/gram
 import { GrammarMemoryService, SHARED_GRAMMAR } from '../utilities/grammar-loader/grammar-memory.service';
 import { SyntaxSourceService } from '../syntax-source/syntax-source.service';
 import { LigerXleOracle } from './liger-xle-oracle';
+import { SERVICE_CONFIG, ServiceConfig } from '../service-addresses';
+import { bytesOf, folderFiles, folderOfGrammar, zipOf } from './grammar-folder';
 import { configsWithoutGrammar, isLigerConfig } from './liger-rule-sets';
 import { RedisGrammarFileService, liveFiles } from './redis-grammar-file.service';
 import {
-  PickedFolder, guessDestination, normalizeFolder, readPickedFolder, rememberUploadBase, uploadBase,
+  PickedFolder, forgetUploaded, guessDestination, normalizeFolder, readPickedFolder, rememberUploadBase, uploadBase,
 } from './grammar-upload';
 
 /** A folder upload under way: picked, previewed (a dry run), then applied. */
@@ -31,6 +33,19 @@ export interface FolderUpload {
   busy: boolean;
   error: string;
   done: GrammarUploadResult | null;
+}
+
+/** A folder about to be deleted: what that deletes, for the user to confirm. */
+export interface FolderDeletion {
+  folder: string;
+  /** Its files with their sha256: a file changed since is kept. */
+  files: Record<string, string>;
+  grammars: string[];
+  /** Whether the explorer shows, or analysis uses, something in it. */
+  shown: boolean;
+  inAnalysis: boolean;
+  busy: boolean;
+  error: string;
 }
 
 /**
@@ -72,9 +87,16 @@ export class GrammarExplorerViewComponent implements OnInit, OnDestroy {
    *  path in the store ('' until one is picked). */
   grammar = '';
   tree: FileTree[] = [];
+  /** `tree`, and the store's other top folders: without a grammar, but to be downloaded or deleted. */
+  pickerTree: FileTree[] = [];
   pickerOpen = false;
   /** The grammar clicked in the picker, opened with Open (or a double click). */
   selected = '';
+  /** The folder clicked in the picker, for Download and Delete. */
+  selectedFolder = '';
+  deletion: FolderDeletion | null = null;
+  /** What became of the last download or deletion. */
+  notice: { text: string; failed: boolean } | null = null;
   /** Bumped to rebuild the explorer on the same grammar. */
   generation = 0;
   loading = true;
@@ -84,7 +106,13 @@ export class GrammarExplorerViewComponent implements OnInit, OnDestroy {
 
   constructor(private data: DataService, readonly files: RedisGrammarFileService,
               private memory: GrammarMemoryService, readonly syntaxSource: SyntaxSourceService,
-              private router: Router, private location: Location) {}
+              private router: Router, private location: Location,
+              @Inject(SERVICE_CONFIG) private config: ServiceConfig) {}
+
+  /** An installation has no checkout beside it that the store would be synced with. */
+  get isInstallation(): boolean {
+    return !!this.config.launcherToken;
+  }
 
   private parser?: Subscription;
 
@@ -103,7 +131,8 @@ export class GrammarExplorerViewComponent implements OnInit, OnDestroy {
   private showInitial(): void {
     this.grammar = this.initialGrammar();
     this.pickerOpen = !this.grammar && this.tree.length > 0;
-    this.selected = '';
+    this.selected = this.selectedFolder = '';
+    this.deletion = this.notice = null;
   }
 
   /** Whether what is shown is a rule set without a grammar. */
@@ -157,7 +186,7 @@ export class GrammarExplorerViewComponent implements OnInit, OnDestroy {
 
   async refreshTree(): Promise<void> {
     if (!this.store) {
-      this.tree = [];
+      this.tree = this.pickerTree = [];
       return;
     }
     try {
@@ -166,8 +195,12 @@ export class GrammarExplorerViewComponent implements OnInit, OnDestroy {
       const ruleSets = configsWithoutGrammar(files, grammars);
       this.tree = pathTree(this.syntaxSource.isUd ? ruleSets.filter(path => path.startsWith('ud/'))
         : [...grammars, ...ruleSets]);
+      const listed = new Set([...grammars, ...ruleSets].map(topFolder));
+      const others = [...new Set(files.map(topFolder))].filter(folder => folder && !listed.has(folder));
+      this.pickerTree = [...this.tree,
+        ...others.map(folder => ({ name: folder, path: folder, isDirectory: true, children: [] }))];
     } catch {
-      this.tree = [];
+      this.tree = this.pickerTree = [];
     }
   }
 
@@ -196,7 +229,8 @@ export class GrammarExplorerViewComponent implements OnInit, OnDestroy {
   chooseGrammar(path: string): void {
     if (!path || !this.confirmDiscard()) return;
     this.grammar = path;
-    this.selected = '';
+    this.selected = this.selectedFolder = '';
+    this.deletion = this.notice = null;
     this.pickerOpen = false;
     this.remember(path);
     this.generation++;
@@ -212,6 +246,8 @@ export class GrammarExplorerViewComponent implements OnInit, OnDestroy {
 
   togglePicker(): void {
     this.pickerOpen = !this.pickerOpen;
+    this.selected = this.selectedFolder = '';
+    this.deletion = null;
   }
 
   async reload(): Promise<void> {
@@ -225,6 +261,121 @@ export class GrammarExplorerViewComponent implements OnInit, OnDestroy {
     this.generation++;
   }
 
+  selectFile(path: string): void {
+    this.selected = path;
+    this.selectedFolder = '';
+    this.deletion = null;
+  }
+
+  selectFolder(path: string): void {
+    this.selected = '';
+    this.selectedFolder = path;
+    this.deletion = null;
+  }
+
+  // --- Download and deletion of a folder ---------------------------------------------------
+
+  /** The shown grammar's folder; '' at the top of the store. */
+  get shownFolder(): string {
+    return folderOfGrammar(this.grammar);
+  }
+
+  /** The folder as a zip file, as the store has it. */
+  async downloadFolder(folder: string): Promise<void> {
+    this.notice = null;
+    if (!folder || this.unsavedIn(folder, 'The download has only what is saved')) return;
+    try {
+      const paths = Object.keys(folderFiles(await this.manifest(), folder)).sort();
+      const { files } = await firstValueFrom(this.data.readGrammarStore(this.store, paths));
+      const name = folder.slice(folder.lastIndexOf('/') + 1);
+      const zip = zipOf(paths.map(path => {
+        const content = files[path];
+        if (!content) throw new Error(`${path} was deleted meanwhile`);
+        return { name: `${name}/${path.slice(folder.length + 1)}`, bytes: bytesOf(content) };
+      }));
+      const url = URL.createObjectURL(zip);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${name}.zip`;
+      link.click();
+      // Not at once: a browser may still be reading it.
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      this.notice = { text: `${folder}/ (${paths.length} files) was downloaded as ${name}.zip.`, failed: false };
+    } catch (error) {
+      this.notice = { text: `${folder}/ could not be downloaded: ${reasonOf(error)}`, failed: true };
+    }
+  }
+
+  /** Asks first: shows what deleting the folder deletes. */
+  async askDelete(folder: string): Promise<void> {
+    this.notice = null;
+    this.deletion = null;
+    if (!folder || this.unsavedIn(folder, 'Deleting would lose them')) return;
+    try {
+      const files = folderFiles(await this.manifest(), folder);
+      const within = (path: string) => path.startsWith(`${folder}/`);
+      const shared = parseStoreRef(this.memory.get(SHARED_GRAMMAR));
+      this.deletion = {
+        folder, files, grammars: this.grammarsUnder(folder), shown: within(this.grammar),
+        inAnalysis: shared?.store === this.store && within(shared.path), busy: false, error: '',
+      };
+    } catch (error) {
+      this.notice = { text: `The store could not be read: ${reasonOf(error)}`, failed: true };
+    }
+  }
+
+  /** Deletes the folder in one revision: syncs it to an empty one. */
+  async confirmDelete(): Promise<void> {
+    const deletion = this.deletion;
+    if (!deletion || deletion.busy || this.unsavedIn(deletion.folder, 'Deleting would lose them')) return;
+    const { folder, files } = deletion;
+    deletion.busy = true;
+    deletion.error = '';
+    let kept: string[];
+    let deleted: string[];
+    try {
+      const { actions } = await firstValueFrom(this.data.uploadGrammarFolder(this.store,
+        { folder, files: {}, base: files, overwrite: [], dryRun: false }));
+      deleted = actions.filter(a => a.action === 'delete').map(a => a.path);
+      kept = actions.filter(a => a.action === 'conflict').map(a => a.path);
+    } catch (error) {
+      deletion.error = `Nothing was deleted: ${reasonOf(error)}`;
+      return;
+    } finally {
+      deletion.busy = false;
+    }
+    forgetUploaded(this.store, deleted);
+    this.deletion = null;
+    this.selectedFolder = '';
+    this.upload = null;  // its preview was of the store before
+    const shared = parseStoreRef(this.memory.get(SHARED_GRAMMAR));
+    if (shared?.store === this.store && deleted.includes(shared.path)) this.memory.forget(SHARED_GRAMMAR);
+    await this.refreshStores();
+    await this.refreshTree();
+    if (deleted.includes(this.grammar)) this.grammar = '';
+    else if (this.grammar.startsWith(`${folder}/`)) this.generation++;
+    this.pickerOpen = this.pickerTree.length > 0;
+    this.notice = kept.length
+      ? { text: `${deleted.length} files of ${folder}/ were deleted. Kept, because changed meanwhile: ${kept.join(', ')}`, failed: true }
+      : { text: `${folder}/ (${deleted.length} files) was deleted.`, failed: false };
+  }
+
+  count(files: Record<string, string>): number {
+    return Object.keys(files).length;
+  }
+
+  private manifest() {
+    return firstValueFrom(this.data.grammarStoreManifest(this.store));
+  }
+
+  /** Whether files of the folder have unsaved edits; says so. */
+  private unsavedIn(folder: string, why: string): boolean {
+    const unsaved = (this.explorer?.dirtyPanes ?? []).map(pane => pane.path).filter(path => path.startsWith(`${folder}/`));
+    if (!unsaved.length) return false;
+    this.notice = { text: `There are unsaved changes in ${[...new Set(unsaved)].join(', ')}. ${why}: save or revert them first.`, failed: true };
+    return true;
+  }
+
   // --- Folder upload ---------------------------------------------------------------------
 
   /** A local folder picked (`<input webkitdirectory>`): read, placed, and previewed. */
@@ -235,7 +386,7 @@ export class GrammarExplorerViewComponent implements OnInit, OnDestroy {
     input.value = '';  // the same folder can be picked again
     let paths: string[] = [];
     try {
-      paths = Object.keys((await firstValueFrom(this.data.grammarStoreManifest(this.store))).files);
+      paths = liveFiles(await firstValueFrom(this.data.grammarStoreManifest(this.store)));
     } catch {
       // A new store: the folder goes to the top.
     }
@@ -322,8 +473,7 @@ export class GrammarExplorerViewComponent implements OnInit, OnDestroy {
         overwrite: [...upload.overwrite], dryRun,
       }));
     } catch (error) {
-      const detail = error instanceof HttpErrorResponse ? error.error?.detail ?? error.message : String(error);
-      upload.error = `The upload was refused: ${typeof detail === 'string' ? detail : JSON.stringify(detail)}`;
+      upload.error = `The upload was refused: ${reasonOf(error)}`;
       return null;
     } finally {
       upload.busy = false;
@@ -335,7 +485,8 @@ export class GrammarExplorerViewComponent implements OnInit, OnDestroy {
       : n.path.startsWith(folder + '/') ? [n.path] : []);
   }
 
-  /** With UD, its model's rules. Otherwise the grammar shared with analysis, else the app's default grammar, if this store has it. */
+  /** With UD, its model's rules. Otherwise the grammar shared with analysis, else the app's
+   *  default grammar, if this store has it. */
   private initialGrammar(): string {
     const source = this.syntaxSource.source;
     if (source.kind === 'ud') return this.grammarsUnder(`ud/${source.model}`)[0] ?? '';
@@ -353,4 +504,15 @@ export class GrammarExplorerViewComponent implements OnInit, OnDestroy {
     if (isLigerConfig(path)) return;  // not a grammar that analysis could load
     this.memory.set(SHARED_GRAMMAR, formatStoreRef({ store: this.store, path, revision: null }));
   }
+}
+
+function topFolder(path: string): string {
+  return path.includes('/') ? path.slice(0, path.indexOf('/')) : '';
+}
+
+function reasonOf(error: unknown): string {
+  if (!(error instanceof HttpErrorResponse)) return (error as Error)?.message ?? String(error);
+  if (error.status === 0) return 'the storage service is not reachable';
+  const detail = error.error?.detail ?? error.message;
+  return typeof detail === 'string' ? detail : JSON.stringify(detail);
 }
