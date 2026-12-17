@@ -1,7 +1,7 @@
 import { Component, ViewChild, ElementRef, AfterViewInit, OnDestroy } from '@angular/core';
 import { DataService } from "../data.service";
 import { SyntaxSourceService } from "../syntax-source/syntax-source.service";
-import { parserRulesMismatch } from "../syntax-source/parser-rules-match";
+import { parseErrorText, parserRulesMismatch } from "../syntax-source/parser-rules-match";
 import { proofInputsFrom } from '../document-builder/proof-inputs';
 import { PcdrsReading, discourseUpdateOf } from '../document-builder/pcdrs-readings';
 import { GraphVisComponent } from "../liger-vis/liger-graph-vis/graph-vis.component";
@@ -2954,7 +2954,7 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
         this.finishParseReport(parseReport, runStartedAt,
           error?.message ?? 'batch parsing failed');
         this.saveSessionSnapshot();
-        this.displayMessage("An error occurred during batch parsing.", "red");
+        this.displayMessage(parseErrorText(error, "An error occurred during batch parsing."), "red");
         this.loading = false;
         this.activeGswbRunStartedAt = null;
       }

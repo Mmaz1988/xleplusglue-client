@@ -16,6 +16,7 @@ import { LigerFileSource } from '../../liger-workspace/liger-file-source.service
 import { LigerWorkspaceService } from '../../liger-workspace/liger-workspace.service';
 import { sameFile, serverRelative } from '../../liger-workspace/liger-paths';
 import { SyntaxSourceService } from '../../syntax-source/syntax-source.service';
+import { ShownGrammarService } from '../../syntax-source/shown-grammar.service';
 import { GrammarMemoryService } from './grammar-memory.service';
 
 @Component({
@@ -86,7 +87,8 @@ export class GrammarLoaderComponent implements OnInit,AfterViewInit, OnChanges, 
               private ligerFiles: LigerFileSource, readonly workspace: LigerWorkspaceService,
               readonly syntaxSource: SyntaxSourceService,
               private memory: GrammarMemoryService = new GrammarMemoryService(),
-              private storeCopy: StoreCopyService = new StoreCopyService()) {}
+              private storeCopy: StoreCopyService = new StoreCopyService(),
+              private shownGrammar: ShownGrammarService = new ShownGrammarService()) {}
 
   ngOnInit() {
     this.loadStoreTree();
@@ -117,6 +119,7 @@ export class GrammarLoaderComponent implements OnInit,AfterViewInit, OnChanges, 
 
   ngOnDestroy(): void {
     this.switchSubscription?.unsubscribe();
+    this.loads++;  // a load still running is no longer this view's
   }
 
   /** A UD model picked from the list: the session parses with it, and its config opens. */
@@ -274,11 +277,17 @@ export class GrammarLoaderComponent implements OnInit,AfterViewInit, OnChanges, 
     const ud = isUdPath(formatStoreRef(ref));
     const mine = ++this.loads;
     const request = { store: ref.store, path: ref.path, revision: asked };
+    if (!ud) {
+      this.shownGrammar.current = null;
+    }
     (ud ? this.dataService.copyStoredFiles(request) : this.dataService.useStoredGrammar(request)).subscribe({
       next: (loaded: LigerStoredGrammar) => {
         if (mine !== this.loads) return;
         const resolved = formatStoreRef({ store: ref.store, path: ref.path, revision: loaded.revision });
         this.storeRevision = loaded.currentRevision;
+        if (!ud) {
+          this.shownGrammar.current = { store: ref.store, path: ref.path, revision: loaded.revision };
+        }
         this.storeWarning = gone
           ? `This session used ${describeGrammar(formatStoreRef(ref))}. That revision has been modified since `
             + `and is no longer in the store's history, so it cannot be recovered; loaded the current r${loaded.revision}.`

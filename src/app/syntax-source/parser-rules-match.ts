@@ -3,8 +3,11 @@ import { isUdPath, storeRefOfDiskPath } from '../liger-workspace/grammar-store-r
 /** The comment heading each file of an assembled rule text (LigerConfigLoader.assemble). */
 const FILE_HEADER = /^\/\/ ===== (.+) =====[ \t]*$/gm;
 
-/** A parse not sent, because its rules are the other parser's. Views show its message. */
-export class ParserRulesMismatch extends Error {}
+/** A parse that was not sent. Views show its message. */
+export class ParseNotSent extends Error {}
+
+/** Not sent because its rules are the other parser's. */
+export class ParserRulesMismatch extends ParseNotSent {}
 
 /**
  * Why `rules` cannot be used with the session's parser, or null when they can: UD rules match
@@ -25,5 +28,5 @@ export function parserRulesMismatch(rules: string | null | undefined, ud: boolea
 
 /** What a view shows for a failed parse: a refusal's reason, else its own `message`. */
 export function parseErrorText(error: unknown, message: string): string {
-  return error instanceof ParserRulesMismatch ? error.message : message;
+  return error instanceof ParseNotSent ? error.message : message;
 }

@@ -237,11 +237,15 @@ export interface LigerStoredGrammar {
   currentRevision: number;
 }
 
-/** /health: `xle` is null when LiGER cannot tell; `message` says why it is false. */
+/** /health: `xle` is null when LiGER cannot tell; `message` says why it is false. `grammar`:
+ *  the loaded XLE grammar's path, null for none, with the reason in `grammarMessage`; both
+ *  absent from a LiGER older than that. */
 export interface LigerHealth {
   status: string;
   xle: boolean | null;
   message: string | null;
+  grammar?: string | null;
+  grammarMessage?: string | null;
 }
 
 /** /xle_lexical_edges: a sentence checked with a store grammar (`revision` absent: the current one). */

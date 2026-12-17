@@ -2,6 +2,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 
 import { DataService, jsonRequestBody } from './data.service';
+import { ShownGrammarService } from './syntax-source/shown-grammar.service';
 import { SyntaxSourceService } from './syntax-source/syntax-source.service';
 import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
 
@@ -18,6 +19,72 @@ describe('DataService', () => {
   });
 
   afterEach(() => http.verify());
+
+  describe('the grammar a view shows, before an XLE parse', () => {
+    const SHOWN = { store: 'grammars', path: 'dev/g/main.lfg.glue', revision: 9 };
+    const copy = (path: string, revision = 9) => `./grammar_store_cache/grammars/r${revision}/${path}`;
+    const PARSE = 'http://localhost:8080/apply_rules_xle';
+    let result: unknown;
+
+    const parse = () => {
+      result = undefined;
+      service.ligerAnnotate({ sentence: 'A dog barked.', ruleString: 'R' })
+        .subscribe({ next: () => result = 'parsed', error: (error: Error) => result = error.message });
+    };
+    const health = () => http.expectOne('http://localhost:8080/health');
+
+    beforeEach(() => TestBed.inject(ShownGrammarService).current = SHOWN);
+
+    it('is left alone when LiGER still has it', () => {
+      parse();
+      health().flush({ status: 'ok', xle: true, message: null, grammar: copy(SHOWN.path), grammarMessage: null });
+      http.expectOne(PARSE).flush({});
+      expect(result).toBe('parsed');
+    });
+
+    for (const [what, grammar] of [
+      ['another grammar', './grammars/dev/glue-basic-drt.lfg.glue'],
+      ['another revision', copy(SHOWN.path, 8)],
+      ['no grammar', null],
+    ] as const) {
+      it(`is loaded again first when LiGER has ${what}`, () => {
+        parse();
+        health().flush({ status: 'ok', xle: true, message: null, grammar, grammarMessage: null });
+        http.expectNone(PARSE);
+        const load = http.expectOne('http://localhost:8080/use_stored_grammar');
+        expect(load.request.body).toEqual(SHOWN);
+        load.flush({ grammar: copy(SHOWN.path), store: 'grammars', revision: 9, currentRevision: 9 });
+        http.expectOne(PARSE).flush({});
+        expect(result).toBe('parsed');
+      });
+    }
+
+    it('that cannot be loaded again stops the parse, with the reason', () => {
+      parse();
+      health().flush({ status: 'ok', xle: true, message: null, grammar: null, grammarMessage: 'none yet' });
+      http.expectOne('http://localhost:8080/use_stored_grammar')
+        .flush({ error: 'r9 is gone' }, { status: 410, statusText: 'Gone' });
+      http.expectNone(PARSE);
+      expect(result).toContain('no grammar loaded');
+      expect(result).toContain('r9 is gone');
+    });
+
+    it('does not hold up a parse with an older LiGER, or one whose /health fails', () => {
+      parse();
+      health().flush({ status: 'ok', xle: true, message: null });
+      http.expectOne(PARSE).flush({});
+      parse();
+      health().flush('', { status: 500, statusText: 'x' });
+      http.expectOne(PARSE).flush({});
+      expect(result).toBe('parsed');
+    });
+
+    it('is not asked about for a UD parse', () => {
+      syntaxSource.select({ kind: 'ud', model: 'en' });
+      parse();
+      http.expectOne(PARSE).flush({});
+    });
+  });
 
   it('should be created', () => {
     expect(service).toBeTruthy();
@@ -143,5 +210,4 @@ describe('jsonRequestBody', () => {
       done();
     });
   });
-
 });

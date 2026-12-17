@@ -1,9 +1,10 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 
 import { GrammarLoaderComponent } from './grammar-loader.component';
 import { grammarCandidates, grammarMains, pathTree } from '../../liger-workspace/grammar-store-ref';
+import { ShownGrammarService } from '../../syntax-source/shown-grammar.service';
 import { GrammarMemoryService } from './grammar-memory.service';
 import { LigerFileSource } from '../../liger-workspace/liger-file-source.service';
 import { LigerWorkspaceService } from '../../liger-workspace/liger-workspace.service';
@@ -24,6 +25,7 @@ describe('GrammarLoaderComponent, grammars from the grammar store', () => {
   let data: { storeGrammars: jasmine.Spy; useStoredGrammar: jasmine.Spy; grammarStoreManifest: jasmine.Spy };
   let emitted: string[];
   let memory: GrammarMemoryService;
+  let shown: ShownGrammarService;
 
   const answer = (revision: number, currentRevision = revision): LigerStoredGrammar =>
     ({ grammar: COPY.replace('/r9/', `/r${revision}/`), store: 'grammars', revision, currentRevision });
@@ -38,11 +40,26 @@ describe('GrammarLoaderComponent, grammars from the grammar store', () => {
       grammarStoreManifest: jasmine.createSpy('grammarStoreManifest'),
     };
     memory = new GrammarMemoryService();
+    shown = new ShownGrammarService();
     loader = new GrammarLoaderComponent(data as any, { detectChanges: () => {} } as any, files,
-      TestBed.inject(LigerWorkspaceService), TestBed.inject(SyntaxSourceService), memory);
+      TestBed.inject(LigerWorkspaceService), TestBed.inject(SyntaxSourceService), memory, undefined, shown);
     loader.rememberAs = 'chat';
     emitted = [];
     loader.grammarLoaded.subscribe(path => emitted.push(path));
+  });
+
+  it('names the grammar LiGER confirmed as the one shown, and none while loading or after a failure', () => {
+    const pending = new Subject<LigerStoredGrammar>();
+    data.useStoredGrammar.and.returnValue(of(answer(9)));
+    loader.onStoreFileSelected('dev/g/main.lfg.glue');
+    loader.updateGrammar();
+    expect(shown.current).toEqual({ store: 'grammars', path: 'dev/g/main.lfg.glue', revision: 9 });
+
+    data.useStoredGrammar.and.returnValue(pending);
+    loader.updateGrammar();
+    expect(shown.current).toBeNull();
+    pending.error(new HttpErrorResponse({ status: 502 }));
+    expect(shown.current).toBeNull();
   });
 
   it('loads a pick at the current revision and keeps that revision', () => {

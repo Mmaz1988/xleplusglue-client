@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, concatMap, from, map, of, reduce, switchMap, throwError, timeout } from 'rxjs';
+import { Observable, catchError, concatMap, from, map, of, reduce, switchMap, throwError, timeout } from 'rxjs';
 
 /** JSON bodies from this size on are sent gzipped (Content-Encoding: gzip), which the Redis
  *  API and Vampire decompress (xleplusglue Redis/http_compression.py). A stress-test item's
@@ -77,9 +77,10 @@ import {
   XlePlusGlueDocument,
   LigerUdModelList
 , LigerFileNode } from './models/models';
-import { ParserRulesMismatch, parserRulesMismatch } from './syntax-source/parser-rules-match';
+import { ParseNotSent, ParserRulesMismatch, parserRulesMismatch } from './syntax-source/parser-rules-match';
+import { ShownGrammarService } from './syntax-source/shown-grammar.service';
 import { SyntaxSourceService } from './syntax-source/syntax-source.service';
-import { grammarCandidates, grammarMains } from './liger-workspace/grammar-store-ref';
+import { describeGrammar, formatStoreRef, grammarCandidates, grammarMains, storeRefOfCopy } from './liger-workspace/grammar-store-ref';
 
 @Injectable({
   providedIn: 'root'
@@ -120,7 +121,8 @@ export class DataService {
   private gswbpage = 'http://localhost:8081';
   private ligerpage = 'http://localhost:8080';
   private lmpage = 'http://localhost:8084';
-  constructor(private http: HttpClient, private syntaxSource: SyntaxSourceService) { }
+  constructor(private http: HttpClient, private syntaxSource: SyntaxSourceService,
+              private shownGrammar: ShownGrammarService) { }
 
   /** A parse request with the session's parser: the UD model, or XLE with its analysis limit. */
   private withParser<T extends object>(request: T): T {
@@ -132,7 +134,30 @@ export class DataService {
     const mismatch = parserRulesMismatch(request.ruleString, this.syntaxSource.isUd);
     return mismatch
       ? throwError(() => new ParserRulesMismatch(mismatch))
-      : this.http.post<T>(`${this.ligerpage}/${path}`, this.withParser(request));
+      : this.withShownGrammar(() => this.http.post<T>(`${this.ligerpage}/${path}`, this.withParser(request)));
+  }
+
+  /** Before an XLE parse: LiGER has the grammar this view shows, or it is loaded again. Another
+   *  tab or a script may have loaded a different one, or LiGER may have none after a restart. */
+  private withShownGrammar<T>(parse: () => Observable<T>): Observable<T> {
+    const shown = this.shownGrammar.current;
+    if (this.syntaxSource.isUd || !shown) {
+      return parse();
+    }
+    const name = formatStoreRef(shown);
+    return this.ligerHealth().pipe(
+      catchError(() => of(null)),  // a LiGER that is down is reported by the parse itself
+      switchMap(health => {
+        const loaded = storeRefOfCopy(health?.grammar);
+        if (!health || health.grammar === undefined || (loaded && formatStoreRef(loaded) === name)) {
+          return of(null);
+        }
+        console.info(`LiGER had ${describeGrammar(health.grammar) || 'no grammar'} loaded; loading ${name} again.`);
+        return this.useStoredGrammar(shown).pipe(catchError(error => throwError(() => new ParseNotSent(
+          `Not parsed: LiGER has ${health.grammar ? `another grammar loaded (${describeGrammar(health.grammar)})` : 'no grammar loaded'}, `
+          + `and ${describeGrammar(name)} could not be loaded again${error?.error?.error ? `: ${error.error.error}` : '.'}`))));
+      }),
+      switchMap(() => parse()));
   }
 
   /** Multistage extraction reads XLE's own output: there is none for a UD parse. */
@@ -197,8 +222,8 @@ export class DataService {
 
   //currently used for multistage
   ligerMulti(ligerRequest): Observable<LigerSolutionAnnotationResponse> {
-    return this.xleOnly('Multistage parsing', () =>
-      this.http.post<LigerSolutionAnnotationResponse>(`${this.ligerpage}/parse_xle`, ligerRequest));
+    return this.xleOnly('Multistage parsing', () => this.withShownGrammar(() =>
+      this.http.post<LigerSolutionAnnotationResponse>(`${this.ligerpage}/parse_xle`, ligerRequest)));
   }
 
   ligerSequence(request: LigerSequenceRequest): Observable<LigerSolutionAnnotationResponse> {
@@ -226,8 +251,8 @@ export class DataService {
   }
 
   ligerBatchMultistage(ligerMultipleRequest): Observable<any> {
-    return this.xleOnly('Multistage parsing', () =>
-      this.http.post<LigerBatchParsingAnalysis>(`${this.ligerpage}/multistage_to_batch`, ligerMultipleRequest));
+    return this.xleOnly('Multistage parsing', () => this.withShownGrammar(() =>
+      this.http.post<LigerBatchParsingAnalysis>(`${this.ligerpage}/multistage_to_batch`, ligerMultipleRequest)));
   }
 
   //display and change grammars
