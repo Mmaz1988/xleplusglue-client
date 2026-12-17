@@ -18,11 +18,14 @@ describe('LigerWorkspaceComponent', () => {
   let files: jasmine.SpyObj<LigerFileSource>;
   let root: HTMLElement;
 
-  const codeMirror = (): any => (component.editor as any).codeMirror;
   /** What the user sees in the pane. */
   const editorText = () => component.editor!.getContent();
   /** Typing, as far as app-editor can tell: a change CodeMirror reports. */
-  const type = (text: string) => { codeMirror().setValue(text); fixture.detectChanges(); };
+  const type = (text: string) => {
+    const view = (component.editor as any).view;
+    view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text } });
+    fixture.detectChanges();
+  };
   const fileButton = (name: string) => Array.from(root.querySelectorAll<HTMLButtonElement>('.row.file'))
     .find(button => button.querySelector('.label')!.textContent!.trim() === name)!;
   const click = (element: HTMLElement) => { element.click(); fixture.detectChanges(); };
@@ -308,11 +311,11 @@ describe('LigerWorkspaceComponent', () => {
     click(fileButton('d.txt'));
 
     expect(editorText()).toBe(FILES['/res/dicts/d.txt']);
-    expect(codeMirror().getOption('readOnly')).toBeTrue();
+    expect((component.editor as any).view.state.readOnly).toBeTrue();
     expect(root.querySelector('.notice')?.textContent).toContain('read from disk');
 
     click(fileButton('a.liger'));
-    expect(codeMirror().getOption('readOnly')).toBeFalse();
+    expect((component.editor as any).view.state.readOnly).toBeFalse();
   });
 
   it('opens a browsed file from the compact tree', () => {

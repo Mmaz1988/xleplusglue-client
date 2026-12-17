@@ -68,7 +68,7 @@
   min-width: 0;
 }
 
-.proof-files .CodeMirror {
+.proof-files .cm-editor {
   /* The panel's height (pill .proof-files-body) less the reading and check rows. */
   height: min(calc(80vh - 100px), 460px);
   resize: vertical;

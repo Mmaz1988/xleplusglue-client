@@ -1,8 +1,7 @@
-import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { NO_ERRORS_SCHEMA, NgZone } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-
-import * as CodeMirror from 'codemirror';
+import { undo } from '@codemirror/commands';
 
 import { EditorComponent } from './editor.component';
 
@@ -26,24 +25,38 @@ describe('EditorComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('highlights every rule arrow as one token', () => {
-    const mode = CodeMirror.getMode({}, 'liger');
-    const arrows = (line: string): string[] => {
-      const stream = new CodeMirror.StringStream(line, 2);
-      const state = CodeMirror.startState(mode);
-      const found: string[] = [];
-      while (!stream.eol()) {
-        const style = mode.token!(stream, state);
-        if (style === 'rule_separator') {
-          found.push(stream.current());
-        }
-        stream.start = stream.pos;
-      }
-      return found;
-    };
+  const view = () => (component as any).view;
+  const type = (text: string) => view().dispatch(view().state.replaceSelection(text));
 
-    for (const arrow of ['==>', '=->', '?+=>', '?*=>', '?=>', '?->']) {
-      expect(arrows(`#a X #b ${arrow} #a Y #b.`)).withContext(arrow).toEqual([arrow]);
-    }
+  it('shows a given text as a new one: announced once, and not to be undone', () => {
+    const announced: string[] = [];
+    component.contentChange.subscribe(text => announced.push(text));
+    component.updateContent('');  // as it was: nothing to announce
+    component.updateContent('#a X #b ==> #a Y #b.');
+    type('// ');
+    expect(announced).toEqual(['#a X #b ==> #a Y #b.', '// #a X #b ==> #a Y #b.']);
+    undo(view());
+    undo(view());
+    expect(component.getContent()).toBe('#a X #b ==> #a Y #b.');
+  });
+
+  it('follows its mode and whether it can be edited, also for the next text', () => {
+    const coloured = () => fixture.nativeElement.querySelectorAll('.cm-line span').length;
+    component.updateContent('#a X #b ==> #a Y #b.');
+    expect(coloured()).toBe(0);
+    component.mode = 'liger';
+    component.readOnly = true;
+    component.ngOnChanges({ mode: {}, readOnly: {} } as any);
+    expect(coloured()).toBe(6);
+    component.updateContent('#a X #b.');
+    expect(coloured()).toBe(3);
+    expect(view().state.readOnly).toBeTrue();
+  });
+
+  it('announces typing inside Angular, though it runs outside', () => {
+    let inside = false;
+    component.contentChange.subscribe(() => inside = NgZone.isInAngularZone());
+    type('x');
+    expect(inside).toBeTrue();
   });
 });

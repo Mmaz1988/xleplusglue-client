@@ -1,172 +1,9 @@
-import { Component, ViewChild, ElementRef, AfterViewInit, Input, ViewEncapsulation, Output, EventEmitter, OnChanges, SimpleChanges } from '@angular/core';
-import * as CodeMirror from 'codemirror';
-import 'codemirror/addon/edit/matchbrackets.js';
-import 'codemirror/mode/javascript/javascript';
-
-const LIGER_TEMPLATE_NAME = /[A-Za-z][A-Za-z0-9_-]*/;
-const LIGER_BUILTIN_FUNCTIONS = ['id', 'lex', 'strip', 'superior'];
-const LIGER_TEMPLATE_DEFINITION_REGEX = new RegExp(
-  `^\\s*(${LIGER_TEMPLATE_NAME.source})(?=\\s*(?:\\([^\\n)]*\\))?\\s*:=)`
-);
-const LIGER_BUILTIN_FUNCTIONS_REGEX = new RegExp(
-  `\\b(?:${LIGER_BUILTIN_FUNCTIONS.join('|')})\\b(?=\\s*\\()`
-);
-
-CodeMirror.defineMode('nli', function() {
-  return {
-    token: function(stream) {
-      if (stream.sol()) {
-        if (stream.match(/\s*\{/)) {
-          stream.skipToEnd();
-          return 'nli-brace';
-        }
-
-        if (stream.match(/\s*\}/)) {
-          stream.skipToEnd();
-          return 'nli-brace';
-        }
-
-        if (stream.match(/\s*====\s*/)) {
-          stream.skipToEnd();
-          return 'nli-separator';
-        }
-
-        if (stream.match(/\s*>>>\s*/)) {
-          stream.skipToEnd();
-          return 'nli-label';
-        }
-
-        if (stream.match(/\s*#/)) {
-          stream.skipToEnd();
-          return 'comment';
-        }
-
-        stream.skipToEnd();
-        return 'nli-sentence';
-      }
-
-      stream.next();
-      return null;
-    }
-  };
-});
-
-CodeMirror.defineMode("liger", function() {
-  return {
-    token: function(stream,state) {
-      if (stream.sol()) {
-        if (stream.match(LIGER_TEMPLATE_DEFINITION_REGEX)) {
-          return 'liger_template_definition';
-        }
-      }
-
-      if (stream.match(/^@([A-Za-z][A-Za-z0-9_-]*)/)) {
-        return 'liger_template_call';
-      }
-
-      if (stream.match(LIGER_BUILTIN_FUNCTIONS_REGEX)) {
-        return 'liger_builtin_function';
-      }
-
-      // The rule arrows: ==>, =-> (rewrite), ?+=> / ?*=> (additive / multiplicative branching,
-      // ?=> the additive one's old spelling) and ?-> (branch deletion).
-      if (stream.match(/^(==>|=->|\?[+*]?=>|\?->)/)) {
-        return "rule_separator";
-      }
-
-      else if (stream.match(/#[A-Za-z0-9]+/))
-      {
-        return "liger_node_var";
-      }
-
-      else if (stream.match(/%[A-Za-z0-9]+/)) {
-        return "liger_val_var";
-      }
-      else if (stream.match(/(\&|\.)/)) {
-
-        return "liger_conjunction";
-      } else if (stream.match("//")) {
-        stream.skipToEnd();
-        return "comment"; // Use the "comment" CSS class for the comment token
-      }
-      else {
-        stream.next();
-        return null;
-      }
-    }
-
-  };
-});
-
-const TPTP_ROLES = /^,\s*(axiom|conjecture|negated_conjecture|hypothesis|definition|assumption|lemma|theorem|corollary|plain|type)\b/;
-
-/** TPTP problems as Vampire gets them (fof/tff/cnf/thf), with the run summary block
- *  vampire_call.append_result_summary writes after them. */
-CodeMirror.defineMode('tptp', function() {
-  return {
-    token: function(stream) {
-      if (stream.eatSpace()) return null;
-      if (stream.peek() === '%') {
-        const summary = stream.match(/%\s*(----|command:|time limit:|SZS status:|termination reason:|termination phase:|finite model found:)/, false);
-        stream.skipToEnd();
-        return summary ? 'tptp-summary' : 'comment';
-      }
-      if (stream.sol() && stream.match(/(fof|tff|cnf|thf)(?=\()/)) return 'keyword';
-      if (stream.match(TPTP_ROLES, false)) {
-        stream.next();
-        stream.eatSpace();
-        stream.match(/[a-z_]+/);
-        return 'tptp-role';
-      }
-      if (stream.match(/'(?:[^'\\]|\\.)*'/)) return 'string';
-      if (stream.match(/\$[a-z_]+/)) return 'builtin';
-      if (stream.match(/[!?](?=\s*\[)/)) return 'tptp-quantifier';
-      if (stream.match(/<=>|<~>|=>|<=|~\||~&|!=|[&|~=]/)) return 'operator';
-      if (stream.match(/[A-Z][A-Za-z0-9_]*/)) return 'variable-2';
-      if (stream.match(/[a-z][A-Za-z0-9_]*/)) return 'tptp-symbol';
-      if (stream.match(/[0-9]+/)) return 'number';
-      stream.next();
-      return null;
-    }
-  };
-});
-
-CodeMirror.defineMode("glue", function() {
-  return {
-    token: function(stream,state) {
-      if (stream.match(":") ) {
-        return "rule_separator";
-      }
-
-      else if (stream.match(/-o/))
-      {
-        return "liger_node_var";
-      }
-
-      else if (stream.match(/(\[|\])/)) {
-        return "liger_conjunction";
-
-      }
-      else if (stream.match(/(\(|\))/)) {
-        return "liger_val_var";
-
-      }
-      else if (stream.match(/(<|>)/)) {
-        return "angular_brackets";
-
-      }
-      else if (stream.match("//")) {
-        stream.skipToEnd();
-        return "comment"; // Use the "comment" CSS class for the comment token
-      }
-      else {
-        stream.next();
-        return null;
-      }
-    }
-
-  };
-});
+import { Component, ViewChild, ElementRef, AfterViewInit, Input, NgZone, ViewEncapsulation, Output, EventEmitter,
+         OnChanges, OnDestroy, SimpleChanges, inject } from '@angular/core';
+import { history, historyKeymap } from '@codemirror/commands';
+import { Compartment, EditorState } from '@codemirror/state';
+import { EditorView, keymap } from '@codemirror/view';
+import { editorSetup, languageOf, readOnlyEditor } from 'xle-grammar-explorer/editor';
 
 const DEFAULT_TEST_SUITE = "{\n" +
   "A Swede won a Nobel prize.\n" +
@@ -267,96 +104,107 @@ const LIGER_DEFAULT_RULES = "--replace(true);\n" +
 
 const VAMPIRE_DEFAULT_AXIOMS = ""
 
+/** A text editor in a view. Its set-up and highlighting are those of the grammar explorer
+ *  (xle-grammar-explorer/editor), so a change to them is made there, for both. */
 @Component({
     selector: 'app-editor',
     templateUrl: './editor.component.html',
-    styleUrls: [
-        '../../../node_modules/codemirror/lib/codemirror.css',
-        './editor.component.css'
-    ],
+    styleUrls: ['./editor.component.css'],
     encapsulation: ViewEncapsulation.None,
     standalone: false
 })
-export class EditorComponent implements AfterViewInit, OnChanges {
-  @ViewChild('host') host: ElementRef;
+export class EditorComponent implements AfterViewInit, OnChanges, OnDestroy {
+  @ViewChild('host') host: ElementRef<HTMLElement>;
 
   @Input() id: string;
+  /** A language of the shared editor, or anything else for plain text. */
   @Input() mode: string;
   @Input() showControls = true;
   @Input() initialContent: string | null = null;
-  /** CodeMirror's readOnly option: shows the text, refuses edits. */
+  /** Shows the text, refuses edits. */
   @Input() readOnly = false;
   @Output() contentChange = new EventEmitter<string>();
 
   defaultWidth = '800px';
   defaultHeight = '300px';
 
-  private codeMirror: CodeMirror.EditorFromTextArea;
+  private readonly zone = inject(NgZone);
+  private readonly language = new Compartment();
+  private readonly editable = new Compartment();
+  private view?: EditorView;
 
   filename: string; // to hold the input filename
 
   ngAfterViewInit() {
-    this.codeMirror = CodeMirror.fromTextArea(this.host.nativeElement, {
-      mode: this.resolveMode(this.mode),
-      viewportMargin: Infinity,
-      lineNumbers: true,
-      matchBrackets: true,  // Enables bracket matching
-      autoCloseBrackets: true,  // Auto-closes brackets
-      readOnly: this.readOnly
+    // Outside the zone: the editor's own events and measuring are no reason to check the page.
+    this.zone.runOutsideAngular(() => {
+      this.view = new EditorView({ parent: this.host.nativeElement, state: this.stateOf('') });
     });
-
-    this.codeMirror.on('change', () => {
-      this.contentChange.emit(this.codeMirror.getValue());
-    });
-
-    if (this.initialContent !== null && this.initialContent !== undefined) {
-      this.codeMirror.setValue(this.initialContent);
-    } else if (this.mode === "liger") {
-      this.codeMirror.setValue(LIGER_DEFAULT_RULES);
-    } else if (this.mode === "text") {
-      this.codeMirror.setValue(DEFAULT_TEST_SUITE);
-    } else if (this.mode === "vampire") {
-      this.codeMirror.setValue(VAMPIRE_DEFAULT_AXIOMS);
+    const defaults: Record<string, string> =
+      { liger: LIGER_DEFAULT_RULES, text: DEFAULT_TEST_SUITE, vampire: VAMPIRE_DEFAULT_AXIOMS };
+    const initial = this.initialContent ?? defaults[this.mode];
+    if (initial !== undefined) {
+      this.updateContent(initial);
     }
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['mode'] && this.codeMirror) {
-      this.codeMirror.setOption('mode', this.resolveMode(this.mode));
+    if (changes['mode']) {
+      this.view?.dispatch({ effects: this.language.reconfigure(languageOf(this.mode)) });
     }
-    if (changes['readOnly'] && this.codeMirror) {
-      this.codeMirror.setOption('readOnly', this.readOnly);
+    if (changes['readOnly']) {
+      this.view?.dispatch({ effects: this.editable.reconfigure(readOnlyEditor(this.readOnly)) });
     }
   }
 
+  ngOnDestroy(): void {
+    this.view?.destroy();
+  }
+
+  /** Shows another text: scrolled to its start, and with nothing to undo. */
   updateContent(value: string): void {
-    if (this.codeMirror) {
-      this.codeMirror.setValue("");        // optional: clear first
-      this.codeMirror.clearHistory();      // optional: reset undo stack
-      this.codeMirror.setValue(value);     // set new content
-      this.codeMirror.refresh();
+    if (this.view) {
+      const before = this.getContent();
+      this.view.setState(this.stateOf(value ?? ''));
+      if (this.getContent() !== before) this.announce();
     }
   }
 
   /** Re-measures the editor; needed after it was laid out while hidden (display: none). */
   refresh(): void {
-    this.codeMirror?.refresh();
+    this.view?.requestMeasure();
   }
 
   public getContent(): string {
-    return this.codeMirror.getValue();
+    return this.view?.state.doc.toString() ?? '';
   }
 
-  private resolveMode(mode: string): string | { name: string; json: boolean } {
-    if (mode === 'json') {
-      return { name: 'javascript', json: true };
-    }
+  private stateOf(text: string): EditorState {
+    return EditorState.create({
+      doc: text,
+      extensions: [
+        history(),
+        keymap.of(historyKeymap),
+        editorSetup(),
+        this.language.of(languageOf(this.mode)),
+        this.editable.of(readOnlyEditor(this.readOnly)),
+        EditorView.updateListener.of(update => { if (update.docChanged) this.announce(); }),
+      ],
+    });
+  }
 
-    if (mode === 'nli') {
-      return 'nli';
+  private announce(): void {
+    const text = this.getContent();
+    if (NgZone.isInAngularZone()) {
+      this.contentChange.emit(text);
+    } else {
+      this.zone.run(() => this.contentChange.emit(text));
     }
+  }
 
-    return mode || 'text';
+  private setSize(width: string, height: string): void {
+    this.view!.dom.style.width = width;
+    this.view!.dom.style.height = height;
   }
 
   resizeToDefault(): void {
@@ -364,14 +212,14 @@ export class EditorComponent implements AfterViewInit, OnChanges {
     // at the shared editor height. Clearing the inline size (set by a drag or setSize) gets
     // it back; a fixed 800px would stop the editor following its column.
     if (this.host?.nativeElement.closest('.fluid-boxes')) {
-      this.codeMirror.setSize('', '');
+      this.setSize('', '');
     } else {
-      this.codeMirror.setSize(this.defaultWidth, this.defaultHeight);
+      this.setSize(this.defaultWidth, this.defaultHeight);
     }
   }
 
   downloadFile(filename: string) {
-    let content = this.codeMirror.getValue();
+    let content = this.getContent();
     let blob = new Blob([content], { type: 'text/plain' });
     let url = window.URL.createObjectURL(blob);
 
@@ -384,5 +232,4 @@ export class EditorComponent implements AfterViewInit, OnChanges {
     // Remember to revoke the blob URL after a while to save memory:
     setTimeout(() => window.URL.revokeObjectURL(url), 10000);
   }
-
-  }
+}

@@ -44,7 +44,7 @@ describe('GswbVisComponent explain flow', () => {
     const c = fixture.componentInstance;
     await wait();
     const container = () => c.derivationContainer;
-    const text = () => fixture.nativeElement.querySelector('app-derivation-container .CodeMirror-code')?.textContent ?? '';
+    const text = () => fixture.nativeElement.querySelector('app-derivation-container .cm-content')?.textContent ?? '';
     const nodes = () => (container().graphVis as any)?.cy?.nodes().length ?? 0;
     const calc = async () => { zone.run(() => c.calculateSemantics()); await wait(); };
     for (const prover of [0, 1]) {

@@ -30,7 +30,7 @@ describe('DerivationContainerComponent', () => {
   afterEach(() => fixture.nativeElement.remove());
 
   const nav = () => fixture.nativeElement.querySelector('.solution-nav');
-  const editorText = () => fixture.nativeElement.querySelector('.CodeMirror-code')?.textContent ?? '';
+  const editorText = () => fixture.nativeElement.querySelector('.cm-content')?.textContent ?? '';
   const graphNodes = () => (component.graphVis as any)?.cy?.nodes().length ?? 0;
 
   // Called here outside Angular's zone, so no change detection follows on its own: the

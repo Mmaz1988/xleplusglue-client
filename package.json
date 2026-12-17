@@ -28,7 +28,6 @@
     "@codemirror/view": "^6.44.3",
     "@lezer/highlight": "^1.2.5",
     "@types/cytoscape": "^3.19.10",
-    "codemirror": "^5.65.13",
     "cytoscape": "^3.25.0",
     "cytoscape-cise": "^1.0.0",
     "cytoscape-dagre": "^2.5.0",
@@ -36,7 +35,7 @@
     "rxjs": "~7.8.0",
     "tippy.js": "^4.3.5",
     "tslib": "^2.3.0",
-    "xle-grammar-explorer": "file:../xle-grammar-explorer/dist/xle-grammar-explorer-0.0.6.tgz",
+    "xle-grammar-explorer": "file:../xle-grammar-explorer/dist/xle-grammar-explorer-0.0.7.tgz",
     "zone.js": "~0.15.1"
   },
   "devDependencies": {

@@ -152,7 +152,7 @@ span.twisty { cursor: default; }
 :host ::ng-deep .pane.right .editor-container {
   min-width: 0; height: 100%; box-sizing: border-box; border: 0;
 }
-:host ::ng-deep .pane.right .CodeMirror {
+:host ::ng-deep .pane.right .cm-editor {
   height: 100%; resize: none; font-size: 13px;
 }
 

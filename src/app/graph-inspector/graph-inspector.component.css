@@ -72,11 +72,11 @@
   min-width: 0;
 }
 
-:host ::ng-deep app-editor .CodeMirror {
+:host ::ng-deep app-editor .cm-editor {
   width: 100%;
 }
 
-:host ::ng-deep app-editor .CodeMirror-scroll {
+:host ::ng-deep app-editor .cm-scroller {
   min-height: 0;
 }
 
@@ -113,7 +113,7 @@
 :host ::ng-deep .query-box .editor-container {
   min-width: 0; height: 100%; box-sizing: border-box; border: 0;
 }
-:host ::ng-deep .query-box .CodeMirror {
+:host ::ng-deep .query-box .cm-editor {
   height: 100%; resize: none;
 }
 

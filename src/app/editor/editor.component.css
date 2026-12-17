@@ -1,4 +1,13 @@
-.CodeMirror {
+/* Only in here: the grammar explorer has CodeMirror editors of its own. `:where` counts for
+   nothing, so that a view's own rules for its editor win. */
+.editor-container > div { height: 100%; }
+
+:where(.editor-container) .cm-editor {
+  height: 300px;
+  box-sizing: border-box;
+  overflow: hidden; /* or it could not be resized */
+  background: white;
+  color: black;
   resize: both;
   max-width: 100%; /* Ensure the div doesn't exceed parent's width */
   max-height: 100%; /* Ensure the div doesn't exceed parent's height */
@@ -15,7 +24,7 @@
   border-radius: var(--text-box-radius);
 }
 
-.fluid-boxes .CodeMirror {
+.fluid-boxes :where(.editor-container) .cm-editor {
   height: var(--editor-height);
   resize: vertical;
 }
@@ -32,83 +41,20 @@
   background-color: lightblue;
 }
 
-.cm-rule_separator {
-  color: #0900ff;
-  font-weight: bold;
+.editor-container .cm-editor.cm-focused { outline: none; }
+
+.editor-container .cm-editor .cm-gutters {
+  background-color: #f7f7f7;
+  border-right: 1px solid #ddd;
+  color: #999;
 }
 
-.cm-nli-brace {
-  color: #0b57d0;
-  font-weight: bold;
-}
-
-.cm-nli-separator {
-  color: #7b1fa2;
-  font-weight: bold;
-}
-
-.cm-nli-label {
-  color: #c62828;
-  font-weight: bold;
-}
-
-.cm-nli-sentence {
-  color: #1b5e20;
-}
-
-.cm-liger_node_var
-{
-  color: #00c4ff;
-}
-
-.cm-liger_val_var
-{
-  color: #08d700;
-}
-
-.cm-liger_conjunction
-{
-  color: #ff0000;
-}
-
-.cm-liger_template_definition,
-.cm-liger_template_call {
-  font-weight: bold;
-}
-
-.cm-liger_template_definition {
-  color: #ff9d00;
-}
-
-.cm-liger_template_call {
-  color: #f062ff;
-}
-
-.cm-liger_builtin_function {
-  color: #ff6f00;
-}
-
-.cm-angular_brackets
-{
-  color: #d100ff;
-}
-
-
-/* Highlight matching brackets with a background */
-.CodeMirror-matchingbracket {
-  background-color: rgba(255, 165, 0, 0.5) !important; /* Light orange background */
+.editor-container .cm-editor .cm-matchingBracket {
+  background-color: rgba(255, 165, 0, 0.5);
   border-radius: 3px;
 }
 
-/* Highlight unmatched brackets with a stronger background */
-.CodeMirror-nonmatchingbracket {
-  background-color: rgba(255, 0, 0, 0.7) !important; /* Strong red background */
+.editor-container .cm-editor .cm-nonmatchingBracket {
+  background-color: rgba(255, 0, 0, 0.7);
   border-radius: 3px;
 }
-
-/* TPTP (mode 'tptp'): roles and quantifiers stand out; the run summary block is not a plain
-   comment, it is the verdict. */
-.cm-tptp-role { color: #6a1b9a; font-weight: 600; }
-.cm-tptp-quantifier { color: #c62828; font-weight: 700; }
-.cm-tptp-symbol { color: #1a237e; }
-.cm-tptp-summary { color: #e65100; font-weight: 600; }
