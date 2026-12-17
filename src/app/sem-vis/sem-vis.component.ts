@@ -744,6 +744,13 @@ export class SemVisComponent implements AfterViewInit {
     this.applyFiltersAndResetIndex(startIndex, false);
   }
 
+  /** Shows the first reading, or the one at `index`, of what the selection, filters and order
+   *  leave. An owner that opens new readings calls it last: every step before keeps the
+   *  reading on display, which is right only for a change made while the readings are open. */
+  public showFirst(index = 0): void {
+    this.applyFiltersAndResetIndex(index, false, false);
+  }
+
   public setDiscriminants(items: GswbDiscriminant[]): void {
     this.scope_discriminants = items.filter(s => s.type === "scope");
     this.mc_discriminants = items.filter(s => s.type === "MCs");

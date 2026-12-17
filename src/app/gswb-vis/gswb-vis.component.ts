@@ -157,6 +157,8 @@ export class GswbVisComponent implements OnInit, AfterViewInit {
             this.semvis.applyFiltersAndResetIndex();
             this.semvis.setItems(data.solutions);
             this.semvis.setDiscriminants(data.discriminants);
+            // The discriminants order the readings.
+            this.semvis.showFirst();
             this.loadingSemanticState = false;
              // A fresh parse always starts a new sentence/sequence; only an
              // add-sentence continuation (previous context present) merges.
@@ -403,6 +405,7 @@ export class GswbVisComponent implements OnInit, AfterViewInit {
       try {
         this.semvis.setItems(mergedSolutions);
         this.semvis.setDiscriminants([]);
+        this.semvis.showFirst();
       } finally {
         this.updatingMergedSolutions = false;
       }

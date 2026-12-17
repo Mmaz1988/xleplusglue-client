@@ -18,6 +18,7 @@ import { discourseUpdateOf } from '../document-builder/pcdrs-readings';
 import { DEFAULT_READING_SELECTION, ReadingOrderContext, ReadingSelection, normalizedReadingSelection, selectionUsesRanking } from '../reading-order';
 import { firstReadingOf, NO_REPRESENTATIONS, proofsOf, Representations, sameSyntax, sentencesOfReading, updated } from '../representation-view/representations';
 import { NO_PRAGMATIC_SELECTION } from '../pragmatic-discriminants';
+import { SemVisComponent } from '../sem-vis/sem-vis.component';
 
 interface PostProcessingResult {
   semanticSolution: GswbSolution;
@@ -44,6 +45,7 @@ export class GlueInterfaceComponent implements AfterViewInit, OnDestroy {
   @ViewChild('g1') glue: GswbVisComponent;
   @ViewChild('postProcessingSection') postProcessingSection?: ElementRef<HTMLElement>;
   @ViewChild('pcdrsResults') pcdrsResults?: ElementRef<HTMLElement>;
+  @ViewChild(SemVisComponent) pcdrsSemvis?: SemVisComponent;
   @ViewChild(GraphInspectorComponent) inlineGraphInspector?: GraphInspectorComponent;
 
   isFirstDivMinimized = false;
@@ -976,6 +978,8 @@ export class GlueInterfaceComponent implements AfterViewInit, OnDestroy {
 
   private focusPcdrsResults(): void {
     setTimeout(() => {
+      // Generated again, the view is still there, at the position of the earlier readings.
+      this.pcdrsSemvis?.showFirst();
       const target = this.pcdrsResults?.nativeElement;
       if (!target) {
         return;

@@ -59,4 +59,29 @@ describe('GswbVisComponent explain flow', () => {
     }
     fixture.nativeElement.remove();
   });
+
+  it('shows the first reading in the order the discriminants give', async () => {
+    const solution = (id: string) => ({ id, semanticAnalysis: { syntacticOrigin: 'S0', semId: id, semString: id, semType: 'prolog-drt', prologRender: id }, synSemMapping: { S0: [id] } });
+    const discriminants = [
+      { id: 'sc0', type: 'scope', identifier: 'inverse', associatedSolutions: ['s0'], surfaceKey: [9, 1], surfaceAligned: false },
+      { id: 'sc1', type: 'scope', identifier: 'surface', associatedSolutions: ['s1'], surfaceKey: [1, 9], surfaceAligned: true },
+    ];
+    TestBed.configureTestingModule({
+      declarations: [GswbVisComponent, SemVisComponent, GswbSettingsComponent, DerivationContainerComponent,
+        EditorComponent, GswbGraphVisComponent, DialogComponent, SubGraphDialogComponent, SubGraphComponent],
+      imports: [FormsModule, ReactiveFormsModule],
+      providers: [{ provide: DataService, useValue: { gswbDeduce: () => of({ solutions: [solution('s0'), solution('s1')], synSemMapping: { S0: ['s0', 's1'] }, log: '', discriminants, derivations: [] }) } }],
+      schemas: [NO_ERRORS_SCHEMA],
+    });
+    const fixture = TestBed.createComponent(GswbVisComponent);
+    document.body.appendChild(fixture.nativeElement);
+    fixture.autoDetectChanges(true);
+    await wait();
+    TestBed.inject(NgZone).run(() => fixture.componentInstance.calculateSemantics());
+    await wait();
+    const view = fixture.componentInstance.semvis;
+    expect(view.items.map(item => item.id)).toEqual(['s1', 's0']);
+    expect(view.index).toBe(0);
+    fixture.nativeElement.remove();
+  });
 });

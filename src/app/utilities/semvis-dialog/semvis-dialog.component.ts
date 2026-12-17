@@ -112,11 +112,13 @@ export class SemvisDialogComponent {
         this.semVis.collapsible = Boolean(payload.collapsible);
         this.semVis.itemLabels = payload.itemLabels ?? [];
         this.semVis.itemRankings = payload.itemRankings ?? [];
-        this.semVis.setItems(items, startIndex);
+        this.semVis.setItems(items);
 
       // restore selection and re-filter
       this.semVis.setItemFilter(this.narrowIds);
       this.semVis.setSelectedDiscriminants(scopeIds, mcIds);
+      // Only now: until here the previous sentence's selection narrowed these readings.
+      this.semVis.showFirst(startIndex);
     }, 0);
   }
 

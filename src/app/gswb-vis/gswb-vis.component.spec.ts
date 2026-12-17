@@ -48,7 +48,7 @@ describe('GswbVisComponent', () => {
     // call, and any manual override set beforehand gets clobbered by the next query
     // refresh anyway. None of the tests below need the real lifecycle hooks; they drive
     // the private merge/lookup methods directly against stubbed ViewChild-backed fields.
-    component.semvis = { setItems: jasmine.createSpy('setItems'), setDiscriminants: jasmine.createSpy('setDiscriminants') } as any;
+    component.semvis = { setItems: jasmine.createSpy('setItems'), setDiscriminants: jasmine.createSpy('setDiscriminants'), showFirst: jasmine.createSpy('showFirst') } as any;
     component.gswbPreferences = { gswbPreferences: { resolveDrs: true } } as any;
   });
 
@@ -260,7 +260,7 @@ describe('GswbVisComponent', () => {
       component.log = { updateContent: jasmine.createSpy('updateContent') } as any;
       component.semvis = {
         setItems: jasmine.createSpy('setItems'),
-        setDiscriminants: jasmine.createSpy('setDiscriminants'),
+        setDiscriminants: jasmine.createSpy('setDiscriminants'), showFirst: jasmine.createSpy('showFirst'),
         clearMc: jasmine.createSpy('clearMc'),
         clearScope: jasmine.createSpy('clearScope'),
       } as any;

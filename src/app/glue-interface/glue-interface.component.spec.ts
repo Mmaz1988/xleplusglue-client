@@ -282,6 +282,22 @@ describe('GlueInterfaceComponent', () => {
     expect(dataServiceMock.ligerMergeStructure.calls.mostRecent().args[0].drs.id).toBe('drs-2');
   });
 
+  it('shows the first reading of newly generated PCDRSs', async () => {
+    component.showInlinePostProcessing = true;
+    component.mergedStructureContent = JSON.stringify({ constraints: [], annotations: [], choiceSpace: {} });
+    component.glue = {
+      semvis: { index: 0, items: [derived({ id: 's1', semantic: '([x1],[dog(x1)])', graph: { id: 'drs-1' } })] }
+    } as any;
+    // Still there from the generation before, on one of its later readings.
+    const showFirst = jasmine.createSpy('showFirst');
+    component.pcdrsSemvis = { showFirst } as any;
+
+    component.generatePcdrs();
+    await new Promise(resolve => setTimeout(resolve, 0));
+
+    expect(showFirst).toHaveBeenCalledOnceWith();
+  });
+
   it('generates PCDRS only from the selected merged solution', () => {
     component.showInlinePostProcessing = true;
     component.mergedStructureContent = JSON.stringify({
