@@ -1,5 +1,5 @@
-import type { ServiceId } from './service-status/service-status';
-import { Injectable } from '@angular/core';
+import { SERVICE_CONFIG, ServiceId } from './service-addresses';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, catchError, concatMap, from, map, of, reduce, switchMap, throwError, timeout } from 'rxjs';
 
@@ -118,17 +118,15 @@ export class DataService {
     return request.pipe(timeout(this.largeReadTimeoutMs));
   }
 
-  private vampirepage = 'http://localhost:8082'
-  private redispage = 'http://localhost:8083';
-  private gswbpage = 'http://localhost:8081';
-  private ligerpage = 'http://localhost:8080';
-  private lmpage = 'http://localhost:8084';
+  /** From config.json (service-addresses.ts). Stanza's parses go through LiGER; only its health
+   *  is asked directly. */
+  readonly serviceAddresses = inject(SERVICE_CONFIG).addresses;
+  private readonly vampirepage = this.serviceAddresses.vampire;
+  private readonly redispage = this.serviceAddresses.storage;
+  private readonly gswbpage = this.serviceAddresses.gswb;
+  private readonly ligerpage = this.serviceAddresses.liger;
+  private readonly lmpage = this.serviceAddresses.lm;
 
-  /** For the status page. Stanza's parses go through LiGER; only its health is asked directly. */
-  readonly serviceAddresses: Record<ServiceId, string> = {
-    liger: this.ligerpage, gswb: this.gswbpage, vampire: this.vampirepage, storage: this.redispage,
-    lm: this.lmpage, stanza: 'http://localhost:8085',
-  };
   constructor(private http: HttpClient, private syntaxSource: SyntaxSourceService,
               private shownGrammar: ShownGrammarService) { }
 

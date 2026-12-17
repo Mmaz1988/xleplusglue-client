@@ -6,7 +6,7 @@ import { XleOracle, type OracleStatus, type XleEdge } from 'xle-grammar-explorer
 import { DataService } from '../data.service';
 import { RedisGrammarFileService } from './redis-grammar-file.service';
 
-const LIGER_DOWN = 'LiGER (localhost:8080) is not reachable; start it to check with XLE.';
+const LIGER_DOWN = 'LiGER is not reachable; start it to check with XLE (see the Services page).';
 const NO_XLE = 'LiGER is running, but has no XLE to check with.';
 
 /**

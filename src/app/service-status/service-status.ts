@@ -1,8 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { LigerHealth, ServiceHealth } from '../models/models';
+import { ServiceId } from '../service-addresses';
 import { describeGrammar } from '../liger-workspace/grammar-store-ref';
-
-export type ServiceId = 'liger' | 'gswb' | 'vampire' | 'storage' | 'lm' | 'stanza';
 
 export interface ServiceDescription {
   id: ServiceId;

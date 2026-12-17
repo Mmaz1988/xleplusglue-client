@@ -28,8 +28,7 @@ export class RedisGrammarFileService extends GrammarFileService {
   chooseEither = false;
   override readonly canPick = false;
   override readonly unavailableMessage =
-    'The Redis API (localhost:8083) is not reachable, so the grammar store cannot be opened. ' +
-    'Start the stack\'s redis service.';
+    'The storage service is not reachable, so the grammar store cannot be opened; see the Services page.';
 
   store = '';
   manifest?: GrammarStoreManifest;
@@ -176,7 +175,7 @@ export class RedisGrammarFileService extends GrammarFileService {
           'your edit back, and saving it replaces the other.');
       }
       if (error instanceof HttpErrorResponse && error.status === 0) {
-        throw new Error('The Redis API (localhost:8083) is not reachable; nothing was saved.');
+        throw new Error('The storage service is not reachable; nothing was saved.');
       }
       if (error instanceof HttpErrorResponse) {
         const detail = typeof error.error?.detail === 'string' ? error.error.detail : error.message;

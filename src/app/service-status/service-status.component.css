@@ -48,6 +48,8 @@ th, td {
   overflow-wrap: anywhere;
 }
 
+p.config { max-width: none; }
+
 .message { color: #8a4b00; }
 
 .xle-result { margin-left: 8px; }

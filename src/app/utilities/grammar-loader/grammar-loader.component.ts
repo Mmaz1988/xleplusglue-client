@@ -201,7 +201,7 @@ export class GrammarLoaderComponent implements OnInit,AfterViewInit, OnChanges, 
             + 'Grammar explorer, or fill the store from the checkout with python3 tools/grammar_sync.py sync.';
         }
       },
-      error: () => this.storeError = 'The grammar store (Redis API, localhost:8083) is not reachable.',
+      error: () => this.storeError = 'The grammar store is not reachable; see the Services page.',
     });
   }
 

@@ -119,7 +119,7 @@ export class GrammarExplorerViewComponent implements OnInit {
       this.stores = (await firstValueFrom(this.data.grammarStores())).stores;
     } catch {
       this.stores = [];
-      this.error = 'The Redis API (localhost:8083) is not reachable. Start the stack\'s redis service.';
+      this.error = 'The storage service is not reachable; see the Services page.';
     } finally {
       this.loading = false;
     }

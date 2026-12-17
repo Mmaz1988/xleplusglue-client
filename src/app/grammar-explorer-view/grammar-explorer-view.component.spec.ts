@@ -151,9 +151,9 @@ describe('GrammarExplorerViewComponent', () => {
     expect(explorers().length).toBe(0);
   });
 
-  it('says when the Redis API is down', async () => {
+  it('says when the storage service is down', async () => {
     const element = await create(throwError(() => new Error('down')), []);
-    expect(element.querySelector('.message.error')?.textContent).toContain('localhost:8083');
+    expect(element.querySelector('.message.error')?.textContent).toContain('storage service is not reachable');
   });
 
   describe('with unsaved explorer edits', () => {

@@ -1,8 +1,9 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { Subscription, catchError, exhaustMap, forkJoin, map, of, tap, timeout, timer } from 'rxjs';
 import { DataService } from '../data.service';
 import { LigerHealth, XleCheck } from '../models/models';
-import { CHECKING, SERVICES, STATE_LABELS, ServiceDescription, ServiceId, ServiceReport, grammarLine, reportOf,
+import { SERVICE_CONFIG, ServiceId } from '../service-addresses';
+import { CHECKING, SERVICES, STATE_LABELS, ServiceDescription, ServiceReport, grammarLine, reportOf,
          reportOfError } from './service-status';
 
 const EVERY_MS = 10_000;
@@ -19,6 +20,7 @@ const ANSWER_WITHIN_MS = 5_000;
 export class ServiceStatusComponent implements OnInit, OnDestroy {
   readonly services = SERVICES;
   readonly labels = STATE_LABELS;
+  readonly configProblems = inject(SERVICE_CONFIG).problems;
   readonly addresses: Record<ServiceId, string>;
   reports: Record<ServiceId, ServiceReport>;
   /** LiGER's loaded XLE grammar, or why it has none. */

@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed, discardPeriodicTasks, fakeAsync, tick } from '@angular/core/testing';
+import { DEFAULT_ADDRESSES, SERVICE_CONFIG } from '../service-addresses';
 import { ServiceStatusComponent } from './service-status.component';
 
 const PORTS = { liger: 8080, gswb: 8081, vampire: 8082, storage: 8083, lm: 8084, stanza: 8085 };
@@ -47,6 +48,23 @@ describe('ServiceStatusComponent', () => {
     expect(row('storage')).toContain('The database cannot be read.');
     expect(row('lm')).toContain('not installed or not running');
     expect(row('stanza')).toContain('running, older version');
+    close();
+  }));
+
+  it('shows the configured address and what is wrong with config.json', fakeAsync(() => {
+    fixture.destroy();
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      declarations: [ServiceStatusComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: SERVICE_CONFIG, useValue: {
+        addresses: { ...DEFAULT_ADDRESSES, liger: '/liger' }, problems: ['An unknown service.'] } }],
+    });
+    http = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(ServiceStatusComponent);
+    open();
+    http.expectOne('/liger/health').flush({ ...ok, xle: true });
+    expect(row('liger')).toContain('/liger');
+    expect(fixture.nativeElement.textContent).toContain('An unknown service.');
     close();
   }));
 

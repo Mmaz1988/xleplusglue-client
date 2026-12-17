@@ -4,6 +4,10 @@
     <button type="button" (click)="refresh()">Check now</button>
   </header>
 
+  @for (problem of configProblems; track problem) {
+  <p class="message config">{{ problem }}</p>
+  }
+
   <table>
     <thead>
       <tr><th>Service</th><th>State</th><th>Version</th><th>Address</th></tr>
