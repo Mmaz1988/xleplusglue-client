@@ -39,13 +39,13 @@
 
   <h3>Logs and data</h3>
   <p>Data folder: <code>{{ state.dataFolder }}</code> ({{ size }})</p>
-  <p class="logs">
+  <p class="log-names">
     @for (program of state.programs; track program.name) {
     <button type="button" [class.on]="logName === program.name" (click)="showLog(program.name)">{{ program.name }}</button>
     }
   </p>
   @if (logName) {
-  <div class="log">
+  <div class="log-view">
     <p><b>{{ logName }}</b>@if (log) {<span>: {{ log.cut ? 'the end of ' : '' }}<code>{{ log.path }}</code></span>}
       <button type="button" (click)="showLog(logName)">Read again</button>
       <button type="button" (click)="closeLog()">Close</button></p>
