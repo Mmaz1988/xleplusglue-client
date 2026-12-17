@@ -1,4 +1,5 @@
 import { ChangeDetectorRef, Component, EventEmitter, Input, Output } from '@angular/core';
+import { parseErrorText } from '../../syntax-source/parser-rules-match';
 import { DataService } from '../../data.service';
 import {
   AnaphoraRankerSelection,
@@ -478,8 +479,8 @@ export class ChatComponent {
           }
         });
       },
-      error: () => {
-        this.pushChatMessage({ text: 'An unknown error occurred.', sender: 'Bot' });
+      error: error => {
+        this.pushChatMessage({ text: parseErrorText(error, 'An unknown error occurred.'), sender: 'Bot' });
         this.loading = false;
       }
     });

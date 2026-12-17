@@ -1,7 +1,8 @@
 import { AfterViewInit, Component, ElementRef, Input, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { EditorComponent } from '../editor/editor.component';
-import { sameStoreFile, storeCopyRootOf } from './grammar-store-ref';
+import { SyntaxSourceService } from '../syntax-source/syntax-source.service';
+import { isUdEntry, sameStoreFile, storeCopyRootOf } from './grammar-store-ref';
 import { StoreCopyService } from './store-copy.service';
 import { FileTree, LigerConfigField, LigerConfigTreeFile, LigerConfigTreeSection } from '../models/models';
 import { LigerFileSource } from './liger-file-source.service';
@@ -87,7 +88,8 @@ export class LigerWorkspaceComponent implements OnInit, AfterViewInit, OnDestroy
   private resizes?: ResizeObserver;
 
   constructor(readonly workspace: LigerWorkspaceService, private files: LigerFileSource,
-              private host: ElementRef<HTMLElement>, private storeCopy: StoreCopyService) {}
+              private host: ElementRef<HTMLElement>, private storeCopy: StoreCopyService,
+              private syntaxSource: SyntaxSourceService) {}
 
   ngOnInit(): void {
     this.subscription = this.workspace.state$.subscribe(state => {
@@ -370,7 +372,11 @@ export class LigerWorkspaceComponent implements OnInit, AfterViewInit, OnDestroy
     this.openBrowseDirs.clear();
     this.browseLoading = true;
     this.files.browse(dir).subscribe({
-      next: tree => { this.browseTree = tree; this.browseLoading = false; },
+      next: tree => {
+        // As in the config picker: UD rules are no use to an XLE session.
+        this.browseTree = this.syntaxSource.isUd ? tree : tree.filter(node => !isUdEntry(node.path));
+        this.browseLoading = false;
+      },
       error: err => { this.browseLoading = false; console.error('Failed to list', dir, err); },
     });
   }

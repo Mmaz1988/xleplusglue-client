@@ -1,6 +1,7 @@
 import { Component, ViewChild, ElementRef, AfterViewInit, OnDestroy } from '@angular/core';
 import { DataService } from "../data.service";
 import { SyntaxSourceService } from "../syntax-source/syntax-source.service";
+import { parserRulesMismatch } from "../syntax-source/parser-rules-match";
 import { proofInputsFrom } from '../document-builder/proof-inputs';
 import { PcdrsReading, discourseUpdateOf } from '../document-builder/pcdrs-readings';
 import { GraphVisComponent } from "../liger-vis/liger-graph-vis/graph-vis.component";
@@ -2683,6 +2684,12 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
     if (this.runLocked) return;
     const rules = this.session.rulesText;
     const partial = !!reparse?.size;
+    // Before anything is reset: a refused run leaves the session's results alone.
+    const mismatch = parserRulesMismatch(rules, this.syntaxSource.isUd);
+    if (mismatch) {
+      this.displayMessage(mismatch, 'red');
+      return;
+    }
     if (!partial && this.testsuiteUpdateMode === 'write' && this.hasExistingRegressionSessionData()) {
       const confirmed = this.confirmWriteModeOverwrite();
       if (!confirmed) {

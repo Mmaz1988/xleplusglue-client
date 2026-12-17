@@ -52,6 +52,19 @@ describe('DataService', () => {
     expect('parser' in body).toBeFalse();
   });
 
+  it('refuses the other parser\'s rules on all three parse requests, without calling LiGER', () => {
+    const ruleString = '// ===== ./grammar_store_cache/grammars/r9/ud/en/liger/ud.liger =====\n#a X #b ==> #a Y #b.\n';
+    const errors: string[] = [];
+    const note = { error: (error: Error) => errors.push(error.message) };
+
+    service.ligerAnnotate({ sentence: 'A dog barked.', ruleString }).subscribe(note);
+    service.ligerSequence({ sentences: ['A dog barked.'], ruleString }).subscribe(note);
+    service.ligerBatchAnnotate({ sentences: { '1': 'A dog barked.' }, ruleString }).subscribe(note);
+
+    expect(errors.length).toBe(3);
+    expect(errors[0]).toContain('Switch UD on');  // http.verify() checks that nothing was sent
+  });
+
   it('refuses multistage parsing in a UD session, without calling LiGER', () => {
     syntaxSource.select({ kind: 'ud', model: 'en' });
     const errors: string[] = [];

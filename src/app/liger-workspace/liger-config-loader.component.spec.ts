@@ -27,7 +27,8 @@ describe('LigerConfigLoaderComponent', () => {
           dir(`${COPY}/dev/g`, [file(`${COPY}/dev/g/g.lfg`), dir(`${COPY}/dev/g/liger`, [
             file(`${COPY}/dev/g/liger/g.liger.yaml`), file(`${COPY}/dev/g/liger/semantics.liger`)])]),
           dir(`${COPY}/dev/plain`, [file(`${COPY}/dev/plain/p.lfg`)]),
-        ])]
+        ]),
+        dir(`${COPY}/ud`, [dir(`${COPY}/ud/en`, [file(`${COPY}/ud/en/ud.liger.yaml`)])])]
       : directory === `${COPY}/ud`
         ? [dir(`${COPY}/ud/en`, [dir(`${COPY}/ud/en/liger`, [file(`${COPY}/ud/en/liger/ud.liger.yaml`)])])]
         : [file(`${directory}/somewhere.liger.yaml`)]));
@@ -57,6 +58,8 @@ describe('LigerConfigLoaderComponent', () => {
     expect(listed).not.toContain(`${COPY}/dev/g/liger/semantics.liger`);
     // A folder without a config is not offered.
     expect(listed).not.toContain(`${COPY}/dev/plain`);
+    // Nor the UD models' configs, in an XLE session.
+    expect(listed.filter(path => path.includes('/ud'))).toEqual([]);
   });
 
   it('follows the copy LiGER loads next, and lists nothing before any', () => {

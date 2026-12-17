@@ -2920,6 +2920,22 @@ describe('RegressionTestingInterfaceComponent', () => {
       expect(parse).not.toHaveBeenCalled();
     });
 
+    it('refuses to parse with the other parser\'s rules, and leaves the results alone', () => {
+      const parse = spyOn<any>(component, 'parse_testfile');
+      const overwrite = spyOn<any>(component, 'confirmWriteModeOverwrite').and.returnValue(true);
+      const message = spyOn(component, 'displayMessage');
+      const results = component.regressionTestResults;
+      component['session'].rulesText = '// ===== ./grammar_store_cache/grammars/r9/ud/en/liger/ud.liger =====\n#a X #b ==> #a Y #b.\n';
+
+      component.batchParse('A dog barks.');
+
+      expect(message).toHaveBeenCalledWith(jasmine.stringContaining('Switch UD on'), 'red');
+      expect(overwrite).not.toHaveBeenCalled();
+      expect(parse).not.toHaveBeenCalled();
+      expect(component.regressionTestResults).toBe(results);
+      expect(component.loading).toBeFalse();
+    });
+
     it('aborts locally: nothing is cancelled at, or later sent to, Vampire', () => {
       const dataServiceSpy = TestBed.inject(DataService) as jasmine.SpyObj<DataService>;
       component.runInference();

@@ -13,6 +13,7 @@ import { APP_DEFAULTS } from "../app-defaults";
 import { GrammarMemoryService, SHARED_GRAMMAR } from '../utilities/grammar-loader/grammar-memory.service';
 import { NO_REPRESENTATIONS, Representations, SentenceSyntax, sentencesOfSequence } from '../representation-view/representations';
 import { XlePrologStore } from '../representation-view/xle-prolog-store.service';
+import { parseErrorText } from '../syntax-source/parser-rules-match';
 import { formatStoreRef, isUdPath, parseStoreRef } from '../liger-workspace/grammar-store-ref';
 
 /** A store grammar without its revision; any other path as it is. */
@@ -162,7 +163,7 @@ export class LigerVisComponent implements OnInit, AfterViewInit {
       error => {
         this.loading = false;
         console.warn('[LiGER] parse failed', error);
-        this.displayMessage("An error occurred while calling LiGER...", "red");
+        this.displayMessage(parseErrorText(error, "An error occurred while calling LiGER..."), "red");
       }
     );
   }
@@ -213,7 +214,7 @@ export class LigerVisComponent implements OnInit, AfterViewInit {
       },
       error => {
         this.loading = false;
-        this.displayMessage("An error occurred while appending the sentence...", "red");
+        this.displayMessage(parseErrorText(error, "An error occurred while appending the sentence..."), "red");
         console.error('[LigerVis] request failed', error);
       }
     );

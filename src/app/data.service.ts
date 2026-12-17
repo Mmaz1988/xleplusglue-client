@@ -77,6 +77,7 @@ import {
   XlePlusGlueDocument,
   LigerUdModelList
 , LigerFileNode } from './models/models';
+import { ParserRulesMismatch, parserRulesMismatch } from './syntax-source/parser-rules-match';
 import { SyntaxSourceService } from './syntax-source/syntax-source.service';
 import { grammarCandidates, grammarMains } from './liger-workspace/grammar-store-ref';
 
@@ -124,6 +125,14 @@ export class DataService {
   /** A parse request with the session's parser: the UD model, or XLE with its analysis limit. */
   private withParser<T extends object>(request: T): T {
     return { ...request, parser: this.syntaxSource.parserSelection() };
+  }
+
+  /** Posts a parse request, unless its rules are the other parser's: then nothing is sent. */
+  private parse<T>(path: string, request: { ruleString?: string | null }): Observable<T> {
+    const mismatch = parserRulesMismatch(request.ruleString, this.syntaxSource.isUd);
+    return mismatch
+      ? throwError(() => new ParserRulesMismatch(mismatch))
+      : this.http.post<T>(`${this.ligerpage}/${path}`, this.withParser(request));
   }
 
   /** Multistage extraction reads XLE's own output: there is none for a UD parse. */
@@ -183,7 +192,7 @@ export class DataService {
 
   //Currently used for parse and rewrite
   ligerAnnotate(ligerRequest): Observable<LigerSolutionAnnotationResponse> {
-    return this.http.post<LigerSolutionAnnotationResponse>(`${this.ligerpage}/apply_rules_xle`, this.withParser(ligerRequest));
+    return this.parse<LigerSolutionAnnotationResponse>('apply_rules_xle', ligerRequest);
   }
 
   //currently used for multistage
@@ -193,7 +202,7 @@ export class DataService {
   }
 
   ligerSequence(request: LigerSequenceRequest): Observable<LigerSolutionAnnotationResponse> {
-    return this.http.post<LigerSolutionAnnotationResponse>(`${this.ligerpage}/apply_rules_xle_sequence`, this.withParser(request));
+    return this.parse<LigerSolutionAnnotationResponse>('apply_rules_xle_sequence', request);
   }
 
   ligerRenderStructure(uploadRequest: LigerStructureUploadRequest): Observable<LigerRuleAnnotation> {
@@ -213,7 +222,7 @@ export class DataService {
   }
 
   ligerBatchAnnotate(ligerMultipleRequest): Observable<any> {
-    return this.http.post<LigerBatchParsingAnalysis>(`${this.ligerpage}/apply_rules_to_batch`, this.withParser(ligerMultipleRequest));
+    return this.parse<LigerBatchParsingAnalysis>('apply_rules_to_batch', ligerMultipleRequest);
   }
 
   ligerBatchMultistage(ligerMultipleRequest): Observable<any> {

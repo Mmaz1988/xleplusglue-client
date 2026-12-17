@@ -112,6 +112,12 @@ export function isUdPath(value: string | null | undefined): boolean {
   return !!ref && ref.path.startsWith('ud/');
 }
 
+/** Whether a listed file or folder belongs to the UD models: the store's ud folder itself, or
+ *  anything below it. */
+export function isUdEntry(path: string): boolean {
+  return isUdPath(`${path.replace(/\/+$/, '')}/x`);
+}
+
 /** The root of the store copy a path lies in ("…/grammar_store_cache/grammars/r12"), or null. */
 export function storeCopyRootOf(path: string | null | undefined): string | null {
   const match = path ? /^(.*?(?:^|\/)grammar_store_cache\/[A-Za-z0-9_-]+\/r\d+)(?:\/|$)/.exec(path.replace(/\\/g, '/')) : null;

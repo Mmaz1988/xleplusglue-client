@@ -3,6 +3,7 @@ import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { of } from 'rxjs';
 import { EditorComponent } from '../editor/editor.component';
+import { SyntaxSourceService } from '../syntax-source/syntax-source.service';
 import { LigerFileSource } from './liger-file-source.service';
 import { LigerWorkspaceComponent } from './liger-workspace.component';
 import { LigerWorkspaceService } from './liger-workspace.service';
@@ -234,6 +235,18 @@ describe('LigerWorkspaceComponent', () => {
     expect(editorText()).toBe('RULES\n');
   });
 
+  it('lists the UD models\' folder in a UD session only', () => {
+    const copy = './grammar_store_cache/grammars/r7';
+    files.browse.and.returnValue(of(['dev', 'ud'].map(name => (
+      { name, path: `${copy}/${name}`, isDirectory: true, children: [] }))));
+
+    component.browseInto(copy);
+    expect(component.browseTree.map(node => node.name)).toEqual(['dev']);
+
+    TestBed.inject(SyntaxSourceService).restore({ kind: 'ud', model: 'en' });
+    component.browseInto(copy);
+    expect(component.browseTree.map(node => node.name)).toEqual(['dev', 'ud']);
+  });
 
   it('collapses and expands a section', () => {
     const pragmatics = Array.from(root.querySelectorAll<HTMLButtonElement>('.row.field'))[1];

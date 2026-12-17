@@ -4,6 +4,7 @@ import { concatMap, distinctUntilChanged, map, switchMap, toArray } from 'rxjs/o
 import { FileTree } from '../models/models';
 import { LigerFileSource } from './liger-file-source.service';
 import { LigerWorkspaceService, RuleSetOrigin } from './liger-workspace.service';
+import { isUdEntry } from './grammar-store-ref';
 import { serverRelative } from './liger-paths';
 import { StoreCopyService, StoreFiles } from './store-copy.service';
 import { SyntaxSourceService } from '../syntax-source/syntax-source.service';
@@ -14,6 +15,8 @@ export interface ConfigRoot {
   dir: string;
   label: string;
   keep: (name: string) => boolean;
+  /** Folders and files not listed, by path. */
+  skip?: (path: string) => boolean;
 }
 
 const isConfig = (name: string) => /\.liger\.ya?ml$/i.test(name);
@@ -26,12 +29,14 @@ const ORIGIN_LABELS: Record<RuleSetOrigin, string> = {
 
 /** Where LiGER configs are picked from (GRAMMAR_STORE_PLAN.md Stage 6): the configs in the
  *  store copy of the grammar LiGER has loaded, so a store grammar is never paired with LiGER
- *  files from disk. In UD mode, the UD models' folders of that copy. */
+ *  files from disk. In UD mode, the UD models' folders of that copy; in XLE
+ *  mode, everything but those, whose rules match nothing in an XLE parse. */
 export function configRoots(files: StoreFiles | null, ud: boolean): ConfigRoot[] {
   return files ? [{
     dir: ud ? `${files.root}/ud` : files.root,
     label: `store ${files.store}${ud ? '/ud' : ''}, r${files.revision}`,
     keep: isConfig,
+    ...(ud ? {} : { skip: isUdEntry }),
   }] : [];
 }
 
@@ -74,7 +79,7 @@ export class LigerConfigLoaderComponent implements OnInit, OnDestroy {
         this.fileTree = listed
           .map(({ root, children }) => ({
             name: root.label, path: root.dir, isDirectory: true,
-            children: prune(children, root.keep),
+            children: prune(children, root),
           }))
           .filter(node => node.children.length > 0);
         this.directories = new Set(directoriesOf(this.fileTree));
@@ -126,14 +131,17 @@ export class LigerConfigLoaderComponent implements OnInit, OnDestroy {
   }
 }
 
-/** Keeps the files `keep` accepts and the folders that still hold one. */
-function prune(nodes: FileTree[], keep: (name: string) => boolean): FileTree[] {
+/** Keeps the files the root lists and the folders that still hold one. */
+function prune(nodes: FileTree[], root: ConfigRoot): FileTree[] {
   return nodes.flatMap(node => {
+    if (root.skip?.(node.path)) {
+      return [];
+    }
     if (node.isDirectory) {
-      const children = prune(node.children ?? [], keep);
+      const children = prune(node.children ?? [], root);
       return children.length ? [{ ...node, children }] : [];
     }
-    return keep(node.name) ? [node] : [];
+    return root.keep(node.name) ? [node] : [];
   });
 }
 
