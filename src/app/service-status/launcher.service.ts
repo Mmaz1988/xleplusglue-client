@@ -1,4 +1,4 @@
-import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { HttpClient, HttpHeaders, HttpResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { SERVICE_CONFIG } from '../service-addresses';
@@ -41,6 +41,8 @@ export interface LauncherState {
   /** What the running services were started with. */
   applied: LauncherSettings;
   choices: { logLevel: string[]; javaMemoryMb: [number, number] };
+  /** A back-up to be restored at the next start; the database this start replaced, if it did. */
+  restore: { waiting: boolean; replaced: string | null };
   dataFolder: string;
   dataFolderBytes: number;
 }
@@ -83,6 +85,20 @@ export class LauncherService {
 
   remove(name: string): Observable<LauncherState> {
     return this.http.post<LauncherState>('/launcher/remove', null, { ...this.options, params: { name } });
+  }
+
+  /** The database as a file, with the name the launcher gives it. */
+  backup(): Observable<HttpResponse<Blob>> {
+    return this.http.get('/launcher/backup', { ...this.options, observe: 'response', responseType: 'blob' });
+  }
+
+  /** A back-up, restored at the next start. */
+  restore(file: Blob): Observable<LauncherState> {
+    return this.http.put<LauncherState>('/launcher/restore', file, this.options);
+  }
+
+  forgetRestore(): Observable<LauncherState> {
+    return this.http.post<LauncherState>('/launcher/forget-restore', null, this.options);
   }
 
   quit(): Observable<unknown> {

@@ -37,6 +37,13 @@ export class LauncherPanelComponent implements OnInit, OnDestroy {
   cancelling = false;
   componentError = '';
 
+  backingUp = false;
+  /** A back-up file picked, to be confirmed. */
+  restoreFile: File | null = null;
+  restoring = false;
+  backupError = '';
+  backupDone = '';
+
   askedToQuit = false;
   quitError = '';
   ended = false;
@@ -175,6 +182,58 @@ export class LauncherPanelComponent implements OnInit, OnDestroy {
     this.logError = '';
   }
 
+  backup(): void {
+    this.backingUp = true;
+    this.backupError = this.backupDone = '';
+    this.launcher.backup().subscribe({
+      next: response => {
+        this.backingUp = false;
+        const name = /filename="([^"]+)"/.exec(response.headers.get('Content-Disposition') ?? '')?.[1] ?? 'xleplusglue-backup.sqlite3';
+        const url = URL.createObjectURL(response.body!);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = name;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 60_000);
+        this.backupDone = `Saved as ${name} (${bytes(response.body!.size)}), where your browser puts downloads.`;
+      },
+      error: error => {
+        this.backingUp = false;
+        this.backupError = `The back-up could not be made: ${launcherMessage(error)}`;
+      },
+    });
+  }
+
+  pickRestore(input: HTMLInputElement): void {
+    this.restoreFile = input.files?.[0] ?? null;
+    input.value = '';  // the same file can be picked again
+    this.backupError = this.backupDone = '';
+  }
+
+  restore(): void {
+    const file = this.restoreFile;
+    if (!file) return;
+    this.restoring = true;
+    this.launcher.restore(file).subscribe({
+      next: state => {
+        this.restoring = false;
+        this.restoreFile = null;
+        this.show(state);
+      },
+      error: error => {
+        this.restoring = false;
+        this.backupError = `${file.name} was not taken: ${launcherMessage(error)}`;
+      },
+    });
+  }
+
+  forgetRestore(): void {
+    this.launcher.forgetRestore().subscribe({
+      next: state => this.show(state),
+      error: error => this.backupError = launcherMessage(error),
+    });
+  }
+
   quit(): void {
     this.quitError = '';
     this.launcher.quit().subscribe({
@@ -187,6 +246,10 @@ export class LauncherPanelComponent implements OnInit, OnDestroy {
 function bytes(size: number): string {
   const mb = size / 1e6;
   return mb >= 1000 ? `${(mb / 1000).toFixed(1)} GB` : `${mb.toFixed(mb < 10 ? 1 : 0)} MB`;
+}
+
+function launcherMessage(error: any): string {
+  return error?.error?.message ?? (error?.status === 0 ? 'the launcher did not answer' : error?.message ?? String(error));
 }
 
 function same(a: LauncherSettings, b: LauncherSettings): boolean {

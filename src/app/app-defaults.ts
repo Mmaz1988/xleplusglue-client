@@ -43,7 +43,8 @@ export const APP_DEFAULTS = {
     ligerPath: 'store:grammars/dev/lfgxdrt_inference_grammar/main_lfgxdrt_inference_grammar.lfg.glue',
   },
   liger: {
-    sentence: 'The PC-6082 is faster than the ITEL-XZ.',
+    // One every default grammar parses: glue-basic-drt, the LFGxDRT grammar and UD (ud/en).
+    sentence: 'Every dog chased a cat.',
   },
   graphInspector: {
     queryText: "// hierarchies here\n" +

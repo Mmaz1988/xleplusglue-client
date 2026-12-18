@@ -12,6 +12,7 @@ const STATE: LauncherState = {
              { name: 'liger-gswb', services: ['liger', 'gswb'], state: 'failed', message: 'ended with code 1' }],
   components: [],
   settings: SETTINGS, applied: SETTINGS, choices: { logLevel: ['INFO', 'DEBUG'], javaMemoryMb: [512, 16384] },
+  restore: { waiting: false, replaced: null },
   dataFolder: '/data folder', dataFolderBytes: 12_300_000,
 };
 
@@ -126,6 +127,59 @@ describe('LauncherPanelComponent', () => {
     http.expectOne('/launcher/settings').flush({ message: 'Too little.' }, { status: 422, statusText: 'x' });
     render();
     expect(text()).toContain('Too little.');
+    close();
+  }));
+
+  it('downloads a back-up with the launcher\'s name for it', fakeAsync(() => {
+    open();
+    let name = '';
+    spyOn(HTMLAnchorElement.prototype, 'click').and.callFake(function (this: HTMLAnchorElement) { name = this.download; });
+    spyOn(URL, 'createObjectURL').and.returnValue('blob:x');
+    click('Make a back-up');
+    expect(text()).toContain('Making the back-up');
+    http.expectOne('/launcher/backup').flush(new Blob(['x'.repeat(2_000_000)]),
+      { headers: { 'Content-Disposition': 'attachment; filename="xleplusglue-backup-2026-12-18.sqlite3"' } });
+    render();
+    expect(name).toBe('xleplusglue-backup-2026-12-18.sqlite3');
+    expect(text()).toContain('(2.0 MB)');
+    close();
+  }));
+
+  it('restores a back-up only after asking, at the next start, and can call it off', fakeAsync(() => {
+    open();
+    const input = fixture.nativeElement.querySelector('input.restore-input') as HTMLInputElement;
+    const file = new File(['db'], 'mine.sqlite3');
+    Object.defineProperty(input, 'files', { value: [file] });
+    input.dispatchEvent(new Event('change'));
+    render();
+    expect(text()).toContain('Restore mine.sqlite3');
+    http.expectNone('/launcher/restore');
+
+    click('Restore');
+    const request = http.expectOne('/launcher/restore');
+    expect([request.request.method, request.request.body]).toEqual(['PUT', file]);
+    request.flush({ message: 'This file is not a back-up of XLE+Glue.' }, { status: 422, statusText: 'refused' });
+    render();
+    expect(text()).toContain('mine.sqlite3 was not taken: This file is not a back-up of XLE+Glue.');
+
+    click('Restore');
+    http.expectOne('/launcher/restore').flush({ ...STATE, restore: { waiting: true, replaced: null } });
+    render();
+    expect(text()).toContain('waits to be restored');
+    click('Do not restore it');
+    http.expectOne('/launcher/forget-restore').flush(STATE);
+    render();
+    expect(text()).not.toContain('waits to be restored');
+    close();
+  }));
+
+  it('says where the database is that a restore replaced', fakeAsync(() => {
+    configure('abc');
+    fixture = TestBed.createComponent(LauncherPanelComponent);
+    render();
+    http.expectOne('/launcher/state').flush({ ...STATE, restore: { waiting: false, replaced: '/d/replaced databases/x.sqlite3' } });
+    render();
+    expect(text()).toContain('/d/replaced databases/x.sqlite3');
     close();
   }));
 

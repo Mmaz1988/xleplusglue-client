@@ -101,6 +101,34 @@
   </div>
   }
 
+  <h3>Back-up</h3>
+  <p class="backup">All grammars, sessions and regression runs, in one file. Not in it: LM, Stanza and the settings above.
+    <button type="button" class="make-backup" [disabled]="backingUp" (click)="backup()">{{ backingUp ? 'Making the back-up…' : 'Make a back-up' }}</button></p>
+  @if (backupDone) {
+  <p role="status">{{ backupDone }}</p>
+  }
+  @if (state.restore.replaced) {
+  <p class="restored" role="status">A back-up was restored at this start. The database before it is kept in
+    <code>{{ state.restore.replaced }}</code>: restore that file to go back.</p>
+  }
+  @if (state.restore.waiting) {
+  <p class="message waiting" role="status">A back-up waits to be restored. It replaces all grammars and sessions when
+    XLE+Glue is started the next time: quit it below and start it again.
+    <button type="button" (click)="forgetRestore()">Do not restore it</button></p>
+  } @else if (restoreFile) {
+  <p class="message">Restore <b>{{ restoreFile.name }}</b> ({{ bytes(restoreFile.size) }})? At the next start it replaces all
+    grammars, sessions and regression runs; there is no merging. The database of now is kept, so this can be undone.
+    <button type="button" class="really" [disabled]="restoring" (click)="restore()">{{ restoring ? 'Checking…' : 'Restore' }}</button>
+    <button type="button" [disabled]="restoring" (click)="restoreFile = null">Cancel</button></p>
+  } @else {
+  <p><button type="button" (click)="restoreInput.click()">Restore a back-up…</button>
+    It replaces everything at the next start.</p>
+  }
+  <input #restoreInput type="file" class="restore-input" hidden accept=".sqlite3" (change)="pickRestore(restoreInput)">
+  @if (backupError) {
+  <p class="message backup-error">{{ backupError }}</p>
+  }
+
   <h3>Quit</h3>
   @if (askedToQuit) {
   <p class="quit">Quit XLE+Glue? A parse or a run that is going on is stopped.
