@@ -156,7 +156,7 @@
                          [loadedContent]="session.testsuiteLoadedText"
                          (stateChange)="onTestsuiteStateChange($event)"
                          (fileLoaded)="updateTestsuite($event)"
-                         defaultFilePath="./testsuites/inference/inference-basic.lfg" filesDirectory="./testsuites/"> </app-file-loader>
+                         [defaultFilePath]="startupTestsuite" filesDirectory="./testsuites/"> </app-file-loader>
       </div>
       </div>
     </app-toggle-display>

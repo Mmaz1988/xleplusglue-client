@@ -231,6 +231,13 @@ describe('RegressionTestingInterfaceComponent', () => {
     expect(message.split('\n').length).toBe(1);
   });
 
+  it('loads the default testsuite only when no session is restored', () => {
+    expect(component.restoresSessionOnLoad).toBeFalse();
+    expect(component.startupTestsuite).toBe('./testsuites/inference/inference-basic.lfg');
+    (component as any).restoresSessionOnLoad = true;
+    expect(component.startupTestsuite).toBe('');
+  });
+
   it('restoring a session hands its grammar to the grammar loader', () => {
     const stored = regressionSessionToDocument({ ...component.session, redisSessionKey: 'session-fracas',
       id: 'session-fracas', grammarPath: './grammars/demo/fracas/main_fracas_grammar.lfg.glue' });

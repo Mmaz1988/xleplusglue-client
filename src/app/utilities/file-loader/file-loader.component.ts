@@ -138,6 +138,8 @@ export class FileLoaderComponent implements OnChanges {
   }
 
   // helpers
+  /** Only this loader's own state: no file is no load. The parent's text stays as it is -- a
+   *  failed load once emptied a restored session's testsuite, and the session was saved so. */
   private setNoFileSelected(message = 'No file selected.'): void {
     this.noFileSelected = true;
     this.selectedPath = '';
@@ -145,9 +147,6 @@ export class FileLoaderComponent implements OnChanges {
     this.loadedContent = '';
     this.fileContent = '';
     this.currentStatusMessage = message;
-    this.sendFiles();            // emit empty content so parent can react
-    this.fileLoaded.emit({ path: '', content: '' });
-    this.stateChange.emit({ path: '', loadedContent: '' });
     this.cd.detectChanges();
   }
 

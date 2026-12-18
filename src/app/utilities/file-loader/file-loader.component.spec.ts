@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 
 import { FileLoaderComponent } from './file-loader.component';
 import { DataService } from '../../data.service';
@@ -28,6 +28,34 @@ describe('FileLoaderComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('a load that fails, or no file, reports no file: the parent keeps its text', () => {
+    const loaded: unknown[] = [];
+    const states: unknown[] = [];
+    component.fileLoaded.subscribe(event => loaded.push(event));
+    component.stateChange.subscribe(event => states.push(event));
+
+    const dataService = TestBed.inject(DataService) as jasmine.SpyObj<DataService>;
+    dataService.loadFile.and.returnValue(throwError(() => new Error('404: no such file')));
+    component.onFileSelected('./testsuites/missing.lfg');
+    component.updateFile();
+    dataService.loadFile.and.returnValue(of({} as any));  // an answer without the file
+    component.onFileSelected('./testsuites/odd.lfg');
+    component.updateFile();
+    component.onFileSelected('');
+
+    expect(loaded).toEqual([]);
+    expect(states).toEqual([]);
+    expect(component.currentStatusMessage).toBe('No file selected.');
+  });
+
+  it('a load that works is reported', () => {
+    const loaded: unknown[] = [];
+    component.fileLoaded.subscribe(event => loaded.push(event));
+    component.onFileSelected('./testsuites/x.lfg');
+    component.updateFile();
+    expect(loaded).toEqual([{ path: './testsuites/x.lfg', content: 'default file content' }]);
   });
 
   it('clears the status message when the parent resets loadedPath to empty', () => {

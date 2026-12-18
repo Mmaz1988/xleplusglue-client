@@ -233,6 +233,12 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
    *  first -- that silently left LiGER parsing a restored session with the default grammar. */
   readonly restoresSessionOnLoad =
     !!(this.route.snapshot.queryParamMap.get('session') || this.getPersistedActiveSessionKey());
+  /** What the testsuite loader loads when the page starts: the default testsuite for a new
+   *  session; nothing when a session is restored, whose testsuite stays as stored (the default,
+   *  or its failed load, once replaced it, and the session was saved so). */
+  get startupTestsuite(): string {
+    return this.restoresSessionOnLoad ? '' : './testsuites/inference/inference-basic.lfg';
+  }
 
   /** Branches of the last NLI preparation that could not be prepared at all, and those
    *  that were reasoned over only after dropping their anaphora binding. Run state, not
