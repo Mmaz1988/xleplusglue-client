@@ -543,7 +543,10 @@ export class ChatComponent {
       },
       error: error => {
         console.warn('[Chat] deriving the sentence failed', { sentence: userMessage, error });
-        this.pushChatMessage({ text: 'An error occurred during semantic reasoning preparation', sender: 'Bot' });
+        // The sentence got no meaning (no meaning constructors, or none GSWB could derive): no
+        // reasoning was reached, so it is not reported as a reasoning failure.
+        const reason = error?.message ? `: ${error.message}` : '.';
+        this.pushChatMessage({ text: `No meaning could be derived for this sentence${reason}`, sender: 'Bot' });
         this.loading = false;
       }
     });

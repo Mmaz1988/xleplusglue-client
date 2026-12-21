@@ -129,6 +129,26 @@ describe('ChatComponent', () => {
     expect(dataServiceSpy.ligerSequence).not.toHaveBeenCalled();
   });
 
+  it('says a sentence got no meaning, with the reason, rather than blaming the reasoning', () => {
+    component.vampirePreferences = { vampirePreferences: { logic_type: 0 } } as any;
+    component.gswbPreferences = { gswbPreferences: { outputstyle: 5 } } as any;
+    component.ruleString = 'rules';
+    component.pragmaticsRuleString = 'rules ==> x.';
+    component.userInput = 'It was fast.';
+    dataServiceSpy.ligerAnnotate.and.returnValue(of({ solutions: [
+      { solutionKey: 'S0', structureJson: { constraints: [], annotations: [], choiceSpace: {} }, graph: { graphElements: [{}] }, meaningConstructors: '' },
+    ] }));
+    spyOn((component as any).documentBuilder, 'deriveSentence')
+      .and.returnValue(throwError(() => new Error('sentence-1 has no meaning constructors to derive.')));
+
+    component.sendMessage();
+
+    const last = component.chatHistory[component.chatHistory.length - 1].text;
+    expect(last).toBe('No meaning could be derived for this sentence: sentence-1 has no meaning constructors to derive.');
+    expect(last).not.toContain('reasoning');
+    expect(component.loading).toBeFalse();
+  });
+
   it('runs a turn without post-processing rules and says so in the side panel, not the chat', () => {
     component.vampirePreferences = { vampirePreferences: { logic_type: 0 } } as any;
     component.ruleString = 'rules';
