@@ -239,7 +239,7 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
    *  session; nothing when a session is restored, whose testsuite stays as stored (the default,
    *  or its failed load, once replaced it, and the session was saved so). */
   get startupTestsuite(): string {
-    return this.restoresSessionOnLoad ? '' : './testsuites/inference/inference-basic.lfg';
+    return this.restoresSessionOnLoad ? '' : './testsuites/inference/inference-basic-short.lfg';
   }
 
   /** Branches of the last NLI preparation that could not be prepared at all, and those

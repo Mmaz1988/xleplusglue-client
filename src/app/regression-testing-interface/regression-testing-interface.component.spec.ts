@@ -236,7 +236,7 @@ describe('RegressionTestingInterfaceComponent', () => {
 
   it('loads the default testsuite only when no session is restored', () => {
     (component as any).restoresSessionOnLoad = false;
-    expect(component.startupTestsuite).toBe('./testsuites/inference/inference-basic.lfg');
+    expect(component.startupTestsuite).toBe('./testsuites/inference/inference-basic-short.lfg');
     (component as any).restoresSessionOnLoad = true;
     expect(component.startupTestsuite).toBe('');
   });
