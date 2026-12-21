@@ -1,6 +1,6 @@
 import {
   describeGrammar, formatStoreRef, grammarFilePath, isStoreRef, parseStoreRef, rebaseOntoCopy, storeCopyRootOf,
-  storeRefOfCopy, storeRefOfDiskPath,
+  storeRefOfCopy, storeRefOfDiskPath, udFolders,
 } from './grammar-store-ref';
 import { StoreCopyService } from './store-copy.service';
 
@@ -63,5 +63,17 @@ describe('grammar store references', () => {
       '/srv/liger/./grammar_store_cache/grammars/r9/dev/g/main.lfg.glue');
     expect(copy.root).toBe('/srv/liger/./grammar_store_cache/grammars/r9');
     expect(copies.current).toBe(copy);
+  });
+
+  it('lists the UD folders that hold a LiGER config, not deleted ones or grammars', () => {
+    const file = (deleted = false) => ({ kind: 'text', deleted } as any);
+    expect(udFolders({ store: 'grammars', revision: 3, files: {
+      'ud/en/liger/ud-lfgxdrt.liger.yaml': file(),
+      'ud/en/liger/semantics/ud_lfgxdrt.liger': file(),
+      'ud/en-toy/liger/ud-toy.liger.yaml': file(),
+      'ud/old/liger/old.liger.yaml': file(true),
+      'ud/notes/readme.txt': file(),
+      'dev/liger/glue-basic-drt.liger.yaml': file(),
+    } })).toEqual(['en', 'en-toy']);
   });
 });

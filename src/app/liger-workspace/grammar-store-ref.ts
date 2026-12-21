@@ -156,6 +156,18 @@ export function grammarCandidates(manifest: GrammarStoreManifest): string[] {
     .sort();
 }
 
+/** The UD folders of a store, ud/<name>, that hold a LiGER config: each a set of UD rules. A
+ *  folder named after a Stanza model (en) or after one and a name (en-toy) parses with that
+ *  model (`stanzaModelOf`). */
+export function udFolders(manifest: GrammarStoreManifest): string[] {
+  const folders = new Set<string>();
+  for (const [path, entry] of Object.entries(manifest.files)) {
+    const match = /^ud\/([^/]+)\/.*\.liger\.yaml$/.exec(path);
+    if (match && !entry.deleted) folders.add(match[1]);
+  }
+  return [...folders].sort();
+}
+
 /** Of the candidates' texts, the grammars' main files. */
 export function grammarMains(texts: Record<string, GrammarStoreContent | { text: string } | null | undefined>): string[] {
   return Object.entries(texts)

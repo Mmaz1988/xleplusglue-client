@@ -12,10 +12,10 @@
 <div class="ud-models">
   @if (syntaxSource.udModels.length) {
   <ul>
-    @for (model of syntaxSource.udModels; track model) {
+    @for (choice of udChoices; track choice.folder) {
     <li>
-      <button type="button" class="ud-model" [class.selected]="isLoadedUdModel(model.id)"
-              (click)="selectUdModel(model.id)">{{ model.language }} ({{ model.id }}{{ model.package ? ', ' + model.package : '' }})</button>
+      <button type="button" class="ud-model" [class.selected]="isLoadedUdModel(choice.folder)"
+              (click)="selectUdModel(choice.folder)">{{ choice.label }}</button>
     </li>
     }
   </ul>

@@ -33,4 +33,11 @@ describe('ParserReadinessService', () => {
     readiness.grammarFailed('store:grammars/ud/en');  // its LiGER files: UD parses all the same
     expect(readiness.blockedReason).toBeNull();
   });
+
+  it('a UD rules folder such as en-toy is ready when Stanza lists the model it is named after', () => {
+    source.restore({ kind: 'ud', model: 'en-toy' });
+    expect(readiness.blockedReason).toContain('Stanza model en, rules en-toy');
+    source.setUdModels([{ id: 'en' } as any]);
+    expect(readiness.blockedReason).toBeNull();
+  });
 });

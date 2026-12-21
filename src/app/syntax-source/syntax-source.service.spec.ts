@@ -1,5 +1,5 @@
 import { SyntaxSource, XLE_SOURCE } from '../models/models';
-import { SyntaxSourceService, sameSource } from './syntax-source.service';
+import { SyntaxSourceService, sameSource, stanzaModelOf } from './syntax-source.service';
 import { udGrammarPath } from '../liger-workspace/grammar-store-ref';
 
 describe('SyntaxSourceService', () => {
@@ -90,5 +90,18 @@ describe('SyntaxSourceService', () => {
     expect(sameSource(undefined, XLE_SOURCE)).toBeTrue();
     expect(sameSource({ kind: 'ud', model: 'en' }, { kind: 'ud', model: 'de' })).toBeFalse();
     expect(udGrammarPath('en')).toBe('store:grammars/ud/en');
+  });
+
+  it('a UD folder parses with the Stanza model it is named after: en-toy with en', () => {
+    expect(stanzaModelOf('en', ['en', 'de'])).toBe('en');
+    expect(stanzaModelOf('en-toy', ['en', 'de'])).toBe('en');
+    expect(stanzaModelOf('zh-hans-toy', ['zh', 'zh-hans'])).toBe('zh-hans');
+    expect(stanzaModelOf('en-toy', [])).toBe('en');  // Stanza not there: the name up to its hyphen
+
+    service.setUdModels([{ id: 'en', language: 'English' } as any]);
+    service.restore({ kind: 'ud', model: 'en-toy' });
+    expect(service.stanzaModel).toBe('en');
+    expect(service.parserSelection()).toEqual({ kind: 'ud', model: 'en' });
+    expect(service.recorded()).toEqual({ kind: 'ud', model: 'en-toy' });  // the session keeps its rules
   });
 });

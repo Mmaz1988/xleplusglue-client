@@ -41,7 +41,7 @@ export class NavigationComponent implements OnInit, OnDestroy {
   get toggleTitle(): string {
     if (this.syntaxSource.isUd) {
       const source = this.syntaxSource.source;
-      return `Parsing with UD (Stanza model ${source.kind === 'ud' ? source.model : ''}); switch off for XLE.`;
+      return `Parsing with UD (Stanza model ${this.syntaxSource.stanzaModel ?? ''}); switch off for XLE.`;
     }
     if (this.syntaxSource.udAvailable) {
       return 'Parse with UD (Stanza) instead of XLE. Switching starts a new session.';

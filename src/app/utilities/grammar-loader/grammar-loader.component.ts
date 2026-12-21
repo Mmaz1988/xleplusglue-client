@@ -15,7 +15,7 @@ import { APP_DEFAULTS } from '../../app-defaults';
 import { LigerFileSource } from '../../liger-workspace/liger-file-source.service';
 import { LigerWorkspaceService } from '../../liger-workspace/liger-workspace.service';
 import { sameFile, serverRelative } from '../../liger-workspace/liger-paths';
-import { SyntaxSourceService } from '../../syntax-source/syntax-source.service';
+import { SyntaxSourceService, stanzaModelOf } from '../../syntax-source/syntax-source.service';
 import { ShownGrammarService } from '../../syntax-source/shown-grammar.service';
 import { GrammarMemoryService } from './grammar-memory.service';
 import { ParserReadinessService } from '../../syntax-source/parser-readiness.service';
@@ -144,6 +144,25 @@ export class GrammarLoaderComponent implements OnInit,AfterViewInit, OnChanges, 
     this.loads++;  // a load still running is no longer this view's
   }
 
+  /** The store's UD rule folders (ud/<name> with a LiGER config). */
+  udFolders: string[] = [];
+
+  /** The UD menu: each installed Stanza model, and the store's rule folders named after it
+   *  (en, en-toy). The model's own folder is offered even before the store lists it. */
+  get udChoices(): Array<{ folder: string; label: string }> {
+    const installed = this.syntaxSource.udModels.map(model => model.id);
+    const choices: Array<{ folder: string; label: string }> = [];
+    for (const model of this.syntaxSource.udModels) {
+      choices.push({ folder: model.id, label: `${model.language} (${model.id}${model.package ? ', ' + model.package : ''})` });
+      for (const folder of this.udFolders) {
+        if (folder !== model.id && stanzaModelOf(folder, installed) === model.id) {
+          choices.push({ folder, label: `${model.language} (${folder})` });
+        }
+      }
+    }
+    return choices;
+  }
+
   /** A UD model picked from the list: the session parses with it, and its config opens. */
   selectUdModel(model: string): void {
     const wasUd = this.syntaxSource.isUd;
@@ -215,8 +234,9 @@ export class GrammarLoaderComponent implements OnInit,AfterViewInit, OnChanges, 
   loadStoreTree(listed?: (paths: string[] | null) => void): void {
     this.storeError = '';
     this.dataService.storeGrammars(this.storeName).subscribe({
-      next: ({ revision, paths }) => {
+      next: ({ revision, paths, udFolders }) => {
         this.storeRevision = revision;
+        this.udFolders = udFolders ?? [];
         this.storeTree = pathTree(paths);
         if (!this.storeTree.length) {
           this.storeError = `The store '${this.storeName}' holds no grammar. Upload a grammar folder in the `
@@ -439,7 +459,7 @@ export class GrammarLoaderComponent implements OnInit,AfterViewInit, OnChanges, 
     const note = notes.length ? ` · ${notes.join(' · ')}` : '';
     const source = this.syntaxSource.source;
     this.currentStatusMessage = source.kind === 'ud'
-      ? `Parsing with UD: Stanza model ${source.model} (${describeGrammar(this.loadedPath)})${note}`
+      ? `Parsing with UD: Stanza model ${this.syntaxSource.stanzaModel} (${describeGrammar(this.loadedPath)})${note}`
       : `Currently loaded grammar: ${describeGrammar(this.loadedPath)}${modified ? ' (modified)' : ''}${note}`;
   }
 

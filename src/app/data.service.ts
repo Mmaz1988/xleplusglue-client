@@ -82,7 +82,7 @@ import {
 import { ParseNotSent, ParserRulesMismatch, parserRulesMismatch } from './syntax-source/parser-rules-match';
 import { ShownGrammarService } from './syntax-source/shown-grammar.service';
 import { SyntaxSourceService } from './syntax-source/syntax-source.service';
-import { describeGrammar, formatStoreRef, grammarCandidates, grammarMains, storeRefOfCopy } from './liger-workspace/grammar-store-ref';
+import { describeGrammar, formatStoreRef, grammarCandidates, grammarMains, storeRefOfCopy, udFolders } from './liger-workspace/grammar-store-ref';
 
 @Injectable({
   providedIn: 'root'
@@ -355,13 +355,14 @@ export class DataService {
 
   /** The store's grammars (main files with a CONFIG section), for the pickers: the manifest
    *  names the candidates, their text says which are grammars. */
-  storeGrammars(store: string): Observable<{ revision: number; paths: string[] }> {
+  storeGrammars(store: string): Observable<{ revision: number; paths: string[]; udFolders?: string[] }> {
     return this.grammarStoreManifest(store).pipe(switchMap(manifest => {
       const candidates = grammarCandidates(manifest);
+      const ud = udFolders(manifest);
       return candidates.length
         ? this.readGrammarStore(store, candidates).pipe(
-            map(({ files }) => ({ revision: manifest.revision, paths: grammarMains(files ?? {}) })))
-        : of({ revision: manifest.revision, paths: [] });
+            map(({ files }) => ({ revision: manifest.revision, paths: grammarMains(files ?? {}), udFolders: ud })))
+        : of({ revision: manifest.revision, paths: [], udFolders: ud });
     }));
   }
 

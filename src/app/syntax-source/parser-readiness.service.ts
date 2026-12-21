@@ -42,11 +42,13 @@ export class ParserReadinessService {
   get blockedReason(): string | null {
     const source = this.syntaxSource.source;
     if (source.kind === 'ud') {
-      if (this.syntaxSource.udModels.some(model => model.id === source.model)) return null;
+      const stanza = this.syntaxSource.stanzaModel;
+      if (this.syntaxSource.udModels.some(model => model.id === stanza)) return null;
       const why = this.syntaxSource.udModels.length
-        ? `Stanza has no model ${source.model}`
+        ? `Stanza has no model ${stanza}`
         : 'Stanza is not running or not installed';
-      return `This session parses with UD (Stanza model ${source.model}), and ${why}: install it on the `
+      const rules = source.model === stanza ? '' : `, rules ${source.model}`;
+      return `This session parses with UD (Stanza model ${stanza}${rules}), and ${why}: install it on the `
         + 'Services page, then open the menu again.'
         + (this.syntaxSource.udError ? ` (${this.syntaxSource.udError})` : '');
     }

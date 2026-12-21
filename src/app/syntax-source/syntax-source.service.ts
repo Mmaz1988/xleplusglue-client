@@ -107,12 +107,19 @@ export class SyntaxSourceService {
     return () => this.guards.delete(guard);
   }
 
-  /** What a LiGER parse request names as its parser: the UD model, or XLE with its analysis
+  /** A UD source's `model` names its rules: the store folder ud/<model>. The Stanza model it
+   *  parses with is the one that folder is named after (`stanzaModelOf`): en-toy parses with en. */
+  get stanzaModel(): string | null {
+    const source = this.source;
+    return source.kind === 'ud' ? stanzaModelOf(source.model, this.udModels.map(model => model.id)) : null;
+  }
+
+  /** What a LiGER parse request names as its parser: the Stanza model, or XLE with its analysis
    *  limit. */
   parserSelection(): LigerParserSelection {
-    const source = this.source;
-    return source.kind === 'ud'
-      ? { kind: 'ud', model: source.model }
+    const stanza = this.stanzaModel;
+    return stanza !== null
+      ? { kind: 'ud', model: stanza }
       : { kind: 'xle', maxAnalyses: this.maxAnalysesValue };
   }
 
@@ -120,6 +127,15 @@ export class SyntaxSourceService {
   recorded(): SyntaxSource | undefined {
     return this.isUd ? { ...this.source } : undefined;
   }
+}
+
+/** The Stanza model a UD folder parses with: the installed model it is named after, itself
+ *  (en) or followed by a name (en-toy). The longest such model wins (zh-hans-toy: zh-hans). With
+ *  none installed, the folder's name up to its first hyphen, or the name itself. */
+export function stanzaModelOf(folder: string, installed: readonly string[]): string {
+  const named = installed.filter(id => folder === id || folder.startsWith(id + '-'))
+    .sort((a, b) => b.length - a.length);
+  return named[0] ?? folder.split('-')[0];
 }
 
 export function sameSource(a: SyntaxSource | null | undefined, b: SyntaxSource | null | undefined): boolean {

@@ -83,6 +83,20 @@ describe('GrammarLoaderComponent, grammars from the grammar store', () => {
     expect(readiness.blockedReason).toContain('could not be loaded');
   });
 
+  it('offers each Stanza model with the store\'s rule folders named after it (en, en-toy)', () => {
+    const source = TestBed.inject(SyntaxSourceService);
+    source.setUdModels([{ id: 'en', language: 'English', package: 'combined_charlm' } as any,
+      { id: 'de', language: 'German' } as any]);
+    data.storeGrammars.and.returnValue(of({ revision: 9, paths: [], udFolders: ['de', 'en', 'en-toy', 'fr-x'] }));
+    loader.loadStoreTree();
+
+    expect(loader.udChoices).toEqual([
+      { folder: 'en', label: 'English (en, combined_charlm)' },
+      { folder: 'en-toy', label: 'English (en-toy)' },
+      { folder: 'de', label: 'German (de)' },
+    ]);  // fr-x: no French model installed
+  });
+
   it('loads a pick at the current revision and keeps that revision', () => {
     data.useStoredGrammar.and.returnValue(of(answer(9)));
     loader.onStoreFileSelected('dev/g/main.lfg.glue');
