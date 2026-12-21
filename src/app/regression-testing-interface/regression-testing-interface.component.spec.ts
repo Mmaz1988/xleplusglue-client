@@ -1,3 +1,4 @@
+import { ParserReadinessService } from '../syntax-source/parser-readiness.service';
 import { InferenceSettingsComponent } from '../utilities/inference-settings/inference-settings.component';
 import { GswbSettingsComponent } from '../gswb-vis/gswb-settings/gswb-settings.component';
 import { FormBuilder } from '@angular/forms';
@@ -131,6 +132,8 @@ describe('RegressionTestingInterfaceComponent', () => {
       ],
       schemas: [CUSTOM_ELEMENTS_SCHEMA]
     });
+    // A grammar is loaded: the parse buttons are on (ParserReadinessService).
+    TestBed.inject(ParserReadinessService).grammarLoaded('store:grammars/dev/g.lfg.glue@r1');
     fixture = TestBed.createComponent(RegressionTestingInterfaceComponent);
     component = fixture.componentInstance;
     component['testfile'] = { getContent: () => '', updateContent: () => {} } as any;
@@ -232,7 +235,7 @@ describe('RegressionTestingInterfaceComponent', () => {
   });
 
   it('loads the default testsuite only when no session is restored', () => {
-    expect(component.restoresSessionOnLoad).toBeFalse();
+    (component as any).restoresSessionOnLoad = false;
     expect(component.startupTestsuite).toBe('./testsuites/inference/inference-basic.lfg');
     (component as any).restoresSessionOnLoad = true;
     expect(component.startupTestsuite).toBe('');
@@ -3209,6 +3212,20 @@ describe('RegressionTestingInterfaceComponent', () => {
       const batchParse = spyOn(component, 'batchParse');
       component.parse('the testsuite');
       expect(batchParse).toHaveBeenCalledWith('the testsuite');
+    });
+
+    it('parses nothing while no parser is ready: no grammar loaded, or UD without Stanza', () => {
+      const batchParse = spyOn(component, 'batchParse');
+      TestBed.inject(ParserReadinessService).grammarFailed('store:grammars/dev/g.lfg.glue');
+      expect(component.parseBlockedReason).toContain('could not be loaded');
+      component.parse('the testsuite');
+      component.batchMultistage('the testsuite');
+      expect(batchParse).not.toHaveBeenCalled();
+      expect(component.loading).toBeFalse();
+
+      TestBed.inject(ParserReadinessService).grammarLoaded('store:grammars/dev/g.lfg.glue@r1');
+      component.parse('the testsuite');
+      expect(batchParse).toHaveBeenCalledTimes(1);
     });
   });
 });

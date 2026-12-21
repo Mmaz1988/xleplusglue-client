@@ -21,7 +21,10 @@
   }
 </section>
 <div class="errorhandling" #errorhandle></div>
-<button (click)="analyzeSentence(textareaElement.value, semanticsRules())">
+@if (parseBlockedReason) {
+<p class="parse-blocked">{{ parseBlockedReason }}</p>
+}
+<button (click)="analyzeSentence(textareaElement.value, semanticsRules())" [disabled]="!!parseBlockedReason">
   @if (!loading) {
   <span>Parse and rewrite</span>
   }
@@ -34,7 +37,7 @@
 </button>
 <app-analysis-limit></app-analysis-limit>
 <button class="button beta" (click)="addSentence(textareaElement.value, semanticsRules())"
-        [disabled]="loading || !canAppendSentence()">
+        [disabled]="loading || !canAppendSentence() || !!parseBlockedReason">
   @if (!loading) {
   <span>Add sentence</span>
   }
@@ -42,7 +45,7 @@
   <span>Appending...</span>
   }
 </button>
-<button class="button beta" (click)="parseSentence(textareaElement.value, semanticsRules())">
+<button class="button beta" (click)="parseSentence(textareaElement.value, semanticsRules())" [disabled]="!!parseBlockedReason">
   @if (!loading) {
   <span>Extract multi-stage</span>
   }

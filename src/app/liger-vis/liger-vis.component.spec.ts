@@ -1,3 +1,4 @@
+import { ParserReadinessService } from '../syntax-source/parser-readiness.service';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { BehaviorSubject, of } from 'rxjs';
@@ -26,6 +27,8 @@ describe('LigerVisComponent', () => {
       ],
       schemas: [NO_ERRORS_SCHEMA]
     });
+    // A grammar is loaded: the parse buttons are on (ParserReadinessService).
+    TestBed.inject(ParserReadinessService).grammarLoaded('store:grammars/dev/g.lfg.glue@r1');
     fixture = TestBed.createComponent(LigerVisComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
@@ -260,6 +263,8 @@ describe('LigerVisComponent representations', () => {
       ],
       schemas: [NO_ERRORS_SCHEMA]
     });
+    // A grammar is loaded: the parse buttons are on (ParserReadinessService).
+    TestBed.inject(ParserReadinessService).grammarLoaded('store:grammars/dev/g.lfg.glue@r1');
     fixture = TestBed.createComponent(LigerVisComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();

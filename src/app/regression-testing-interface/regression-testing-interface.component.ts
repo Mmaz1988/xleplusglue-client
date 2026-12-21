@@ -1,3 +1,4 @@
+import { ParserReadinessService } from '../syntax-source/parser-readiness.service';
 import { Component, ViewChild, ElementRef, AfterViewInit, OnDestroy } from '@angular/core';
 import { DataService } from "../data.service";
 import { SyntaxSourceService } from "../syntax-source/syntax-source.service";
@@ -206,6 +207,7 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
     private storeCopy: StoreCopyService,
     /** The reports' tint switches in the sidebar. Read by the template. */
     public reportHighlights: ReportHighlightService,
+    private readiness: ParserReadinessService,
   ) {
     this.lastSavedSessionFingerprint = this.buildSessionFingerprint(regressionSessionToDocument(this.session));
     // Deliberately no per-path baseline here: nothing is stored yet, so the first save
@@ -2564,7 +2566,13 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
 
   /** "Parse": the ticked sentences of the parsing report, or the whole testsuite when none
    *  is ticked (always the case before a first parse, when the report is empty). */
+  /** Why no parse can start: no grammar loaded, or UD without Stanza (ParserReadinessService). */
+  get parseBlockedReason(): string | null {
+    return this.readiness.blockedReason;
+  }
+
   parse(testfile: string): void {
+    if (this.parseBlockedReason) return;
     this.pruneParseSentenceSelection();
     if (this.selectedParseSentenceIds.size) {
       this.batchParse(testfile, new Set(this.selectedParseSentenceIds));
@@ -4747,7 +4755,7 @@ export class RegressionTestingInterfaceComponent implements AfterViewInit, OnDes
   }
 
   batchMultistage(sentences: String) {
-    if (this.runLocked) return;
+    if (this.runLocked || this.parseBlockedReason) return;
     this.gswbPreferences.onSubmit();
 
     let sentencesArray = sentences.split("\n").filter(line => {

@@ -175,3 +175,9 @@ button.hide-button {
 }
 
 
+
+/* Why a view's parse buttons are off (ParserReadinessService). */
+.parse-blocked {
+  color: #b3261e;
+  margin: 4px 0;
+}

@@ -1,3 +1,4 @@
+import { ParserReadinessService } from '../../syntax-source/parser-readiness.service';
 import { ChangeDetectorRef, Component, EventEmitter, Input, Output } from '@angular/core';
 import { parseErrorText } from '../../syntax-source/parser-rules-match';
 import { DataService } from '../../data.service';
@@ -163,7 +164,13 @@ export class ChatComponent {
     private reasoningPipeline: ReasoningPipelineService,
     private documentBuilder: DocumentBuilderService,
     private anaphoraRanking: AnaphoraRankingService,
+    private readiness: ParserReadinessService,
   ) {}
+
+  /** Why no message can be parsed: no grammar loaded, or UD without Stanza (ParserReadinessService). */
+  get parseBlockedReason(): string | null {
+    return this.readiness.blockedReason;
+  }
 
   /** Each message's DRS branches as first shown, before any ranking reordered them. Kept
    *  off the message itself so the chat history does not store every branch twice. */
@@ -306,7 +313,7 @@ export class ChatComponent {
   }
 
   sendMessage() {
-    if (!this.userInput.trim()) return;
+    if (!this.userInput.trim() || this.parseBlockedReason) return;
 
     this.loading = true; // Show loading indicator
     const userMessage = this.userInput;

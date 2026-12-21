@@ -1,3 +1,4 @@
+import { ParserReadinessService } from '../../syntax-source/parser-readiness.service';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -45,6 +46,8 @@ describe('ChatComponent', () => {
       ],
       schemas: [CUSTOM_ELEMENTS_SCHEMA]
     });
+    // A grammar is loaded: the parse buttons are on (ParserReadinessService).
+    TestBed.inject(ParserReadinessService).grammarLoaded('store:grammars/dev/g.lfg.glue@r1');
     fixture = TestBed.createComponent(ChatComponent);
     component = fixture.componentInstance;
     component.pragmaticsRuleString = 'pragmatics rules';

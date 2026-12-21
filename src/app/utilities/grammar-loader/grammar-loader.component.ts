@@ -18,6 +18,7 @@ import { sameFile, serverRelative } from '../../liger-workspace/liger-paths';
 import { SyntaxSourceService } from '../../syntax-source/syntax-source.service';
 import { ShownGrammarService } from '../../syntax-source/shown-grammar.service';
 import { GrammarMemoryService } from './grammar-memory.service';
+import { ParserReadinessService } from '../../syntax-source/parser-readiness.service';
 
 @Component({
     selector: 'app-grammar-loader',
@@ -88,7 +89,8 @@ export class GrammarLoaderComponent implements OnInit,AfterViewInit, OnChanges, 
               readonly syntaxSource: SyntaxSourceService,
               private memory: GrammarMemoryService = new GrammarMemoryService(),
               private storeCopy: StoreCopyService = new StoreCopyService(),
-              private shownGrammar: ShownGrammarService = new ShownGrammarService()) {}
+              private shownGrammar: ShownGrammarService = new ShownGrammarService(),
+              private readiness: ParserReadinessService = new ParserReadinessService(syntaxSource)) {}
 
   ngOnInit() {
     if (!this.loadedPath && this.rememberAs && !this.syntaxSource.isUd) {
@@ -274,6 +276,9 @@ export class GrammarLoaderComponent implements OnInit,AfterViewInit, OnChanges, 
 
   private fail(chosenUd = false): void {
     this.failedPath = this.selectedPath;
+    if (!isUdPath(this.selectedPath)) {
+      this.readiness.grammarFailed(this.selectedPath);
+    }
     if (chosenUd) {
       // The session parses with the model all the same, without its LiGER files: it must not
       // go on recording the XLE grammar it had.
@@ -303,6 +308,7 @@ export class GrammarLoaderComponent implements OnInit,AfterViewInit, OnChanges, 
     const request = { store: ref.store, path: ref.path, revision: asked };
     if (!ud) {
       this.shownGrammar.current = null;
+      this.readiness.grammarLoading(formatStoreRef(ref));
     }
     (ud ? this.dataService.copyStoredFiles(request) : this.dataService.useStoredGrammar(request)).subscribe({
       next: (loaded: LigerStoredGrammar) => {
@@ -311,6 +317,7 @@ export class GrammarLoaderComponent implements OnInit,AfterViewInit, OnChanges, 
         this.storeRevision = loaded.currentRevision;
         if (!ud) {
           this.shownGrammar.current = { store: ref.store, path: ref.path, revision: loaded.revision };
+          this.readiness.grammarLoaded(resolved);
         }
         this.storeWarning = gone
           ? `This session used ${describeGrammar(formatStoreRef(ref))}. That revision has been modified since `

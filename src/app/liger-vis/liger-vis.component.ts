@@ -1,3 +1,4 @@
+import { ParserReadinessService } from '../syntax-source/parser-readiness.service';
 import { Component, ViewChild, EventEmitter, ElementRef, AfterViewInit, Input, OnInit } from '@angular/core';
 import { first } from 'rxjs/operators';
 import { AnalysisLink } from '../analysis-link';
@@ -34,7 +35,8 @@ export class LigerVisComponent implements OnInit, AfterViewInit {
 
   constructor(private dataService: DataService, private workspaceState: AnalysisWorkspaceStateService,
               private ligerWorkspace: LigerWorkspaceService, private grammarMemory: GrammarMemoryService,
-              private xleProlog: XlePrologStore) {
+              private xleProlog: XlePrologStore,
+              private readiness: ParserReadinessService) {
     this.sharedGrammar = this.grammarMemory.get(SHARED_GRAMMAR) ?? APP_DEFAULTS.grammar.ligerPath;
     const saved = this.workspaceState.getState().liger?.grammarLoadedPath;
     if (saved && isUdPath(saved)) {
@@ -118,7 +120,13 @@ export class LigerVisComponent implements OnInit, AfterViewInit {
 
 
 
+  /** Why no parse can start: no grammar loaded, or UD without Stanza (ParserReadinessService). */
+  get parseBlockedReason(): string | null {
+    return this.readiness.blockedReason;
+  }
+
   analyzeSentence(inputValue: string, ruleString: string) {
+    if (this.parseBlockedReason) return;
     this.loading = true;
 
     this.errorhandle.nativeElement.innerHTML = "";
@@ -173,6 +181,7 @@ export class LigerVisComponent implements OnInit, AfterViewInit {
    *  once per parse. Appending them to the discourse is the semantic merge's job
    *  (`DocumentBuilderService.appendSentence`), which places each reading in the sequence. */
   addSentence(inputValue: string, ruleString: string): void {
+    if (this.parseBlockedReason) return;
     const sentence = inputValue.trim();
     if (!sentence || !this.canAppendSentence() || this.loading) {
       if (sentence && this.sequenceSentences.length && !this.canAppendSentence()) {
@@ -232,6 +241,7 @@ export class LigerVisComponent implements OnInit, AfterViewInit {
 
   //Used for multistage parsing button
   parseSentence(inputValue: string, ruleString: string) {
+    if (this.parseBlockedReason) return;
     const sentence = inputValue;
     this.errorhandle.nativeElement.innerHTML = "";
     this.loading = true;

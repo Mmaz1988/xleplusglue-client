@@ -87,9 +87,12 @@
   </div>
 
   <!-- Chat Input -->
+  @if (parseBlockedReason) {
+  <p class="parse-blocked">{{ parseBlockedReason }}</p>
+  }
   <div class="chat-input">
     <input [(ngModel)]="userInput" (keyup.enter)="sendMessage()" placeholder="Type your message..." />
-    <button (click)="sendMessage()">Send</button>
+    <button (click)="sendMessage()" [disabled]="!!parseBlockedReason">Send</button>
     <app-analysis-limit></app-analysis-limit>
   </div>
 </div>

@@ -249,7 +249,10 @@
   <h1>Run:</h1>
 
 
-<button (click)="parse(testfile.getContent())" [disabled]="runLocked">
+@if (parseBlockedReason) {
+<p class="parse-blocked">{{ parseBlockedReason }}</p>
+}
+<button (click)="parse(testfile.getContent())" [disabled]="runLocked || !!parseBlockedReason">
   @if (!loading) {
   <span>Parse</span>
   }
@@ -266,7 +269,7 @@
     {{ selectedParseSentenceCount }} sentence(s) selected — only those are reparsed, with the other sentences of their discourse items.
   </span>
   }
-  <button class="button beta" (click)="batchMultistage(testfile.getContent())" [disabled]="runLocked">
+  <button class="button beta" (click)="batchMultistage(testfile.getContent())" [disabled]="runLocked || !!parseBlockedReason">
     @if (!loading) {
     <span>Multistage</span>
     }

@@ -11,6 +11,7 @@ import { LigerWorkspaceService } from '../../liger-workspace/liger-workspace.ser
 import { fileSourceSpy } from '../../liger-workspace/liger-workspace.testing';
 import { SyntaxSourceService } from '../../syntax-source/syntax-source.service';
 import { LigerStoredGrammar } from '../../models/models';
+import { ParserReadinessService } from '../../syntax-source/parser-readiness.service';
 
 /**
  * Store grammars in the grammar loader (GRAMMAR_STORE_PLAN.md): a pick loads the store's
@@ -60,6 +61,26 @@ describe('GrammarLoaderComponent, grammars from the grammar store', () => {
     expect(shown.current).toBeNull();
     pending.error(new HttpErrorResponse({ status: 502 }));
     expect(shown.current).toBeNull();
+  });
+
+  it('tells the parse buttons whether a grammar is ready: loading, loaded, failed', () => {
+    const readiness = new ParserReadinessService(TestBed.inject(SyntaxSourceService));
+    const own = new GrammarLoaderComponent(data as any, { detectChanges: () => {} } as any, files,
+      TestBed.inject(LigerWorkspaceService), TestBed.inject(SyntaxSourceService), memory, undefined, shown, readiness);
+    const pending = new Subject<LigerStoredGrammar>();
+    data.useStoredGrammar.and.returnValue(pending);
+    own.onStoreFileSelected('dev/g/main.lfg.glue');
+    own.updateGrammar();
+    expect(readiness.grammarState).toBe('loading');
+    expect(readiness.blockedReason).toBe('The grammar is still loading.');
+    pending.next(answer(9));
+    expect(readiness.grammarState).toBe('loaded');
+    expect(readiness.blockedReason).toBeNull();
+
+    data.useStoredGrammar.and.returnValue(throwError(() => new HttpErrorResponse({ status: 502 })));
+    own.updateGrammar();
+    expect(readiness.grammarState).toBe('failed');
+    expect(readiness.blockedReason).toContain('could not be loaded');
   });
 
   it('loads a pick at the current revision and keeps that revision', () => {
