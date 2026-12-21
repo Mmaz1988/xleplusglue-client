@@ -78,13 +78,20 @@
 @if (upload) {
 <div class="upload">
   <div class="upload-head">
+    @if (upload.copyOf) {
+    <span>Copy <strong>{{ upload.copyOf }}/</strong> ({{ (upload.folder.files | keyvalue).length }} files) to the new store folder</span>
+    } @else {
     <span>Upload <strong>{{ upload.folder.name }}/</strong> ({{ (upload.folder.files | keyvalue).length }} files) to the store folder</span>
+    }
     <input type="text" class="destination" [value]="upload.destination" #destination
            (change)="setDestination(destination.value)" [disabled]="upload.busy" aria-label="Store folder">
     <button type="button" class="close" (click)="closeUpload()" [disabled]="upload.busy">Close</button>
   </div>
   @if (upload.error) {
   <p class="message error">{{ upload.error }}</p>
+  }
+  @if (upload.copyOf && udCopyHint(upload.destination); as hint) {
+  <p class="message">{{ hint }}</p>
   }
   @if (upload.preview; as preview) {
 
@@ -129,13 +136,13 @@
       }
     </ul>
     <button type="button" class="apply" (click)="applyUpload()" [disabled]="upload.busy || !uploadChanges">
-      {{ uploadChanges ? 'Upload ' + uploadChanges + ' change' + (uploadChanges === 1 ? '' : 's') : 'Nothing to upload' }}
+      {{ uploadChanges ? (upload.copyOf ? 'Copy ' + uploadChanges + ' file' : 'Upload ' + uploadChanges + ' change') + (uploadChanges === 1 ? '' : 's') : 'Nothing to upload' }}
     </button>
 
   }
   @if (upload.done; as done) {
   <p class="summary">
-    Uploaded to <strong>{{ done.folder }}</strong>: store at r{{ done.revision }}.
+    {{ upload.copyOf ? 'Copied' : 'Uploaded' }} to <strong>{{ done.folder }}</strong>: store at r{{ done.revision }}.
     @if (uploadCounts(done)['conflict']) {
     <span>{{ uploadCounts(done)['conflict'] }} conflicts were left as the store has them.</span>
     }
@@ -188,11 +195,13 @@
                  (folderSelected)="selectFolder($event)"
                  (nodeDoubleClicked)="chooseGrammar($event)"></app-file-tree>
   <button type="button" class="open" (click)="chooseGrammar(selected)" [disabled]="!selected">Open</button>
+  <button type="button" class="open" (click)="askCopy(selectedFolder)" [disabled]="!selectedFolder || upload?.busy"
+          title="A copy under a new name, to make your own from it; this folder stays as it is">Copy folder…</button>
   <button type="button" class="open delete" (click)="askDelete(selectedFolder)" [disabled]="!selectedFolder || deletion?.busy">Delete folder…</button>
   <span class="picked">
     @if (selectedFolder) { Folder <code>{{ selectedFolder }}/</code> }
-    @else if (selected) { To delete a grammar, select its folder. }
-    @else { Select a grammar to open it, or a folder to delete it. }
+    @else if (selected) { To copy or delete a grammar, select its folder. }
+    @else { Select a grammar to open it, or a folder to copy or delete it. }
   </span>
 </div>
 }

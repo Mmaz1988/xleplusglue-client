@@ -397,6 +397,46 @@ describe('GrammarExplorerViewComponent', () => {
       expect(view.notice).toEqual({ text: jasmine.stringContaining(`changed meanwhile: ${DEFAULT}`) as any, failed: true });
     });
 
+    it('copies a folder under a new name: the files as saved, previewed, then created; the original stays', async () => {
+      data.readGrammarStore.and.returnValue(of({ files: { [DEFAULT]: { text: 'M' }, [LEX]: { base64: btoa('L') } } } as any));
+      const created = { actions: [`${FOLDER}-copy/lex.lfg`, `${FOLDER}-copy/main_lfgxdrt_inference_grammar.lfg.glue`]
+        .map(path => ({ path, action: 'create' })), folder: `${FOLDER}-copy`, revision: 10, applied: true, base: {}, ignored: [] };
+      data.uploadGrammarFolder.and.returnValue(of(created as any));
+      select(FOLDER);
+      button('Copy folder…').click();
+      await settle();
+
+      expect(view.upload!.copyOf).toBe(FOLDER);
+      expect(view.upload!.destination).toBe(`${FOLDER}-copy`);
+      expect(data.uploadGrammarFolder).toHaveBeenCalledOnceWith('grammars', { folder: `${FOLDER}-copy`,
+        files: { 'main_lfgxdrt_inference_grammar.lfg.glue': btoa('M'), 'lex.lfg': btoa('L') },
+        base: null, overwrite: [], dryRun: true });  // a new folder: no earlier upload
+      expect(text()).toContain(`Copy ${FOLDER}/ (2 files) to the new store folder`);
+      expect(button('Copy 2 files')).toBeTruthy();
+
+      button('Copy 2 files').click();
+      await settle();
+      expect(data.uploadGrammarFolder.calls.mostRecent().args[1].dryRun).toBeFalse();
+      expect(data.uploadGrammarFolder.calls.mostRecent().args[1].folder).toBe(`${FOLDER}-copy`);
+      expect(text()).toContain(`Copied to ${FOLDER}-copy`);
+    });
+
+    it('copies only to a folder that does not exist yet', async () => {
+      data.readGrammarStore.and.returnValue(of({ files: { [DEFAULT]: { text: 'M' } } } as any));
+      await view.askCopy(FOLDER);
+      data.uploadGrammarFolder.calls.reset();
+      await view.setDestination('demo');  // demo/fracas... is there
+      expect(view.upload!.error).toContain('demo/ exists already');
+      expect(data.uploadGrammarFolder).not.toHaveBeenCalled();
+    });
+
+    it('says how a copy under ud/ gets into the UD menu', async () => {
+      TestBed.inject(SyntaxSourceService).setUdModels([{ id: 'en', language: 'English' } as any]);
+      expect(view.udCopyHint('ud/en-toy-copy')).toBe('');
+      expect(view.udCopyHint('ud/mine')).toContain('ud/en-mine');
+      expect(view.udCopyHint('dev/mine')).toBe('');
+    });
+
     it('does neither over unsaved changes in the folder', async () => {
       view.explorer = { dirtyPanes: [{ path: LEX }] } as any;
       await view.downloadFolder(FOLDER);

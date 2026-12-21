@@ -20,7 +20,7 @@ function skipped(relative: string): boolean {
   return relative.split('/').some(part => part.startsWith('.') || part.endsWith('.fileindexdir'));
 }
 
-function base64Of(buffer: ArrayBuffer): string {
+export function base64Of(buffer: ArrayBuffer): string {
   const bytes = new Uint8Array(buffer);
   let binary = '';
   const chunk = 0x8000;
@@ -123,4 +123,23 @@ export function forgetUploaded(store: string, paths: string[]): void {
   } catch {
     // Private browsing: nothing was remembered.
   }
+}
+
+/** A store folder as an upload would send it: its files relative to it, in base64. For a copy. */
+export function storeFolderAsPicked(folder: string, files: Record<string, { text: string } | { base64: string }>): PickedFolder {
+  const out: Record<string, string> = {};
+  for (const [path, content] of Object.entries(files)) {
+    if (!path.startsWith(`${folder}/`)) continue;
+    out[path.slice(folder.length + 1)] = 'base64' in content ? content.base64
+      : base64Of(new TextEncoder().encode(content.text).buffer as ArrayBuffer);
+  }
+  return { name: folder.slice(folder.lastIndexOf('/') + 1), files: out };
+}
+
+/** A name for a copy of `folder` that no live store file uses: folder-copy, folder-copy-2, ... */
+export function copyName(folder: string, storePaths: string[]): string {
+  const taken = (name: string) => storePaths.some(path => path.startsWith(`${name}/`));
+  let name = `${folder}-copy`;
+  for (let n = 2; taken(name); n++) name = `${folder}-copy-${n}`;
+  return name;
 }

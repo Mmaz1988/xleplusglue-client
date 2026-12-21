@@ -20,7 +20,8 @@ import { bytesOf, folderFiles, folderOfGrammar, zipOf } from './grammar-folder';
 import { configsWithoutGrammar, isLigerConfig } from './liger-rule-sets';
 import { RedisGrammarFileService, liveFiles } from './redis-grammar-file.service';
 import {
-  PickedFolder, forgetUploaded, guessDestination, isRulesFolder, normalizeFolder, readPickedFolder, rememberUploadBase, uploadBase,
+  PickedFolder, copyName, forgetUploaded, guessDestination, isRulesFolder, normalizeFolder, readPickedFolder, rememberUploadBase,
+  storeFolderAsPicked, uploadBase,
 } from './grammar-upload';
 
 /** A folder upload under way: picked, previewed (a dry run), then applied. */
@@ -33,6 +34,8 @@ export interface FolderUpload {
   busy: boolean;
   error: string;
   done: GrammarUploadResult | null;
+  /** A copy of this store folder: it goes only to a folder that does not exist yet. */
+  copyOf?: string;
 }
 
 /** A folder about to be deleted: what that deletes, for the user to confirm. */
@@ -376,6 +379,42 @@ export class GrammarExplorerViewComponent implements OnInit, OnDestroy {
     return true;
   }
 
+  // --- Copy of a folder ------------------------------------------------------------------
+
+  /** A copy of a store folder under a new name, for one's own grammar or rule set: the same
+   *  dry run and Apply as an upload, to a folder that does not exist yet. The folder copied
+   *  stays as it is. */
+  async askCopy(folder: string): Promise<void> {
+    this.notice = null;
+    if (!folder || this.unsavedIn(folder, 'The copy has only what is saved')) return;
+    try {
+      const manifest = await this.manifest();
+      const paths = Object.keys(folderFiles(manifest, folder)).sort();
+      const { files } = await firstValueFrom(this.data.readGrammarStore(this.store, paths));
+      this.deletion = null;
+      this.upload = {
+        folder: storeFolderAsPicked(folder, files), preview: null,
+        destination: copyName(folder, liveFiles(manifest)),
+        overwrite: new Set(), busy: false, error: '', done: null, copyOf: folder,
+      };
+      await this.previewUpload();
+    } catch (error) {
+      this.notice = { text: `${folder}/ could not be read for a copy: ${reasonOf(error)}`, failed: true };
+    }
+  }
+
+  /** For a copy under ud/: whether it will be offered under Select UD model, which lists a
+   *  folder only when it is named after an installed Stanza model (en, en-...). */
+  udCopyHint(destination: string): string {
+    const folder = normalizeFolder(destination);
+    if (!folder.startsWith('ud/')) return '';
+    const name = folder.slice(3).split('/')[0];
+    const installed = this.syntaxSource.udModels.map(model => model.id);
+    if (name && installed.some(id => name.startsWith(id + '-'))) return '';
+    return 'A folder under ud/ is offered under Select UD model when its name is an installed Stanza model '
+      + 'followed by a hyphen and a name of your own, e.g. ud/en-mine.';
+  }
+
   // --- Folder upload ---------------------------------------------------------------------
 
   /** A local folder picked (`<input webkitdirectory>`): read, placed, and previewed. */
@@ -473,6 +512,10 @@ export class GrammarExplorerViewComponent implements OnInit, OnDestroy {
     }
     upload.busy = true;
     try {
+      if (upload.copyOf && Object.keys(folderFiles(await this.manifest(), folder)).length) {
+        upload.error = `${folder}/ exists already. A copy goes to a new folder, so that nothing is written over: give another name.`;
+        return null;
+      }
       return await firstValueFrom(this.data.uploadGrammarFolder(this.store, {
         folder, files: upload.folder.files, base: uploadBase(this.store, folder),
         overwrite: [...upload.overwrite], dryRun,
